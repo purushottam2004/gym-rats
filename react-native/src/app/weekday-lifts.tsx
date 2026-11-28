@@ -15,7 +15,7 @@ import {
   type Lift,
   type Muscle,
 } from '../lib/gym'
-import { liftCatalogGroupsWithLifts } from '../lib/liftCatalog'
+import { liftCatalogGroupsWithLifts, liftPlanGroupsByMuscle } from '../lib/liftCatalog'
 import { localDate } from '../lib/localDate'
 import {
   defaultSimilarDayLinks,
@@ -82,6 +82,10 @@ export default function WeekdayLiftsScreen() {
   }
 
   const plannedIds = useMemo(() => new Set(planned.map((lift) => lift.id)), [planned])
+  const plannedGroups = useMemo(
+    () => liftPlanGroupsByMuscle(planned, muscles),
+    [planned, muscles],
+  )
   const available = useMemo(
     () => catalog.filter((lift) => !plannedIds.has(lift.id)),
     [catalog, plannedIds],
@@ -160,22 +164,29 @@ export default function WeekdayLiftsScreen() {
           })}
         </View>
         <Text style={screen.sectionTitle}>{WEEKDAY_LABELS[weekday]?.long}</Text>
-        <View style={screen.card}>
-          {planned.length > 0 ? (
-            planned.map((lift, index) => (
-              <View key={lift.id} style={[screen.row, index === 0 && screen.rowFirst]}>
-                <View style={screen.rowMain}>
-                  <Text style={screen.rowTitle}>{lift.name}</Text>
-                </View>
-                <TrashButton onPress={() => void removeLift(lift)} />
+        {plannedGroups.length > 0 ? (
+          plannedGroups.map((group) => (
+            <View key={group.key} style={screen.card}>
+              <View style={[screen.row, screen.rowFirst]}>
+                <Text style={screen.muted}>{group.title}</Text>
               </View>
-            ))
-          ) : (
+              {group.lifts.map((lift) => (
+                <View key={lift.id} style={screen.row}>
+                  <View style={screen.rowMain}>
+                    <Text style={screen.rowTitle}>{lift.name}</Text>
+                  </View>
+                  <TrashButton onPress={() => void removeLift(lift as Lift)} />
+                </View>
+              ))}
+            </View>
+          ))
+        ) : (
+          <View style={screen.card}>
             <View style={[screen.row, screen.rowFirst]}>
               <Text style={screen.muted}>No lifts planned for this day.</Text>
             </View>
-          )}
-        </View>
+          </View>
+        )}
         <Text style={screen.sectionTitle}>Similar day jumps</Text>
         <Text style={screen.muted}>
           Lifts {'<<'} and {'>>'} jump to these weekdays for quick comparison. Same weekday means last /

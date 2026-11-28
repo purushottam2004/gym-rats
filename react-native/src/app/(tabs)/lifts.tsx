@@ -11,6 +11,7 @@ import { useCallback, useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { useAuth } from '../../auth/AuthProvider'
 import { AddSetModal } from '../../components/AddSetModal'
+import { Avatar } from '../../components/Avatar'
 import { BusyOverlay, LoadingBlock } from '../../components/BrandLoader'
 import { DayControls } from '../../components/DayControls'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
@@ -216,7 +217,18 @@ export default function LiftsScreen() {
           cards.map(({ lift, rows: liftRows }) => (
             <View key={lift.id} style={screen.card}>
               <View style={[screen.row, screen.rowFirst]}>
-                <Text style={screen.muted}>{lift.name}</Text>
+                <View style={[screen.setLabelRow, { flex: 1, minWidth: 0 }]}>
+                  {/* 20px matches muted title line height so the header row stays the same. */}
+                  <Avatar
+                    bucket="lift-images"
+                    name={lift.name}
+                    path={lift.image_path}
+                    size={20}
+                  />
+                  <Text numberOfLines={1} style={screen.muted}>
+                    {lift.name}
+                  </Text>
+                </View>
                 <Pressable
                   accessibilityLabel={`Add set for ${lift.name}`}
                   accessibilityRole="button"

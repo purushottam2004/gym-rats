@@ -62,3 +62,40 @@ export function liftCatalogGroupsWithLifts(
 ): LiftCatalogGroup[] {
   return liftCatalogGroups(lifts, muscles).filter((group) => group.lifts.length > 0)
 }
+
+/**
+ * Group lifts by muscle for a day plan / catalogue list.
+ * Preserves input order within each group (e.g. weekday_lifts position).
+ * Empty muscles are omitted; unassigned / orphaned lifts go under Other lifts.
+ */
+export function liftPlanGroupsByMuscle(
+  lifts: LiftWithMuscle[],
+  muscles: Muscle[],
+): LiftCatalogGroup[] {
+  const muscleOrder = muscles.slice().sort((a, b) => {
+    if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order
+    return a.name.localeCompare(b.name)
+  })
+  const knownIds = new Set(muscleOrder.map((muscle) => muscle.id))
+
+  const groups: LiftCatalogGroup[] = muscleOrder
+    .map((muscle) => ({
+      key: muscle.id,
+      title: muscle.name,
+      lifts: lifts.filter((lift) => lift.muscle_id === muscle.id),
+    }))
+    .filter((group) => group.lifts.length > 0)
+
+  const other = lifts.filter(
+    (lift) => lift.muscle_id == null || !knownIds.has(lift.muscle_id),
+  )
+  if (other.length > 0) {
+    groups.push({
+      key: OTHER_LIFTS_MUSCLE_ID,
+      title: 'Other lifts',
+      lifts: other,
+    })
+  }
+
+  return groups
+}

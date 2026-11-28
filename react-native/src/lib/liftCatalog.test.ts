@@ -4,6 +4,7 @@ import {
   OTHER_LIFTS_MUSCLE_ID,
   liftCatalogGroups,
   liftCatalogGroupsWithLifts,
+  liftPlanGroupsByMuscle,
   type LiftWithMuscle,
   type Muscle,
 } from './liftCatalog.ts'
@@ -51,5 +52,26 @@ describe('liftCatalogGroupsWithLifts', () => {
       groups.map((g) => g.key),
       ['m-chest'],
     )
+  })
+})
+
+describe('liftPlanGroupsByMuscle', () => {
+  it('groups by muscle sort order and keeps input order inside each group', () => {
+    const groups = liftPlanGroupsByMuscle(
+      [fly, other, row, bench, orphan],
+      [back, empty, chest],
+    )
+    assert.deepEqual(
+      groups.map((g) => ({ key: g.key, title: g.title, ids: g.lifts.map((l) => l.id) })),
+      [
+        { key: 'm-chest', title: 'Chest', ids: ['l2', 'l1'] },
+        { key: 'm-back', title: 'Back', ids: ['l3'] },
+        { key: OTHER_LIFTS_MUSCLE_ID, title: 'Other lifts', ids: ['l4', 'l5'] },
+      ],
+    )
+  })
+
+  it('returns empty when there are no lifts', () => {
+    assert.deepEqual(liftPlanGroupsByMuscle([], [chest]), [])
   })
 })
