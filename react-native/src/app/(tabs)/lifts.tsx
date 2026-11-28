@@ -220,7 +220,7 @@ export default function LiftsScreen() {
             <View key={lift.id} style={screen.card}>
               <View style={[screen.row, screen.rowFirst]}>
                 <View style={[screen.setLabelRow, { flex: 1, minWidth: 0 }]}>
-                  {/* 20px matches muted title line height so the header row stays the same. */}
+                  {/* 24px — a bit larger than the muted text, still within row padding / + icon. */}
                   <Pressable
                     accessibilityLabel={
                       lift.image_path
@@ -238,7 +238,7 @@ export default function LiftsScreen() {
                       bucket="lift-images"
                       name={lift.name}
                       path={lift.image_path}
-                      size={20}
+                      size={24}
                     />
                   </Pressable>
                   <Text numberOfLines={1} style={screen.muted}>
