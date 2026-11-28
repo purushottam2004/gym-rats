@@ -191,6 +191,41 @@ export function selectHabitReminderFiresForSchedule(
     .slice(0, Math.max(0, limit))
 }
 
+/** Frequency / day line for Manage Habits (no reminder copy). */
+export function habitManageFrequencyLabel(input: {
+  recurrence: 'per_day' | 'per_week'
+  frequency: number
+  weekdays: readonly number[]
+  foodName?: string | null
+  foodAmount?: number | null
+}): string {
+  const base =
+    input.recurrence === 'per_week'
+      ? `${input.frequency}× / week`
+      : `${input.frequency}× · ${
+          input.weekdays.length === 7
+            ? 'every day'
+            : `${input.weekdays.length} weekday${input.weekdays.length === 1 ? '' : 's'}`
+        }`
+  if (input.foodName && input.foodAmount != null) {
+    return `${base} · logs ${input.foodName}`
+  }
+  return base
+}
+
+/** First time + optional every-N for Manage Habits reminder line. */
+export function habitManageReminderSummary(input: {
+  remind_enabled: boolean
+  remind_first_time: ReminderTime | null
+  remind_every_minutes: number | null
+}): { first: string; everyMinutes: number | null } | null {
+  if (!input.remind_enabled || !input.remind_first_time) return null
+  return {
+    first: formatReminderTime(input.remind_first_time),
+    everyMinutes: input.remind_every_minutes,
+  }
+}
+
 /** Human-readable completion clock for a Habit row (device locale). */
 export function formatHabitCompletedAt(iso: string | null | undefined): string | null {
   if (!iso) return null

@@ -5,6 +5,8 @@ import {
   formatReminderTime,
   formatReminderTimeDisplay,
   habitCompletedAtForDay,
+  habitManageFrequencyLabel,
+  habitManageReminderSummary,
   MAX_EVERY_FOLLOWUPS_SCHEDULED,
   normalizeHabitReminderInput,
   parseReminderTime,
@@ -35,6 +37,48 @@ describe('parseReminderTime / formatReminderTime', () => {
   it('formats a 12h locale label with AM/PM', () => {
     assert.match(formatReminderTimeDisplay({ hour: 10, minute: 0 }, 'en-US'), /10:00\s*AM/i)
     assert.match(formatReminderTimeDisplay({ hour: 22, minute: 5 }, 'en-US'), /10:05\s*PM/i)
+  })
+})
+
+describe('habitManageFrequencyLabel / habitManageReminderSummary', () => {
+  it('formats daily and weekly frequency without reminder copy', () => {
+    assert.equal(
+      habitManageFrequencyLabel({
+        recurrence: 'per_day',
+        frequency: 1,
+        weekdays: [0, 1, 2, 3, 4, 5, 6],
+      }),
+      '1× · every day',
+    )
+    assert.equal(
+      habitManageFrequencyLabel({
+        recurrence: 'per_week',
+        frequency: 3,
+        weekdays: [],
+        foodName: 'Paneer',
+        foodAmount: 100,
+      }),
+      '3× / week · logs Paneer',
+    )
+  })
+
+  it('returns first time and every-N when reminders are on', () => {
+    assert.equal(
+      habitManageReminderSummary({
+        remind_enabled: false,
+        remind_first_time: { hour: 8, minute: 0 },
+        remind_every_minutes: 30,
+      }),
+      null,
+    )
+    assert.deepEqual(
+      habitManageReminderSummary({
+        remind_enabled: true,
+        remind_first_time: { hour: 8, minute: 0 },
+        remind_every_minutes: 30,
+      }),
+      { first: '08:00', everyMinutes: 30 },
+    )
   })
 })
 
