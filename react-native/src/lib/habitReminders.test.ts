@@ -7,6 +7,7 @@ import {
   habitCompletedAtForDay,
   habitManageFrequencyLabel,
   habitManageReminderSummary,
+  habitWeekdayLetters,
   MAX_EVERY_FOLLOWUPS_SCHEDULED,
   normalizeHabitReminderInput,
   parseReminderTime,
@@ -41,14 +42,25 @@ describe('parseReminderTime / formatReminderTime', () => {
 })
 
 describe('habitManageFrequencyLabel / habitManageReminderSummary', () => {
-  it('formats daily and weekly frequency without reminder copy', () => {
+  it('uses Everyday or MTWT-style letters instead of n weekdays', () => {
+    assert.equal(habitWeekdayLetters([1, 2, 3, 4]), 'MTWT')
+    assert.equal(habitWeekdayLetters([1, 2, 3, 4, 5]), 'MTWTF')
+    assert.equal(habitWeekdayLetters([0, 6]), 'SS')
     assert.equal(
       habitManageFrequencyLabel({
         recurrence: 'per_day',
         frequency: 1,
         weekdays: [0, 1, 2, 3, 4, 5, 6],
       }),
-      '1× · every day',
+      '1× · Everyday',
+    )
+    assert.equal(
+      habitManageFrequencyLabel({
+        recurrence: 'per_day',
+        frequency: 1,
+        weekdays: [1, 2, 3, 4, 5],
+      }),
+      '1× · MTWTF',
     )
     assert.equal(
       habitManageFrequencyLabel({

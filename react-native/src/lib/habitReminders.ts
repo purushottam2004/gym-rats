@@ -191,6 +191,19 @@ export function selectHabitReminderFiresForSchedule(
     .slice(0, Math.max(0, limit))
 }
 
+/** Sun…Sat single letters for compact day chips (MTWTF, SS, …). */
+const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const
+
+/** Selected weekdays as letter run in Sun→Sat order, e.g. Mon–Thu → `MTWT`. */
+export function habitWeekdayLetters(weekdays: readonly number[]): string {
+  const selected = new Set(weekdays.filter((day) => day >= 0 && day <= 6))
+  if (selected.size === 0) return ''
+  return [0, 1, 2, 3, 4, 5, 6]
+    .filter((day) => selected.has(day))
+    .map((day) => WEEKDAY_LETTERS[day])
+    .join('')
+}
+
 /** Frequency / day line for Manage Habits (no reminder copy). */
 export function habitManageFrequencyLabel(input: {
   recurrence: 'per_day' | 'per_week'
@@ -199,14 +212,12 @@ export function habitManageFrequencyLabel(input: {
   foodName?: string | null
   foodAmount?: number | null
 }): string {
+  const dayPart =
+    input.weekdays.length === 7 ? 'Everyday' : habitWeekdayLetters(input.weekdays) || '—'
   const base =
     input.recurrence === 'per_week'
       ? `${input.frequency}× / week`
-      : `${input.frequency}× · ${
-          input.weekdays.length === 7
-            ? 'every day'
-            : `${input.weekdays.length} weekday${input.weekdays.length === 1 ? '' : 's'}`
-        }`
+      : `${input.frequency}× · ${dayPart}`
   if (input.foodName && input.foodAmount != null) {
     return `${base} · logs ${input.foodName}`
   }
