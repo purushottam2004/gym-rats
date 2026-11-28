@@ -34,6 +34,14 @@ import {
   type NutrientGoal,
 } from '../../lib/gym'
 import { localDate } from '../../lib/localDate'
+import {
+  isNutrientReminderMutedOnDay,
+  loadNutrientReminderMuteByDay,
+  pruneNutrientReminderMutesBefore,
+  saveNutrientReminderMuteByDay,
+  setNutrientReminderMutedOnDay,
+  type NutrientReminderMuteByDay,
+} from '../../lib/nutrientReminderMute'
 import { syncNutrientRemindersForUser } from '../../lib/nutrientReminderSync'
 import {
   foodBasisLabel,
@@ -78,11 +86,21 @@ export default function DietScreen() {
     null,
   )
   const [toast, setToast] = useState<{ kind: ToastKind; message: string } | null>(null)
+  const [reminderMutes, setReminderMutes] = useState<NutrientReminderMuteByDay>(() =>
+    pruneNutrientReminderMutesBefore(loadNutrientReminderMuteByDay(), localDate()),
+  )
   const today = localDate()
   const progress = useMemo(
     () => nutritionProgressLines(summarizeNutrition(rows), goals, colors.habitCompleteBg),
     [rows, goals, colors.habitCompleteBg],
   )
+  const remindEnabledByNutrientId = useMemo(() => {
+    const map = new Map<string, boolean>()
+    for (const goal of goals) {
+      map.set(goal.nutrient_id, goal.remind_enabled)
+    }
+    return map
+  }, [goals])
 
   const load = useCallback(async () => {
     if (!userId) return
@@ -93,6 +111,9 @@ export default function DietScreen() {
       ])
       setRows(nextRows)
       setGoals(nextGoals)
+      const mutes = pruneNutrientReminderMutesBefore(loadNutrientReminderMuteByDay(), localDate())
+      setReminderMutes(mutes)
+      saveNutrientReminderMuteByDay(mutes)
       setError(null)
       void syncNutrientRemindersForUser(userId)
     } catch (err) {
@@ -101,6 +122,18 @@ export default function DietScreen() {
       setHydrated(true)
     }
   }, [userId, day])
+
+  function toggleReminderMuteForDay(nutrientId: string) {
+    const next = setNutrientReminderMutedOnDay(
+      reminderMutes,
+      nutrientId,
+      day,
+      !isNutrientReminderMutedOnDay(reminderMutes, nutrientId, day),
+    )
+    setReminderMutes(next)
+    saveNutrientReminderMuteByDay(next)
+    if (userId) void syncNutrientRemindersForUser(userId)
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -359,6 +392,11 @@ export default function DietScreen() {
                     first={index === 0}
                     line={line}
                     onInfo={() => showNutrientInfo(line.id, line.name, line.unit)}
+                    reminderMute={{
+                      muted: isNutrientReminderMutedOnDay(reminderMutes, line.id, day),
+                      remindersConfigured: remindEnabledByNutrientId.get(line.id) === true,
+                      onToggle: () => toggleReminderMuteForDay(line.id),
+                    }}
                   />
                 ))
               ) : (

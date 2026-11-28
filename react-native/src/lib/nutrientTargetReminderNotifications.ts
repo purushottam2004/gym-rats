@@ -5,6 +5,12 @@
 import { Platform } from 'react-native'
 import { localDate } from './localDate'
 import {
+  isNutrientReminderMutedOnDay,
+  loadNutrientReminderMuteByDay,
+  pruneNutrientReminderMutesBefore,
+  saveNutrientReminderMuteByDay,
+} from './nutrientReminderMute'
+import {
   planNutrientTargetFires,
   type NutrientGoalMilestone,
   type NutrientGoalReminderSettings,
@@ -123,6 +129,10 @@ export async function syncNutrientReminderNotifications(input: {
     if (!permitted) return
     await ensureHandlerAndChannel(Notifications)
 
+    // Drop past mute days so local storage does not grow forever.
+    const muteMap = pruneNutrientReminderMutesBefore(loadNutrientReminderMuteByDay(), today)
+    saveNutrientReminderMuteByDay(muteMap)
+
     for (const nutrientId of nutrientIds) {
       const goal = input.goals.find((row) => row.nutrient_id === nutrientId)
       const milestones = input.milestones.filter((row) => row.nutrient_id === nutrientId)
@@ -143,6 +153,7 @@ export async function syncNutrientReminderNotifications(input: {
         now,
         today,
         progressToday,
+        isMutedOnDay: (day) => isNutrientReminderMutedOnDay(muteMap, nutrientId, day),
       })
 
       const name = goal?.name ?? 'Nutrient'

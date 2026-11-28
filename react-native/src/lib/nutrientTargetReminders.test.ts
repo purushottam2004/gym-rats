@@ -214,4 +214,23 @@ describe('planNutrientTargetFires', () => {
       0,
     )
   })
+
+  it('skips muted days entirely', () => {
+    const fires = planNutrientTargetFires({
+      nutrientId: 'n1',
+      settings: {
+        remind_enabled: true,
+        remind_first_time: null,
+        remind_every_minutes: null,
+        min_amount: 2000,
+      },
+      milestones,
+      now,
+      today,
+      progressToday: 0,
+      isMutedOnDay: (day) => day === today,
+    })
+    assert.equal(fires.filter((fire) => fire.day === today).length, 0)
+    assert.ok(fires.some((fire) => fire.day !== today))
+  })
 })

@@ -102,6 +102,8 @@ export function nutrientTargetMet(progress: number, threshold: number): boolean 
  * Checkpoint fires: at each milestone time while reminders are on.
  * Optional every-N repeats after each unmet checkpoint (today only) while intake
  * is still below that checkpoint's threshold.
+ * Days muted via the Diet-tab bell (`isMutedOnDay`) are skipped entirely —
+ * that is day-local only and does not change nutrient_goals remind_* settings.
  */
 export function planNutrientMilestoneFires(input: {
   nutrientId: string
@@ -110,8 +112,10 @@ export function planNutrientMilestoneFires(input: {
   now: Date
   today: string
   progressToday: number
+  /** When true for a day, skip checkpoints + follow-ups for that day only. */
+  isMutedOnDay?: (day: string) => boolean
 }): NutrientReminderFire[] {
-  const { nutrientId, settings, milestones, now, today, progressToday } = input
+  const { nutrientId, settings, milestones, now, today, progressToday, isMutedOnDay } = input
   if (!settings.remind_enabled) return []
 
   const fires: NutrientReminderFire[] = []
@@ -128,6 +132,7 @@ export function planNutrientMilestoneFires(input: {
 
   for (let offset = 0; offset < LOOKAHEAD_DAYS; offset += 1) {
     const day = shiftIsoDate(today, offset)
+    if (isMutedOnDay?.(day)) continue
     for (const milestone of ordered) {
       if (offset === 0 && nutrientTargetMet(progressToday, milestone.threshold_amount)) {
         continue
@@ -182,6 +187,7 @@ export function planNutrientTargetFires(input: {
   now: Date
   today: string
   progressToday: number
+  isMutedOnDay?: (day: string) => boolean
 }): NutrientReminderFire[] {
   return planNutrientMilestoneFires(input).sort((a, b) => a.date.getTime() - b.date.getTime())
 }
