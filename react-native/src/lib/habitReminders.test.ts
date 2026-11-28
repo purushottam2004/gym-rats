@@ -5,6 +5,7 @@ import {
   formatReminderTime,
   formatReminderTimeDisplay,
   habitCompletedAtForDay,
+  habitManageFoodLabel,
   habitManageFrequencyLabel,
   habitManageReminderSummary,
   habitWeekdayLetters,
@@ -67,11 +68,14 @@ describe('habitManageFrequencyLabel / habitManageReminderSummary', () => {
         recurrence: 'per_week',
         frequency: 3,
         weekdays: [],
-        foodName: 'Paneer',
-        foodAmount: 100,
       }),
-      '3× / week · logs Paneer',
+      '3× / week',
     )
+    assert.equal(
+      habitManageFoodLabel({ foodName: 'Amul Malai Paneer', foodAmount: 100 }),
+      'Amul Malai Paneer',
+    )
+    assert.equal(habitManageFoodLabel({ foodName: null, foodAmount: null }), null)
   })
 
   it('returns first time and every-N when reminders are on', () => {

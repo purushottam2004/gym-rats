@@ -204,24 +204,25 @@ export function habitWeekdayLetters(weekdays: readonly number[]): string {
     .join('')
 }
 
-/** Frequency / day line for Manage Habits (no reminder copy). */
+/** Frequency / day line for Manage Habits (no food or reminder copy). */
 export function habitManageFrequencyLabel(input: {
   recurrence: 'per_day' | 'per_week'
   frequency: number
   weekdays: readonly number[]
-  foodName?: string | null
-  foodAmount?: number | null
 }): string {
   const dayPart =
     input.weekdays.length === 7 ? 'Everyday' : habitWeekdayLetters(input.weekdays) || '—'
-  const base =
-    input.recurrence === 'per_week'
-      ? `${input.frequency}× / week`
-      : `${input.frequency}× · ${dayPart}`
-  if (input.foodName && input.foodAmount != null) {
-    return `${base} · logs ${input.foodName}`
-  }
-  return base
+  if (input.recurrence === 'per_week') return `${input.frequency}× / week`
+  return `${input.frequency}× · ${dayPart}`
+}
+
+/** Linked food name for Manage Habits (own line; null when not linked). */
+export function habitManageFoodLabel(input: {
+  foodName?: string | null
+  foodAmount?: number | null
+}): string | null {
+  if (!input.foodName || input.foodAmount == null) return null
+  return input.foodName
 }
 
 /** First time + optional every-N for Manage Habits reminder line. */

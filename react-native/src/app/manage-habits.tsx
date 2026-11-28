@@ -18,6 +18,7 @@ import {
 } from '../lib/gym'
 import { syncHabitReminderNotifications } from '../lib/habitReminderNotifications'
 import {
+  habitManageFoodLabel,
   habitManageFrequencyLabel,
   habitManageReminderSummary,
 } from '../lib/habitReminders'
@@ -168,6 +169,8 @@ export default function ManageHabitsScreen() {
                     recurrence: habit.recurrence,
                     frequency: habit.frequency,
                     weekdays: habit.weekdays,
+                  })
+                  const food = habitManageFoodLabel({
                     foodName: habit.food?.name,
                     foodAmount: habit.food_amount,
                   })
@@ -187,6 +190,7 @@ export default function ManageHabitsScreen() {
                       >
                         <Text style={screen.rowTitle}>{habit.name}</Text>
                         <Text style={screen.muted}>{frequency}</Text>
+                        {food ? <Text style={screen.muted}>{food}</Text> : null}
                         {reminder ? (
                           <View style={styles.reminderLine}>
                             <Text style={screen.muted}>{reminder.first}</Text>
