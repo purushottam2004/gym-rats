@@ -28,7 +28,7 @@ type Props = {
   completedLabel?: string | null
   /** Optional leading content (e.g. chapter ordinal badge). */
   leading?: ReactNode
-  /** Day-only reminder mute bell (left of the swipe row; does not change Habit settings). */
+  /** Day-only reminder mute bell (inside the swipe row, before the title). */
   reminderMute?: ReminderMuteControl
   /** Replaces the done/target meta when set (e.g. pencil edit control). */
   trailing?: ReactNode
@@ -131,111 +131,9 @@ export function HabitSwipeRow({
         },
       }).panHandlers
 
-  const underlay = !readOnly ? (
-    <View style={styles.underlay} pointerEvents="none">
-      <View style={[styles.underlaySide, { backgroundColor: colors.habitCompleteBg }]}>
-        <Animated.View
-          style={[
-            styles.actionChip,
-            {
-              backgroundColor: colors.habitCompleteBorder,
-              opacity: addOpacity,
-              transform: [{ scale: addScale }],
-            },
-          ]}
-        >
-          <Check color="#ffffff" size={22} strokeWidth={2.5} />
-        </Animated.View>
-      </View>
-      <View style={[styles.underlaySide, styles.underlayEnd, { backgroundColor: colors.dangerSoft }]}>
-        <Animated.View
-          style={[
-            styles.actionChip,
-            {
-              backgroundColor: colors.danger,
-              opacity: undoOpacity,
-              transform: [{ scale: undoScale }],
-            },
-          ]}
-        >
-          <Undo2 color="#ffffff" size={20} strokeWidth={2.5} />
-        </Animated.View>
-      </View>
-    </View>
-  ) : null
-
-  const rowBody = (
-    <>
-      {leading ? <View style={[styles.leading, styles.content]}>{leading}</View> : null}
-      <View style={[screen.rowMain, styles.content]}>
-        <Text style={screen.rowTitle}>{name}</Text>
-        {complete && completedLabel ? (
-          <Text style={[screen.muted, styles.completedAt]}>Done {completedLabel}</Text>
-        ) : null}
-      </View>
-      {trailing != null ? (
-        <View style={[styles.trailing, styles.content]}>{trailing}</View>
-      ) : (
-        <Text
-          style={[
-            screen.rowMeta,
-            styles.content,
-            (complete || progress > 0) && {
-              color: colors.habitCompleteText,
-              fontWeight: '700',
-            },
-          ]}
-        >
-          {done}/{target}
-        </Text>
-      )}
-    </>
-  )
-
-  // No mute control: fill lives inside the swipe foreground (same as before).
-  if (!reminderMute) {
-    return (
-      <View style={[styles.clip, first && screen.rowFirst]}>
-        {underlay}
-        <Animated.View
-          {...panHandlers}
-          style={[
-            screen.row,
-            styles.foreground,
-            first && screen.rowFirst,
-            {
-              backgroundColor: colors.surface,
-              borderLeftWidth: progress > 0 ? 3 : 0,
-              borderLeftColor: progress > 0 ? colors.habitCompleteBorder : 'transparent',
-              transform: [{ translateX }],
-            },
-          ]}
-        >
-          <RatioProgressFill ratio={progress} color={colors.habitCompleteBg} />
-          {rowBody}
-        </Animated.View>
-      </View>
-    )
-  }
-
-  // Mute bell + swipe: one outer track so green fill covers the bell column too.
   const MuteIcon = muteShownOff ? BellOff : Bell
-  return (
-    <View
-      style={[
-        styles.rowWithMute,
-        styles.clip,
-        first && screen.rowFirst,
-        {
-          backgroundColor: colors.surface,
-          borderLeftWidth: progress > 0 ? 3 : 0,
-          borderLeftColor: progress > 0 ? colors.habitCompleteBorder : 'transparent',
-          borderTopWidth: first ? 0 : StyleSheet.hairlineWidth,
-          borderTopColor: colors.borderSubtle,
-        },
-      ]}
-    >
-      <RatioProgressFill ratio={progress} color={colors.habitCompleteBg} />
+  const muteBell =
+    reminderMute != null ? (
       <Pressable
         accessibilityLabel={
           !reminderMute.remindersConfigured
@@ -250,7 +148,6 @@ export function HabitSwipeRow({
         onPress={muteInteractive ? reminderMute.onToggle : undefined}
         style={({ pressed }) => [
           styles.muteButton,
-          styles.content,
           pressed && muteInteractive && screen.rowPressed,
           !muteInteractive && styles.muteDisabled,
         ]}
@@ -261,48 +158,101 @@ export function HabitSwipeRow({
           strokeWidth={2.1}
         />
       </Pressable>
-      <View style={[styles.clip, styles.clipFlex]}>
-        {underlay}
-        <Animated.View
-          {...panHandlers}
-          style={[
-            screen.row,
-            styles.foreground,
-            styles.foregroundInMuteRow,
-            first && screen.rowFirst,
-            {
-              backgroundColor: 'transparent',
-              transform: [{ translateX }],
-            },
-          ]}
-        >
-          {rowBody}
-        </Animated.View>
-      </View>
+    ) : null
+
+  return (
+    <View style={[styles.clip, first && screen.rowFirst]}>
+      {!readOnly ? (
+        <View style={styles.underlay} pointerEvents="none">
+          <View style={[styles.underlaySide, { backgroundColor: colors.habitCompleteBg }]}>
+            <Animated.View
+              style={[
+                styles.actionChip,
+                {
+                  backgroundColor: colors.habitCompleteBorder,
+                  opacity: addOpacity,
+                  transform: [{ scale: addScale }],
+                },
+              ]}
+            >
+              <Check color="#ffffff" size={22} strokeWidth={2.5} />
+            </Animated.View>
+          </View>
+          <View style={[styles.underlaySide, styles.underlayEnd, { backgroundColor: colors.dangerSoft }]}>
+            <Animated.View
+              style={[
+                styles.actionChip,
+                {
+                  backgroundColor: colors.danger,
+                  opacity: undoOpacity,
+                  transform: [{ scale: undoScale }],
+                },
+              ]}
+            >
+              <Undo2 color="#ffffff" size={20} strokeWidth={2.5} />
+            </Animated.View>
+          </View>
+        </View>
+      ) : null}
+
+      <Animated.View
+        {...panHandlers}
+        style={[
+          screen.row,
+          styles.foreground,
+          first && screen.rowFirst,
+          {
+            backgroundColor: colors.surface,
+            borderLeftWidth: progress > 0 ? 3 : 0,
+            borderLeftColor: progress > 0 ? colors.habitCompleteBorder : 'transparent',
+            transform: [{ translateX }],
+          },
+        ]}
+      >
+        <RatioProgressFill ratio={progress} color={colors.habitCompleteBg} />
+        {muteBell != null || leading != null ? (
+          <View style={[styles.leading, styles.content]}>
+            {muteBell}
+            {leading}
+          </View>
+        ) : null}
+        <View style={[screen.rowMain, styles.content]}>
+          <Text style={screen.rowTitle}>{name}</Text>
+          {complete && completedLabel ? (
+            <Text style={[screen.muted, styles.completedAt]}>Done {completedLabel}</Text>
+          ) : null}
+        </View>
+        {trailing != null ? (
+          <View style={[styles.trailing, styles.content]}>{trailing}</View>
+        ) : (
+          <Text
+            style={[
+              screen.rowMeta,
+              styles.content,
+              (complete || progress > 0) && {
+                color: colors.habitCompleteText,
+                fontWeight: '700',
+              },
+            ]}
+          >
+            {done}/{target}
+          </Text>
+        )}
+      </Animated.View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  rowWithMute: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    position: 'relative',
-  },
   muteButton: {
-    width: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingLeft: 10,
+    paddingVertical: 2,
+    paddingRight: 2,
   },
   muteDisabled: {
     opacity: 0.55,
   },
   clip: {
     overflow: 'hidden',
-  },
-  clipFlex: {
-    flex: 1,
   },
   underlay: {
     position: 'absolute',
@@ -332,11 +282,6 @@ const styles = StyleSheet.create({
   foreground: {
     borderTopWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-  },
-  /** Outer mute row already draws the top rule / left accent. */
-  foregroundInMuteRow: {
-    borderTopWidth: 0,
-    paddingLeft: 6,
   },
   content: {
     zIndex: 1,
