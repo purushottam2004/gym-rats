@@ -17,6 +17,7 @@ import { DayControls } from '../../components/DayControls'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { DeleteConfirmButton } from '../../components/DeleteConfirmButton'
 import { OrdinalNumber } from '../../components/OrdinalNumber'
+import { PhotoLightbox } from '../../components/PhotoLightbox'
 import { Screen } from '../../components/Screen'
 import { TabChrome } from '../../components/TabChrome'
 import { Toast, type ToastKind } from '../../components/Toast'
@@ -68,6 +69,7 @@ export default function LiftsScreen() {
   const [voiceBusy, setVoiceBusy] = useState(false)
   const [toast, setToast] = useState<{ kind: ToastKind; message: string } | null>(null)
   const [addTarget, setAddTarget] = useState<AddTarget | null>(null)
+  const [lightboxLift, setLightboxLift] = useState<Lift | null>(null)
 
   const load = useCallback(async () => {
     if (!userId) return
@@ -219,12 +221,26 @@ export default function LiftsScreen() {
               <View style={[screen.row, screen.rowFirst]}>
                 <View style={[screen.setLabelRow, { flex: 1, minWidth: 0 }]}>
                   {/* 20px matches muted title line height so the header row stays the same. */}
-                  <Avatar
-                    bucket="lift-images"
-                    name={lift.name}
-                    path={lift.image_path}
-                    size={20}
-                  />
+                  <Pressable
+                    accessibilityLabel={
+                      lift.image_path
+                        ? `View photo for ${lift.name}`
+                        : `${lift.name} has no photo`
+                    }
+                    accessibilityRole="button"
+                    disabled={!lift.image_path}
+                    hitSlop={8}
+                    onPress={() => {
+                      if (lift.image_path) setLightboxLift(lift)
+                    }}
+                  >
+                    <Avatar
+                      bucket="lift-images"
+                      name={lift.name}
+                      path={lift.image_path}
+                      size={20}
+                    />
+                  </Pressable>
                   <Text numberOfLines={1} style={screen.muted}>
                     {lift.name}
                   </Text>
@@ -280,6 +296,13 @@ export default function LiftsScreen() {
           }}
         />
       ) : null}
+      <PhotoLightbox
+        visible={lightboxLift !== null}
+        bucket="lift-images"
+        name={lightboxLift?.name}
+        path={lightboxLift?.image_path}
+        onClose={() => setLightboxLift(null)}
+      />
       <Toast
         visible={toast !== null}
         kind={toast?.kind ?? 'success'}
