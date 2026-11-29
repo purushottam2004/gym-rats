@@ -33,6 +33,7 @@ import {
   loadSets,
   loadWeekdayLifts,
   measureLabel,
+  type Food,
   type Habit,
   type HabitDayCount,
   type HabitSection,
@@ -166,11 +167,11 @@ export default function MemberScreen() {
     })
   }
 
-  function showFoodInfo(intake: Intake) {
-    const lines = foodTypeNutrition(intake.food)
+  function showFoodTypeInfo(food: Food) {
+    const lines = foodTypeNutrition(food)
     setInfoModal({
-      title: intake.food.name,
-      subtitle: foodBasisLabel(intake.food.measure, intake.food.basis),
+      title: food.name,
+      subtitle: foodBasisLabel(food.measure, food.basis, { isOther: food.is_other }),
       rows: lines.map((line) => ({
         key: line.id,
         label: line.name,
@@ -178,6 +179,10 @@ export default function MemberScreen() {
       })),
       emptyMessage: 'No nutrients defined for this food.',
     })
+  }
+
+  function showFoodInfo(intake: Intake) {
+    showFoodTypeInfo(intake.food)
   }
 
   async function showFoodCatalog() {
@@ -190,6 +195,7 @@ export default function MemberScreen() {
           key: food.id,
           label: food.name,
           value: measureLabel(food.measure),
+          onInfo: () => showFoodTypeInfo(food),
         })),
         emptyMessage: 'No foods in this catalog yet.',
       })

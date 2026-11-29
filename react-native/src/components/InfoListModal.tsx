@@ -1,11 +1,14 @@
 import { X } from 'lucide-react-native'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { useScreenStyles } from '../theme/ThemeProvider'
+import { InfoButton } from './InfoButton'
 
 export type InfoListRow = {
   key: string
   label: string
   value: string
+  /** When set, shows an info button on the far right of the row. */
+  onInfo?: () => void
 }
 
 type Props = {
@@ -43,7 +46,14 @@ export function InfoListModal({ visible, title, subtitle, rows, emptyMessage, on
                 rows.map((row, index) => (
                   <View key={row.key} style={[screen.row, index === 0 && screen.rowFirst]}>
                     <Text style={[screen.rowTitle, screen.rowMain]}>{row.label}</Text>
-                    <Text style={screen.rowMeta}>{row.value}</Text>
+                    {row.onInfo ? (
+                      <View style={screen.choiceTrail}>
+                        {row.value ? <Text style={screen.rowMeta}>{row.value}</Text> : null}
+                        <InfoButton onPress={row.onInfo} />
+                      </View>
+                    ) : (
+                      <Text style={screen.rowMeta}>{row.value}</Text>
+                    )}
                   </View>
                 ))
               ) : (
