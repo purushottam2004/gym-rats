@@ -23,6 +23,7 @@ import {
   bookChapterProgress,
   chaptersByBookForDay,
   chapterIsComplete,
+  formatChapterOverdueFrom,
   type Book,
   type BookChapter,
 } from '../../lib/bookSchedule'
@@ -346,8 +347,12 @@ export default function BooksScreen() {
                       const dueLabel = formatChapterDueLabel(row.due_time)
                       const chapterNumber = chapterNumberById.get(row.id) ?? row.sort_order + 1
                       const name = `${row.title}${
-                        row.overdue ? ' (overdue)' : dueLabel ? ` · ${dueLabel}` : ''
+                        !row.overdue && dueLabel ? ` · ${dueLabel}` : ''
                       }`
+                      const overdueSubtitle =
+                        row.overdue && row.scheduled_on
+                          ? formatChapterOverdueFrom(row.scheduled_on)
+                          : null
                       return (
                         <HabitSwipeRow
                           key={row.id}
@@ -356,6 +361,7 @@ export default function BooksScreen() {
                           target={1}
                           complete={complete}
                           completedLabel={formatHabitCompletedAt(row.completed_at)}
+                          subtitle={overdueSubtitle}
                           leading={
                             <OrdinalNumber
                               accessibilityLabel={`chapter ${chapterNumber}`}

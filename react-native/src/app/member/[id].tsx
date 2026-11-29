@@ -15,6 +15,7 @@ import { formatChapterDueLabel } from '../../lib/bookReminders'
 import {
   chaptersForDay,
   chapterIsComplete,
+  formatChapterOverdueFrom,
   type Book,
   type BookChapter,
 } from '../../lib/bookSchedule'
@@ -353,8 +354,12 @@ export default function MemberScreen() {
                   const complete = chapterIsComplete(row)
                   const dueLabel = formatChapterDueLabel(row.due_time)
                   const name = `${row.title} · ${row.book_title}${
-                    row.overdue ? ' (overdue)' : dueLabel ? ` · ${dueLabel}` : ''
+                    !row.overdue && dueLabel ? ` · ${dueLabel}` : ''
                   }`
+                  const overdueSubtitle =
+                    row.overdue && row.scheduled_on
+                      ? formatChapterOverdueFrom(row.scheduled_on)
+                      : null
                   return (
                     <HabitSwipeRow
                       key={row.id}
@@ -363,6 +368,7 @@ export default function MemberScreen() {
                       target={1}
                       complete={complete}
                       completedLabel={formatHabitCompletedAt(row.completed_at)}
+                      subtitle={overdueSubtitle}
                       readOnly
                       onIncrement={() => undefined}
                       onDecrement={() => undefined}

@@ -1,4 +1,48 @@
-/** Pure Books day-list helpers (no native imports — keeps node:test happy). */
+/** Pure Books day-list helpers (no cross-module imports — keeps node:test happy). */
+
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const
+
+/** Local copy of ordinalSuffix — avoid importing so node:test can load this file alone. */
+function dayOrdinalSuffix(n: number): string {
+  const abs = Math.abs(Math.trunc(n))
+  const mod100 = abs % 100
+  if (mod100 >= 11 && mod100 <= 13) return 'th'
+  switch (abs % 10) {
+    case 1:
+      return 'st'
+    case 2:
+      return 'nd'
+    case 3:
+      return 'rd'
+    default:
+      return 'th'
+  }
+}
+
+/**
+ * Secondary line under an overdue chapter title, e.g. "Overdue from 25th Nov".
+ * Uses the chapter's scheduled_on day (not today).
+ */
+export function formatChapterOverdueFrom(scheduledOn: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(scheduledOn)) return null
+  const [year, month, day] = scheduledOn.split('-').map(Number)
+  if (!year || !month || !day || month < 1 || month > 12 || day < 1 || day > 31) return null
+  const monthLabel = SHORT_MONTHS[month - 1]
+  return `Overdue from ${day}${dayOrdinalSuffix(day)} ${monthLabel}`
+}
 
 export type Book = {
   id: string

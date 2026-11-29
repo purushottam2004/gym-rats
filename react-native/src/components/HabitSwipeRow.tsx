@@ -26,6 +26,8 @@ type Props = {
   complete: boolean
   /** Local clock label when complete, e.g. "8:42 AM". */
   completedLabel?: string | null
+  /** Secondary muted line under the title when not complete (e.g. overdue). */
+  subtitle?: string | null
   /** Optional leading content (e.g. chapter ordinal badge). */
   leading?: ReactNode
   /** Day-only reminder mute bell (inside the swipe row, before the title). */
@@ -59,6 +61,7 @@ export function HabitSwipeRow({
   target,
   complete,
   completedLabel,
+  subtitle,
   leading,
   reminderMute,
   trailing,
@@ -220,6 +223,8 @@ export function HabitSwipeRow({
           <Text style={screen.rowTitle}>{name}</Text>
           {complete && completedLabel ? (
             <Text style={[screen.muted, styles.completedAt]}>Done {completedLabel}</Text>
+          ) : subtitle ? (
+            <Text style={[screen.muted, styles.completedAt]}>{subtitle}</Text>
           ) : null}
         </View>
         {trailing != null ? (

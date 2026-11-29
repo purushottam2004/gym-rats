@@ -6,9 +6,26 @@ import {
   chapterIsComplete,
   chaptersByBookForDay,
   chaptersForDay,
+  formatChapterOverdueFrom,
   type Book,
   type BookChapter,
 } from './bookSchedule.ts'
+
+describe('formatChapterOverdueFrom', () => {
+  it('formats scheduled_on as Overdue from {day}{st|nd|rd|th} {Mon}', () => {
+    assert.equal(formatChapterOverdueFrom('2026-11-25'), 'Overdue from 25th Nov')
+    assert.equal(formatChapterOverdueFrom('2026-01-01'), 'Overdue from 1st Jan')
+    assert.equal(formatChapterOverdueFrom('2026-02-02'), 'Overdue from 2nd Feb')
+    assert.equal(formatChapterOverdueFrom('2026-03-03'), 'Overdue from 3rd Mar')
+    assert.equal(formatChapterOverdueFrom('2026-11-11'), 'Overdue from 11th Nov')
+  })
+
+  it('returns null for invalid ISO days', () => {
+    assert.equal(formatChapterOverdueFrom(''), null)
+    assert.equal(formatChapterOverdueFrom('25-11-2026'), null)
+    assert.equal(formatChapterOverdueFrom('2026-13-01'), null)
+  })
+})
 
 function book(partial: Partial<Book> & Pick<Book, 'id' | 'title'>): Book {
   return {
