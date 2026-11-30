@@ -1,7 +1,7 @@
 {
   "_comment": "Runtime versions embedded in installed Release binaries. Agents MUST publish production OTAs against these hashes (see scripts/publish-production-ota.sh). After EVERY Release install (install-ios-release.sh / eas build on device), update ios/android hashes here and commit \u2014 the install script writes the iOS hash automatically. Do not invent hashes from a Cloud Agent fingerprint:generate.",
   "ios": "9ceeba55f471e109761d386f545e8ce3a0077721",
-  "android": "b3a6340c7896c1ef4bb6fcdbcc14a532f3fab29e",
-  "updatedAt": "2026-11-29",
-  "updatedBy": "Release reinstall after main pull (books/features/native); launch needs Trust"
+  "android": "168b190409eddc078683632a1688f03a720545fe",
+  "updatedAt": "2026-11-30",
+  "updatedBy": "EAS production-device Android APK 7a7f2d82-88cf-4971-96f1-80aed359da06"
 }
