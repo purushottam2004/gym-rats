@@ -16,7 +16,11 @@
     },
     "production-device": {
       "channel": "production",
-      "distribution": "internal"
+      "distribution": "internal",
+      "environment": "production",
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {

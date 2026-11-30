@@ -51,6 +51,27 @@ jobs:
         working-directory: react-native
         run: pnpm install --frozen-lockfile
 
+      # Same hosted Supabase URL + publishable key as Expo production OTAs / EAS builds.
+      - name: Pull production Supabase env from EAS
+        working-directory: react-native
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "${EXPO_TOKEN:-}" ]; then
+            echo "::error::Add repository secret EXPO_TOKEN (Expo access token used for production OTAs) so this job can pull EXPO_PUBLIC_SUPABASE_* from the EAS production environment."
+            exit 1
+          fi
+          npx eas-cli@latest env:pull --environment production --path .env --non-interactive
+          if ! grep -q '^EXPO_PUBLIC_SUPABASE_URL=https://' .env; then
+            echo "::error::EAS production env is missing EXPO_PUBLIC_SUPABASE_URL"
+            exit 1
+          fi
+          if ! grep -q '^EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=.' .env; then
+            echo "::error::EAS production env is missing EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+            exit 1
+          fi
+          echo "Wrote production EXPO_PUBLIC_SUPABASE_* into react-native/.env for the APK bundle."
+
       - name: Generate the Android project
         working-directory: react-native
         run: pnpm exec expo prebuild --platform android --no-install
