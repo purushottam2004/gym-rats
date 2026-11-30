@@ -2,6 +2,8 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useAuth } from '../auth/AuthProvider'
+import { Avatar } from '../components/Avatar'
+import { PhotoLightbox } from '../components/PhotoLightbox'
 import { Screen } from '../components/Screen'
 import { Toast, type ToastKind } from '../components/Toast'
 import { TrashButton } from '../components/TrashButton'
@@ -48,6 +50,12 @@ export default function WeekdayLiftsScreen() {
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<{ kind: ToastKind; message: string } | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [lightboxLift, setLightboxLift] = useState<Lift | null>(null)
+
+  function openLiftPhoto(lift: Lift) {
+    if (!lift.image_path) return
+    setLightboxLift(lift)
+  }
 
   const load = useCallback(async () => {
     if (!userId) return
@@ -170,14 +178,37 @@ export default function WeekdayLiftsScreen() {
               <View style={[screen.row, screen.rowFirst]}>
                 <Text style={screen.muted}>{group.title}</Text>
               </View>
-              {group.lifts.map((lift) => (
-                <View key={lift.id} style={screen.row}>
-                  <View style={screen.rowMain}>
-                    <Text style={screen.rowTitle}>{lift.name}</Text>
+              {group.lifts.map((lift) => {
+                const plannedLift = lift as Lift
+                return (
+                  <View key={lift.id} style={screen.row}>
+                    <View style={screen.memberRow}>
+                      <Pressable
+                        accessibilityLabel={
+                          plannedLift.image_path
+                            ? `View photo for ${plannedLift.name}`
+                            : `${plannedLift.name} has no photo`
+                        }
+                        accessibilityRole="button"
+                        disabled={!plannedLift.image_path}
+                        hitSlop={4}
+                        onPress={() => openLiftPhoto(plannedLift)}
+                      >
+                        <Avatar
+                          bucket="lift-images"
+                          name={plannedLift.name}
+                          path={plannedLift.image_path}
+                          size={36}
+                        />
+                      </Pressable>
+                      <View style={screen.rowMain}>
+                        <Text style={screen.rowTitle}>{plannedLift.name}</Text>
+                      </View>
+                    </View>
+                    <TrashButton onPress={() => void removeLift(plannedLift)} />
                   </View>
-                  <TrashButton onPress={() => void removeLift(lift as Lift)} />
-                </View>
-              ))}
+                )
+              })}
             </View>
           ))
         ) : (
@@ -257,22 +288,56 @@ export default function WeekdayLiftsScreen() {
               <View style={[screen.row, screen.rowFirst]}>
                 <Text style={screen.muted}>{group.title}</Text>
               </View>
-              {group.lifts.map((lift) => (
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={busyId !== null}
-                  key={lift.id}
-                  onPress={() => void addLift(lift as Lift)}
-                  style={({ pressed }) => [
-                    screen.row,
-                    pressed && screen.rowPressed,
-                    busyId === lift.id && screen.buttonDisabled,
-                  ]}
-                >
-                  <Text style={screen.rowTitle}>{lift.name}</Text>
-                  <Text style={screen.addText}>Add</Text>
-                </Pressable>
-              ))}
+              {group.lifts.map((lift) => {
+                const catalogLift = lift as Lift
+                return (
+                  <View
+                    key={lift.id}
+                    style={[screen.row, busyId === lift.id && screen.buttonDisabled]}
+                  >
+                    <View style={screen.memberRow}>
+                      <Pressable
+                        accessibilityLabel={
+                          catalogLift.image_path
+                            ? `View photo for ${catalogLift.name}`
+                            : `${catalogLift.name} has no photo`
+                        }
+                        accessibilityRole="button"
+                        disabled={!catalogLift.image_path}
+                        hitSlop={4}
+                        onPress={() => openLiftPhoto(catalogLift)}
+                      >
+                        <Avatar
+                          bucket="lift-images"
+                          name={catalogLift.name}
+                          path={catalogLift.image_path}
+                          size={36}
+                        />
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={busyId !== null}
+                        onPress={() => void addLift(catalogLift)}
+                        style={({ pressed }) => [
+                          screen.rowMain,
+                          pressed && screen.rowPressed,
+                        ]}
+                      >
+                        <Text style={screen.rowTitle}>{catalogLift.name}</Text>
+                      </Pressable>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={busyId !== null}
+                      hitSlop={8}
+                      onPress={() => void addLift(catalogLift)}
+                      style={({ pressed }) => [pressed && screen.rowPressed]}
+                    >
+                      <Text style={screen.addText}>Add</Text>
+                    </Pressable>
+                  </View>
+                )
+              })}
             </View>
           ))
         ) : (
@@ -287,6 +352,13 @@ export default function WeekdayLiftsScreen() {
           </View>
         )}
       </Screen>
+      <PhotoLightbox
+        visible={lightboxLift !== null}
+        bucket="lift-images"
+        name={lightboxLift?.name}
+        path={lightboxLift?.image_path}
+        onClose={() => setLightboxLift(null)}
+      />
       <Toast
         visible={toast !== null}
         kind={toast?.kind ?? 'success'}
