@@ -21,7 +21,7 @@ pnpm lint && pnpm type-check && pnpm test
 Filter one package:
 
 ```bash
-pnpm --filter mobile test
+pnpm --filter echo test
 pnpm --filter @rn/api test
 ```
 

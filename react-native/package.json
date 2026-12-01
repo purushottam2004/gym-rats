@@ -2,22 +2,22 @@
   "name": "blankslate-react-native",
   "version": "1.0.0",
   "private": true,
-  "description": "pnpm workspace for Expo apps under apps/ (mobile, mobile2) and shared packages/",
+  "description": "pnpm workspace for Expo apps under apps/ (echo, mobile2) and shared packages/",
   "packageManager": "pnpm@11.17.0",
   "scripts": {
-    "start": "pnpm --filter mobile start",
-    "android": "pnpm --filter mobile android",
-    "ios": "pnpm --filter mobile ios",
-    "ios:release-device": "pnpm --filter mobile ios:release-device",
-    "web": "pnpm --filter mobile web",
-    "start:mobile": "pnpm --filter mobile start",
+    "start": "pnpm --filter echo start",
+    "android": "pnpm --filter echo android",
+    "ios": "pnpm --filter echo ios",
+    "ios:release-device": "pnpm --filter echo ios:release-device",
+    "web": "pnpm --filter echo web",
+    "start:echo": "pnpm --filter echo start",
     "start:mobile2": "pnpm --filter mobile2 start",
     "lint": "pnpm --recursive run lint",
     "type-check": "pnpm --recursive run type-check",
     "test": "pnpm --recursive run test",
-    "update:configure": "pnpm --filter mobile update:configure",
-    "update:preview": "pnpm --filter mobile update:preview",
-    "update:production": "pnpm --filter mobile update:production"
+    "update:configure": "pnpm --filter echo update:configure",
+    "update:preview": "pnpm --filter echo update:preview",
+    "update:production": "pnpm --filter echo update:production"
   },
   "devEngines": {
     "packageManager": {

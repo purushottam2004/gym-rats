@@ -126,7 +126,7 @@ One job. Steps, in order: `pnpm lint`, `pnpm type-check`, and `pnpm test` in `re
 
 ### `react-native-apk.yaml` — React Native debug APK
 
-Generates the Android project for `apps/mobile` with `expo prebuild`, runs `./gradlew assembleDebug`, and uploads `app-debug.apk`. Before prebuild it pulls **EAS production** env (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) via `eas env:pull` into `apps/mobile/.env` so the APK talks to the same hosted Supabase as Expo production. Needs JDK 17 and the runner Android SDK (platform 37.2, build-tools 37.0.0, NDK 27.1.12297006). It does not start an emulator. Run it from the Actions tab (**Run workflow**).
+Generates the Android project for `apps/echo` with `expo prebuild`, runs `./gradlew assembleDebug`, and uploads `app-debug.apk`. Before prebuild it pulls **EAS production** env (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) via `eas env:pull` into `apps/echo/.env` so the APK talks to the same hosted Supabase as Expo production. Needs JDK 17 and the runner Android SDK (platform 37.2, build-tools 37.0.0, NDK 27.1.12297006). It does not start an emulator. Run it from the Actions tab (**Run workflow**).
 
 | | |
 | --- | --- |

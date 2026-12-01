@@ -1,4 +1,4 @@
-This directory is the Expo **workspace** inside the monorepo (`apps/mobile`, `apps/mobile2`, `packages/*`). Repo-wide rules still apply: [../AGENTS.md](../AGENTS.md). Use pnpm from this directory (`pnpm --filter mobile exec expo install …`, `pnpm start`). Do not edit `../frontend` or the Kotlin app at `../android`. A generated `android/` or `ios/` folder under `apps/<app>/` is Expo's native project, not the Kotlin app.
+This directory is the Expo **workspace** inside the monorepo (`apps/echo`, `apps/mobile2`, `packages/*`). Repo-wide rules still apply: [../AGENTS.md](../AGENTS.md). Use pnpm from this directory (`pnpm --filter echo exec expo install …`, `pnpm start`). Do not edit `../frontend` or the Kotlin app at `../android`. A generated `android/` or `ios/` folder under `apps/<app>/` is Expo's native project, not the Kotlin app.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
@@ -15,14 +15,15 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 
 ```bash
-pnpm --filter mobile exec expo install <package>  # ALWAYS — resolves SDK-compatible versions
-pnpm start                  # mobile (Echo) Metro
+pnpm --filter echo exec expo install <package>  # ALWAYS — resolves SDK-compatible versions
+pnpm start                  # echo Metro
+pnpm start:echo
 pnpm start:mobile2          # second app on :8082
 pnpm lint                   # eslint 9 across apps + packages
 pnpm type-check
 pnpm test                   # node:test for pure helpers. No simulator
-pnpm --filter mobile exec expo-doctor
-pnpm --filter mobile exec expo install --fix
+pnpm --filter echo exec expo-doctor
+pnpm --filter echo exec expo install --fix
 ```
 
 Run lint and typecheck before declaring any task done.
@@ -44,7 +45,7 @@ Root **[../AGENTS.md](../AGENTS.md)** also requires this. This app uses `runtime
 
 1. Land the JS/asset change on **`origin/main` first** (agents push to `main` only — no PR).
 2. Then from this directory run **only** `pnpm update:production --message "…"` (wraps `scripts/publish-production-ota.sh`).
-3. That script **must** pin to the hashes in [`apps/mobile/ota-target-runtimes.json`](./apps/mobile/ota-target-runtimes.json) — the runtime fingerprints of the Release binaries currently installed on phones. Do not invent hashes; do not use this machine’s `fingerprint:generate` as the publish target.
+3. That script **must** pin to the hashes in [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) — the runtime fingerprints of the Release binaries currently installed on phones. Do not invent hashes; do not use this machine’s `fingerprint:generate` as the publish target.
 4. **Forbidden:** bare `eas update --channel production` (or any publish under the agent box fingerprint). Phones silently ignore it.
 5. **After every Release install**, update that JSON to the new binary’s fingerprints and commit it to `main` (the install script writes the iOS hash; you still commit). Do not publish OTAs against a stale JSON.
 6. Never treat a green Expo “Published!” as success until the publish used those pinned target runtimes (or you intentionally rebuilt the binary and updated the JSON).

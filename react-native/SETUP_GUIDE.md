@@ -39,18 +39,18 @@ Expo web (`pnpm web`) does not need Xcode or Android Studio.
 
 ## App configuration
 
-pnpm workspace with Expo apps under [`apps/`](./apps/) (`mobile`, `mobile2`) and shared packages under [`packages/`](./packages/).
+pnpm workspace with Expo apps under [`apps/`](./apps/) (`echo`, `mobile2`) and shared packages under [`packages/`](./packages/).
 
 ```bash
 cd react-native
 pnpm install
-cp .env.example apps/mobile/.env
+cp .env.example apps/echo/.env
 cp .env.example apps/mobile2/.env   # only if you run the second app
 ```
 
-Expo loads `.env` from the app directory (`apps/mobile` or `apps/mobile2`). Set `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `supabase/.env`. Keep the service-role key out of these files.
+Expo loads `.env` from the app directory (`apps/echo` or `apps/mobile2`). Set `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `supabase/.env`. Keep the service-role key out of these files.
 
-The mics on **Lifts** (next to Add a set) and **Diet** (between Add food and View Catalog) need the `add_set_from_voice` / `add_intake_from_voice` Edge Functions and `OPENAI_API_KEY` in `supabase/.env` (see [../supabase/SETUP_GUIDE.md](../supabase/SETUP_GUIDE.md)). Microphone permission is configured via the `expo-audio` plugin in `apps/mobile/app.json`. After adding that native module, use a development build (`pnpm ios` / `pnpm android`), not Expo Go alone if the module is missing there.
+The mics on **Lifts** (next to Add a set) and **Diet** (between Add food and View Catalog) need the `add_set_from_voice` / `add_intake_from_voice` Edge Functions and `OPENAI_API_KEY` in `supabase/.env` (see [../supabase/SETUP_GUIDE.md](../supabase/SETUP_GUIDE.md)). Microphone permission is configured via the `expo-audio` plugin in `apps/echo/app.json`. After adding that native module, use a development build (`pnpm ios` / `pnpm android`), not Expo Go alone if the module is missing there.
 
 | Where the app runs | Host in `.env` |
 | --- | --- |
@@ -65,20 +65,21 @@ Local Supabase and FastAPI are `http://`. The app config allows cleartext traffi
 From `react-native/`:
 
 ```bash
-pnpm start                 # mobile (Echo) on Metro :8081
+pnpm start                 # echo on Metro :8081
+pnpm start:echo
 pnpm start:mobile2         # mobile2 on Metro :8082
-pnpm --filter mobile start
+pnpm --filter echo start
 pnpm --filter mobile2 start
-pnpm ios                   # mobile
-pnpm android               # mobile
-pnpm web                   # mobile web
+pnpm ios                   # echo
+pnpm android               # echo
+pnpm web                   # echo web
 ```
 
-`pnpm start` opens Metro for **mobile**. From that terminal, press `i` for the iOS simulator, `a` for the Android emulator, or `w` for the browser. Expo web for mobile listens on port **8081**; mobile2 defaults to **8082**. Vite stays on `5173`. FastAPI stays on `8080`.
+`pnpm start` opens Metro for **echo**. From that terminal, press `i` for the iOS simulator, `a` for the Android emulator, or `w` for the browser. Expo web for echo listens on port **8081**; mobile2 defaults to **8082**. Vite stays on `5173`. FastAPI stays on `8080`.
 
 ### Install Release build on a physical iPhone
 
-Builds a production-mode (`Release`) binary of **mobile** (Echo) with JS embedded (no Metro) and installs it on the connected phone. The binary is wired to the Expo Update **`production`** channel (`apps/mobile/app.json` → `updates.requestHeaders.expo-channel-name`), so later `pnpm update:production` OTAs can apply when the runtime fingerprint matches. Needs Xcode signing, Developer Mode on the phone, and `apps/mobile/.env` pointed at hosted Supabase (not `127.0.0.1`).
+Builds a production-mode (`Release`) binary of **echo** (Echo) with JS embedded (no Metro) and installs it on the connected phone. The binary is wired to the Expo Update **`production`** channel (`apps/echo/app.json` → `updates.requestHeaders.expo-channel-name`), so later `pnpm update:production` OTAs can apply when the runtime fingerprint matches. Needs Xcode signing, Developer Mode on the phone, and `apps/echo/.env` pointed at hosted Supabase (not `127.0.0.1`).
 
 ```bash
 # from repo root
@@ -93,10 +94,10 @@ pnpm ios:release-device
 
 If several phones are paired, pass one UDID: `--device <UDID>` or `DEVICE_UDID=<UDID>`. Keep the phone unlocked during install/launch.
 
-**After every Release install (mandatory):** update [`apps/mobile/ota-target-runtimes.json`](./apps/mobile/ota-target-runtimes.json) with this binary’s runtime fingerprints, then commit that file. Production OTA publishes pin to those hashes; if the JSON still has the previous install’s hashes, new `pnpm update:production` OTAs never reach the phone you just installed.
+**After every Release install (mandatory):** update [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) with this binary’s runtime fingerprints, then commit that file. Production OTA publishes pin to those hashes; if the JSON still has the previous install’s hashes, new `pnpm update:production` OTAs never reach the phone you just installed.
 
 ```bash
-# from react-native/apps/mobile/ — after a successful device install
+# from react-native/apps/echo/ — after a successful device install
 npx eas-cli@latest fingerprint:generate --platform ios --environment production --json --non-interactive
 # copy the "hash" into ota-target-runtimes.json → "ios"
 # (same for android after an Android Release install → "android")
@@ -112,9 +113,9 @@ When a production (or preview) build downloads an OTA update, the app shows a **
 
 Habit reminder sync keeps only a short every-N window and the soonest fires under a shared cap (iOS allows ~64 pending local notifications across the whole app). On Habits, the bell left of each row mutes reminders for **that calendar day only** (device-local); it does not change the habit’s remind settings. Android needs `SCHEDULE_EXACT_ALARM` in the Release binary for wall-clock DATE triggers to fire on time — that permission is declared in `app.json` and requires a **new native build**, not OTA alone.
 
-The Release binary also prelinks a broad set of common Expo / community native modules (haptics, clipboard, sharing, camera, location, calendar, biometrics, video, webview, reanimated, etc.) so later features that only *call* those APIs can ship by OTA without another install. Adding a **new** native package (or changing plugins / permissions) still needs a new binary and an updated `apps/mobile/ota-target-runtimes.json`.
+The Release binary also prelinks a broad set of common Expo / community native modules (haptics, clipboard, sharing, camera, location, calendar, biometrics, video, webview, reanimated, etc.) so later features that only *call* those APIs can ship by OTA without another install. Adding a **new** native package (or changing plugins / permissions) still needs a new binary and an updated `apps/echo/ota-target-runtimes.json`.
 
-Repo config is in place under `apps/mobile/` (`expo-updates`, `eas.json` `preview` / `production` channels, `runtimeVersion.policy: fingerprint`, `updates.url`, `extra.eas.projectId`, Expo `owner`). The project is linked on Expo as `@purushottamdafures-team/blankslate-react-native`. Re-run `eas init` / `update:configure` only if you recreate the Expo project or move ownership.
+Repo config is in place under `apps/echo/` (`expo-updates`, `eas.json` `preview` / `production` channels, `runtimeVersion.policy: fingerprint`, `updates.url`, `extra.eas.projectId`, Expo `owner`). The project is linked on Expo as `@purushottamdafures-team/blankslate-react-native`. Re-run `eas init` / `update:configure` only if you recreate the Expo project or move ownership.
 
 ### Production OTA — match the phone’s runtime (mandatory)
 
@@ -126,7 +127,7 @@ Repo config is in place under `apps/mobile/` (`expo-updates`, `eas.json` `previe
 pnpm update:production --message "describe the change"
 ```
 
-That script reads [`apps/mobile/ota-target-runtimes.json`](./apps/mobile/ota-target-runtimes.json) and pins the publish to those iOS/Android hashes. **Whenever you install a new Release binary**, update that JSON to the new fingerprints (see [Install Release build](#install-release-build-on-a-physical-iphone)) and commit it **before** the next production OTA.
+That script reads [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) and pins the publish to those iOS/Android hashes. **Whenever you install a new Release binary**, update that JSON to the new fingerprints (see [Install Release build](#install-release-build-on-a-physical-iphone)) and commit it **before** the next production OTA.
 
 Web (`v2logs` / Vercel) does **not** use Expo Update — ship web via the Vercel production deploy from `main`.
 

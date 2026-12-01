@@ -2,7 +2,7 @@
 
 Second Expo app in the `react-native/` workspace (template twin of frontend `web2`).
 
-Shares `@rn/auth` and `@rn/api` with `mobile` (Echo). Product screens stay in each app.
+Shares `@rn/auth` and `@rn/api` with `echo` | Echo(Echo). Product screens stay in each app.
 
 ## Run
 
@@ -15,4 +15,4 @@ pnpm --filter mobile2 start
 # or: pnpm start:mobile2
 ```
 
-Metro for mobile2 defaults to port **8082** so it can run beside `mobile` on **8081**.
+Metro for mobile2 defaults to port **8082** so it can run beside `echo` | Echoon **8081**.

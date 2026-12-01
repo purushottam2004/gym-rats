@@ -207,7 +207,7 @@ importers:
 
   .: {}
 
-  apps/mobile:
+  apps/echo:
     dependencies:
       '@react-native-community/datetimepicker':
         specifier: 9.2.1

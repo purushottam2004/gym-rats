@@ -4,7 +4,7 @@ pnpm workspace with Expo apps under `apps/` and shared packages under `packages/
 
 | App | Package name | What it is |
 | --- | --- | --- |
-| [`apps/mobile`](./apps/mobile/) | `mobile` | Echo (life logging). Production EAS / OTA target |
+| [`apps/echo`](./apps/echo/) | `echo` | Echo (life logging). Production EAS / OTA target |
 | [`apps/mobile2`](./apps/mobile2/) | `mobile2` | Template second app (login + Hello), like frontend `web2` |
 
 Shared TypeScript: [`packages/auth`](./packages/auth/) (`@rn/auth`), [`packages/api`](./packages/api/) (`@rn/api`).
@@ -15,9 +15,9 @@ The folder is `react-native/`. The workspace package name is `blankslate-react-n
 
 | Path | What it is |
 | --- | --- |
-| `apps/mobile/src/app/` | Echo screens (Expo Router) |
-| `apps/mobile/src/auth/` | Echo-only providers + re-exports of `@rn/auth` |
-| `apps/mobile/src/lib/` | Echo product helpers; Supabase / FastAPI re-export `@rn/*` |
+| `apps/echo/src/app/` | Echo screens (Expo Router) |
+| `apps/echo/src/auth/` | Echo-only providers + re-exports of `@rn/auth` |
+| `apps/echo/src/lib/` | Echo product helpers; Supabase / FastAPI re-export `@rn/*` |
 | `apps/mobile2/src/app/` | Mobile2 screens |
 | `packages/auth` | Shared Supabase session (`AuthProvider`, `useAuth`, `getSupabaseClient`) |
 | `packages/api` | Shared FastAPI client + Android emulator host rewrite |
@@ -42,4 +42,4 @@ Setup: [SETUP_GUIDE.md](./SETUP_GUIDE.md). Contribution rules: [CONTRIBUTING.md]
 
 ## Over-the-air updates
 
-Release builds of **mobile** (Echo) can pull JS/asset updates from Expo Update (`eas update`) without reinstalling. See [SETUP_GUIDE.md — Over-the-air updates](./SETUP_GUIDE.md#over-the-air-updates-eas-update). Channels: `preview`, `production` (see `apps/mobile/eas.json`). Target fingerprints live in [`apps/mobile/ota-target-runtimes.json`](./apps/mobile/ota-target-runtimes.json).
+Release builds of **echo** can pull JS/asset updates from Expo Update (`eas update`) without reinstalling. See [SETUP_GUIDE.md — Over-the-air updates](./SETUP_GUIDE.md#over-the-air-updates-eas-update). Channels: `preview`, `production` (see `apps/echo/eas.json`). Target fingerprints live in [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json).
