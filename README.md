@@ -5,7 +5,7 @@ This repo is a template with:
 - **Backend** — FastAPI (Python)
 - **Frontend** — React + TypeScript (Vite, pnpm workspace)
 - **Android** — Kotlin + Jetpack Compose (Gradle)
-- **React Native** — Expo (iOS, Android, and web from one codebase)
+- **React Native** — Expo workspace (`apps/mobile`, `apps/mobile2`; iOS, Android, and web)
 - **Database** — Supabase (managed Postgres + Auth)
 - **E2E** — Playwright (`web` + `web2`)
 

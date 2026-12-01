@@ -7,13 +7,15 @@
 # fingerprint is a silent no-op on devices — the update exists on Expo but phones
 # never download it.
 #
-# Default: pin the publish to react-native/ota-target-runtimes.json (the runtimes
+# Default: pin the publish to apps/mobile/ota-target-runtimes.json (the runtimes
 # embedded in installed phones). Pass --current-fingerprint only after installing
 # a new Release binary from this same tree and updating ota-target-runtimes.json.
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+WORKSPACE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# Echo (production OTA) lives in apps/mobile inside the react-native workspace.
+ROOT="$WORKSPACE_ROOT/apps/mobile"
 cd "$ROOT"
 
 MESSAGE=""

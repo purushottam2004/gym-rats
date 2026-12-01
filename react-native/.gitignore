@@ -38,6 +38,8 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-# generated native folders
+# generated native folders (per Expo app)
 /ios
 /android
+apps/*/ios
+apps/*/android

@@ -1,8 +1,8 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { getSupabaseClient } from '../lib/supabase'
+import { getSupabaseClient } from './supabase'
 
-type AuthContextValue = {
+export type AuthContextValue = {
   ready: boolean
   session: Session | null
   configError: string | null

@@ -1,7 +1,32 @@
 import 'expo-sqlite/localStorage/install'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { AppState, Platform } from 'react-native'
-import { rewriteLocalHostForPlatform } from './devHost'
+
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost'])
+
+/**
+ * The Android emulator reaches this computer as 10.0.2.2.
+ * Kept local to @rn/auth so it does not depend on @rn/api (avoids a cycle:
+ * api → auth → api).
+ */
+function rewriteLocalHostForPlatform(url: string, os: string): string {
+  const trimmed = url.replace(/\/$/, '')
+  if (os !== 'android') return trimmed
+
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return trimmed
+  }
+
+  if (LOOPBACK_HOSTS.has(parsed.hostname)) {
+    parsed.hostname = '10.0.2.2'
+  }
+
+  const path = parsed.pathname === '/' ? '' : parsed.pathname
+  return `${parsed.protocol}//${parsed.host}${path}${parsed.search}`
+}
 
 let cachedClient: SupabaseClient | null = null
 let refreshBound = false
@@ -19,7 +44,7 @@ export function getSupabaseClient(): SupabaseClient {
 
   if (!url || !key) {
     throw new Error(
-      'Missing Supabase env vars. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in react-native/.env.',
+      'Missing Supabase env vars. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the app .env (apps/mobile/.env or apps/mobile2/.env).',
     )
   }
 

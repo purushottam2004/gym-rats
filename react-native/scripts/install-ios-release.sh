@@ -14,7 +14,7 @@
 # Prerequisites:
 #   - Xcode installed; Apple Development signing identity available
 #   - iPhone plugged in (or paired), unlocked, Developer Mode on
-#   - react-native/.env with hosted EXPO_PUBLIC_SUPABASE_* values
+#   - react-native/apps/mobile/.env with hosted EXPO_PUBLIC_SUPABASE_* values
 #   - app.json updates.requestHeaders.expo-channel-name = production
 #   - pnpm 11.17 (see packageManager in package.json)
 set -euo pipefail
@@ -45,8 +45,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RN_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-REPO_ROOT="$(cd "$RN_DIR/.." && pwd)"
+WORKSPACE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# Echo app package inside the react-native pnpm workspace
+RN_DIR="$(cd "$WORKSPACE_ROOT/apps/mobile" && pwd)"
+REPO_ROOT="$(cd "$WORKSPACE_ROOT/.." && pwd)"
 
 if [[ -d /Applications/Xcode.app/Contents/Developer ]]; then
   export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
@@ -165,9 +167,9 @@ if channel != "production":
 print(f"    OTA channel: {channel}")
 PY
 
-echo "==> pnpm install"
+echo "==> pnpm install (workspace root)"
 (
-  cd "$RN_DIR"
+  cd "$WORKSPACE_ROOT"
   CI=true pnpm install
 )
 
@@ -258,5 +260,5 @@ echo "Done. Unlock the phone and open Echo."
 echo "OTA: this binary listens on Expo channel 'production'."
 echo "Publish JS updates with: cd react-native && pnpm update:production --message '...'"
 echo "Fingerprint must match (runtimeVersion policy: fingerprint) or the update is skipped."
-echo "Commit react-native/ota-target-runtimes.json after this install (script refreshed the iOS hash)."
+echo "Commit react-native/apps/mobile/ota-target-runtimes.json after this install (script refreshed the iOS hash)."
 echo "If iOS blocks launch: Settings → General → VPN & Device Management → trust your Apple Development cert."

@@ -22,7 +22,7 @@ This file applies to **every** task in this monorepo. Full text and **precedence
 
 ## React Native production OTA
 
-JS/asset changes under `react-native/` that should hit installed Release phones: after checks and push to `main`, from `react-native/` run **only** `pnpm update:production --message "…"`. That pins to [`ota-target-runtimes.json`](../../../react-native/ota-target-runtimes.json) (installed binary fingerprints). Never bare `eas update --channel production` from an agent box.
+JS/asset changes under `react-native/` that should hit installed Release phones: after checks and push to `main`, from `react-native/` run **only** `pnpm update:production --message "…"`. That pins to [`ota-target-runtimes.json`](../../../react-native/apps/mobile/ota-target-runtimes.json) (installed binary fingerprints). Never bare `eas update --channel production` from an agent box.
 
 ## GitHub
 

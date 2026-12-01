@@ -53,7 +53,7 @@ jobs:
 
       # Same hosted Supabase URL + publishable key as Expo production OTAs / EAS builds.
       - name: Pull production Supabase env from EAS
-        working-directory: react-native
+        working-directory: react-native/apps/mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
@@ -70,22 +70,22 @@ jobs:
             echo "::error::EAS production env is missing EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
             exit 1
           fi
-          echo "Wrote production EXPO_PUBLIC_SUPABASE_* into react-native/.env for the APK bundle."
+          echo "Wrote production EXPO_PUBLIC_SUPABASE_* into react-native/apps/mobile/.env for the APK bundle."
 
       - name: Generate the Android project
-        working-directory: react-native
+        working-directory: react-native/apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
       - name: Assemble debug APK
-        working-directory: react-native/android
+        working-directory: react-native/apps/mobile/android
         run: ./gradlew assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
           name: react-native-debug-apk
-          path: react-native/android/app/build/outputs/apk/debug/*.apk
+          path: react-native/apps/mobile/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

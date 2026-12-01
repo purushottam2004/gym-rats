@@ -34,7 +34,7 @@ When agent work changes **JS / assets** under `react-native/` that should reach 
    ```bash
    pnpm update:production --message "short description of the change"
    ```
-2. That script **must** pin to the iOS/Android hashes in [`react-native/ota-target-runtimes.json`](./react-native/ota-target-runtimes.json) — those are the runtime fingerprints of the Release binaries currently installed on devices. Do **not** invent hashes. Do **not** use this Cloud Agent / CI box’s `fingerprint:generate` as the publish target.
+2. That script **must** pin to the iOS/Android hashes in [`react-native/apps/mobile/ota-target-runtimes.json`](./react-native/apps/mobile/ota-target-runtimes.json) — those are the runtime fingerprints of the Release binaries currently installed on devices. Do **not** invent hashes. Do **not** use this Cloud Agent / CI box’s `fingerprint:generate` as the publish target.
 3. **Forbidden:** bare `eas update --channel production` (or any publish that uses the agent machine’s fingerprint). Phones will silently ignore it.
 4. Do **not** claim the mobile fix shipped until that `pnpm update:production` command succeeded against the pinned JSON hashes (or you state clearly that OTA was **not** run and why — e.g. missing `EXPO_TOKEN`).
 5. Native / plugin / permission / SDK changes need a **new Release binary** and an updated `ota-target-runtimes.json` commit **before** the next production OTA — see [react-native/CONTRIBUTING.md](./react-native/CONTRIBUTING.md).

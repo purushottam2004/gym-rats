@@ -1,11 +1,13 @@
 import { Platform } from 'react-native'
+import { getSupabaseClient } from '@rn/auth'
 import { rewriteLocalHostForPlatform } from './devHost'
-import { getSupabaseClient } from './supabase'
 
 function getBackendBaseUrl(): string {
   const base = process.env.EXPO_PUBLIC_BACKEND_URL
   if (!base) {
-    throw new Error('Missing EXPO_PUBLIC_BACKEND_URL. Set it in react-native/.env')
+    throw new Error(
+      'Missing EXPO_PUBLIC_BACKEND_URL. Set it in the app .env (apps/mobile/.env or apps/mobile2/.env)',
+    )
   }
   return rewriteLocalHostForPlatform(base.replace(/\/$/, ''), Platform.OS)
 }
