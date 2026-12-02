@@ -39,16 +39,16 @@ Expo web (`pnpm web`) does not need Xcode or Android Studio.
 
 ## App configuration
 
-pnpm workspace with Expo apps under [`apps/`](./apps/) (`echo`, `mobile2`) and shared packages under [`packages/`](./packages/).
+pnpm workspace with Expo apps under [`apps/`](./apps/) (`echo`, `threads`) and shared packages under [`packages/`](./packages/).
 
 ```bash
 cd react-native
 pnpm install
 cp .env.example apps/echo/.env
-cp .env.example apps/mobile2/.env   # only if you run the second app
+cp .env.example apps/threads/.env   # only if you run Threads
 ```
 
-Expo loads `.env` from the app directory (`apps/echo` or `apps/mobile2`). Set `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `supabase/.env`. Keep the service-role key out of these files.
+Expo loads `.env` from the app directory (`apps/echo` or `apps/threads`). Set `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `supabase/.env`. Keep the service-role key out of these files.
 
 The mics on **Lifts** (next to Add a set) and **Diet** (between Add food and View Catalog) need the `add_set_from_voice` / `add_intake_from_voice` Edge Functions and `OPENAI_API_KEY` in `supabase/.env` (see [../supabase/SETUP_GUIDE.md](../supabase/SETUP_GUIDE.md)). Microphone permission is configured via the `expo-audio` plugin in `apps/echo/app.json`. After adding that native module, use a development build (`pnpm ios` / `pnpm android`), not Expo Go alone if the module is missing there.
 
@@ -67,15 +67,15 @@ From `react-native/`:
 ```bash
 pnpm start                 # echo on Metro :8081
 pnpm start:echo
-pnpm start:mobile2         # mobile2 on Metro :8082
+pnpm start:threads         # Threads on Metro :8082
 pnpm --filter echo start
-pnpm --filter mobile2 start
+pnpm --filter threads start
 pnpm ios                   # echo
 pnpm android               # echo
 pnpm web                   # echo web
 ```
 
-`pnpm start` opens Metro for **echo**. From that terminal, press `i` for the iOS simulator, `a` for the Android emulator, or `w` for the browser. Expo web for echo listens on port **8081**; mobile2 defaults to **8082**. Vite stays on `5173`. FastAPI stays on `8080`.
+`pnpm start` opens Metro for **echo**. From that terminal, press `i` for the iOS simulator, `a` for the Android emulator, or `w` for the browser. Expo web for echo listens on port **8081**; Threads defaults to **8082**. Vite stays on `5173`. FastAPI stays on `8080`.
 
 ### Install Release build on a physical iPhone
 

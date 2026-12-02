@@ -43,7 +43,7 @@ export default function LoginScreen() {
         style={styles.fill}
       >
         <View style={styles.block}>
-          <Text style={styles.mark}>Mobile2</Text>
+          <Text style={styles.mark}>Threads</Text>
           <Text style={styles.lead}>Sign in with the email and password you were given.</Text>
           <View style={styles.card}>
             <Text style={styles.label}>Email</Text>

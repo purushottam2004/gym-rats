@@ -10,7 +10,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.page}>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.title}>Mobile2</Text>
+          <Text style={styles.title}>Threads</Text>
           <Text style={styles.subtitle}>
             Signed in as <Text style={styles.email}>{session?.user?.email}</Text>
           </Text>

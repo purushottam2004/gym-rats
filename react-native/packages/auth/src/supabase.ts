@@ -44,7 +44,7 @@ export function getSupabaseClient(): SupabaseClient {
 
   if (!url || !key) {
     throw new Error(
-      'Missing Supabase env vars. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the app .env (apps/echo/.env or apps/mobile2/.env).',
+      'Missing Supabase env vars. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the app .env (apps/echo/.env or apps/threads/.env).',
     )
   }
 

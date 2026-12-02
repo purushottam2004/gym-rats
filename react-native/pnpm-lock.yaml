@@ -385,7 +385,7 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
-  apps/mobile2:
+  apps/threads:
     dependencies:
       '@rn/api':
         specifier: workspace:*

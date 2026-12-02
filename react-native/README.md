@@ -5,7 +5,7 @@ pnpm workspace with Expo apps under `apps/` and shared packages under `packages/
 | App | Package name | What it is |
 | --- | --- | --- |
 | [`apps/echo`](./apps/echo/) | `echo` | Echo (life logging). Production EAS / OTA target |
-| [`apps/mobile2`](./apps/mobile2/) | `mobile2` | Template second app (login + Hello), like frontend `web2` |
+| [`apps/threads`](./apps/threads/) | `threads` | Threads. Template second app (login + Hello), like frontend `web2` |
 
 Shared TypeScript: [`packages/auth`](./packages/auth/) (`@rn/auth`), [`packages/api`](./packages/api/) (`@rn/api`).
 
@@ -18,7 +18,7 @@ The folder is `react-native/`. The workspace package name is `blankslate-react-n
 | `apps/echo/src/app/` | Echo screens (Expo Router) |
 | `apps/echo/src/auth/` | Echo-only providers + re-exports of `@rn/auth` |
 | `apps/echo/src/lib/` | Echo product helpers; Supabase / FastAPI re-export `@rn/*` |
-| `apps/mobile2/src/app/` | Mobile2 screens |
+| `apps/threads/src/app/` | Threads screens |
 | `packages/auth` | Shared Supabase session (`AuthProvider`, `useAuth`, `getSupabaseClient`) |
 | `packages/api` | Shared FastAPI client + Android emulator host rewrite |
 

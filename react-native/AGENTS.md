@@ -1,4 +1,4 @@
-This directory is the Expo **workspace** inside the monorepo (`apps/echo`, `apps/mobile2`, `packages/*`). Repo-wide rules still apply: [../AGENTS.md](../AGENTS.md). Use pnpm from this directory (`pnpm --filter echo exec expo install …`, `pnpm start`). Do not edit `../frontend` or the Kotlin app at `../android`. A generated `android/` or `ios/` folder under `apps/<app>/` is Expo's native project, not the Kotlin app.
+This directory is the Expo **workspace** inside the monorepo (`apps/echo`, `apps/threads`, `packages/*`). Repo-wide rules still apply: [../AGENTS.md](../AGENTS.md). Use pnpm from this directory (`pnpm --filter echo exec expo install …`, `pnpm start`). Do not edit `../frontend` or the Kotlin app at `../android`. A generated `android/` or `ios/` folder under `apps/<app>/` is Expo's native project, not the Kotlin app.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
@@ -18,7 +18,7 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 pnpm --filter echo exec expo install <package>  # ALWAYS — resolves SDK-compatible versions
 pnpm start                  # echo Metro
 pnpm start:echo
-pnpm start:mobile2          # second app on :8082
+pnpm start:threads          # Threads on :8082
 pnpm lint                   # eslint 9 across apps + packages
 pnpm type-check
 pnpm test                   # node:test for pure helpers. No simulator

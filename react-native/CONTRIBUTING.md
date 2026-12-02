@@ -37,7 +37,7 @@ If you change native deps, plugins, permissions, or the Expo SDK, bump/build a n
 ## Where to change code
 
 - **Echo product screens** → `apps/echo/src/app/`
-- **Second template app** → `apps/mobile2/src/app/`
+- **Threads** → `apps/threads/src/app/`
 - **Shared Supabase session / client** → `packages/auth` (`@rn/auth`); apps may re-export for stable local import paths
 - **Shared FastAPI client / host rewrite** → `packages/api` (`@rn/api`)
 - **Echo-only widgets** → `apps/echo/src/components/`
