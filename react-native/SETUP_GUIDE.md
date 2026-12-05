@@ -94,16 +94,18 @@ pnpm ios:release-device
 
 If several phones are paired, pass one UDID: `--device <UDID>` or `DEVICE_UDID=<UDID>`. Keep the phone unlocked during install/launch.
 
-**After every Release install (mandatory):** update [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) with this binary’s runtime fingerprints, then commit that file. Production OTA publishes pin to those hashes; if the JSON still has the previous install’s hashes, new `pnpm update:production` OTAs never reach the phone you just installed.
+**After every Release install (mandatory):** update [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) with this binary’s runtime fingerprints, then commit that file. Production OTA publishes pin to those hashes; if the JSON lacks the hash of the phone you just installed, new `pnpm update:production` OTAs never reach it.
+
+**Several iPhones (different Macs):** two Macs building the same commit can produce different iOS fingerprints. So `"ios"` in that JSON is a map with **one entry per installed iPhone** (`{"<deviceKey>": {"hash": "…"}}`), and `pnpm update:production` publishes each update once per distinct iOS hash (Android once). Installing on one phone adds or replaces only that phone’s entry; other phones keep theirs and keep receiving OTAs. Delete an entry only when that phone no longer runs this binary (an extra entry just costs one extra publish).
 
 ```bash
 # from react-native/apps/echo/ — after a successful device install
 npx eas-cli@latest fingerprint:generate --platform ios --environment production --json --non-interactive
-# copy the "hash" into ota-target-runtimes.json → "ios"
+# copy the "hash" into ota-target-runtimes.json → "ios" → "<this phone's key>" → "hash"
 # (same for android after an Android Release install → "android")
 ```
 
-`./scripts/install-ios-release.sh` refreshes the iOS hash in that JSON automatically when the install finishes; still commit the change so agents and CI pin to the phone that is actually in use.
+`./scripts/install-ios-release.sh` writes this phone’s entry in that JSON automatically when the install finishes (key `iphone-<first 10 chars of sha256(UDID)>`, or `OTA_DEVICE_KEY=<name>` to choose one; falls back to the local `expo-updates` fingerprint when `eas-cli` is not logged in). Still commit the change so agents and CI pin to every phone actually in use.
 
 ## Over-the-air updates (EAS Update)
 
@@ -127,7 +129,7 @@ Repo config is in place under `apps/echo/` (`expo-updates`, `eas.json` `preview`
 pnpm update:production --message "describe the change"
 ```
 
-That script reads [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) and pins the publish to those iOS/Android hashes. **Whenever you install a new Release binary**, update that JSON to the new fingerprints (see [Install Release build](#install-release-build-on-a-physical-iphone)) and commit it **before** the next production OTA.
+That script reads [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) and pins the publish to those iOS/Android hashes, publishing once per distinct iOS hash so every installed iPhone gets the update. **Whenever you install a new Release binary**, update that JSON to the new fingerprints (see [Install Release build](#install-release-build-on-a-physical-iphone)) and commit it **before** the next production OTA.
 
 Web (`v2logs` / Vercel) does **not** use Expo Update — ship web via the Vercel production deploy from `main`.
 

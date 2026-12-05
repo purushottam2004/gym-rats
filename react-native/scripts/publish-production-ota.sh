@@ -8,7 +8,8 @@
 # never download it.
 #
 # Default: pin the publish to apps/echo/ota-target-runtimes.json (the runtimes
-# embedded in installed phones). Pass --current-fingerprint only after installing
+# embedded in installed phones). Each update is published once per distinct
+# iOS runtime listed there, so every installed iPhone receives it. Pass --current-fingerprint only after installing
 # a new Release binary from this same tree and updating ota-target-runtimes.json.
 
 set -euo pipefail
@@ -66,6 +67,8 @@ EAS=(npx --yes eas-cli@latest)
 if [[ "$USE_CURRENT_FINGERPRINT" -eq 1 ]]; then
   echo "==> Publishing with this machine's fingerprint (--current-fingerprint)"
   echo "    Reminder: update ota-target-runtimes.json to these hashes after install."
+  echo "    warning: this reaches ONLY phones built from this machine's fingerprint."
+  echo "    Other phones listed in ota-target-runtimes.json will not get this update."
   exec "${EAS[@]}" update \
     --channel production \
     --environment production \
@@ -84,30 +87,52 @@ EOF
   exit 1
 fi
 
-read_target() {
+# Prints one hash per line. "android" is a single hash. "ios" is a map of
+# per-phone entries ({"<deviceKey>": {"hash": "..."}}); a plain string or list
+# (older formats) is still accepted. Output is de-duplicated, order kept.
+read_targets() {
   local platform="$1"
   python3 - "$TARGETS_FILE" "$platform" <<'PY'
 import json, sys
 path, platform = sys.argv[1], sys.argv[2]
 data = json.loads(open(path).read())
 value = data.get(platform)
-if not isinstance(value, str) or not value.strip() or value.startswith("<"):
+if isinstance(value, str):
+    raw = [value]
+elif isinstance(value, list):
+    raw = value
+elif isinstance(value, dict):
+    raw = [v.get("hash") if isinstance(v, dict) else v for v in value.values()]
+else:
+    raw = []
+hashes = []
+for h in raw:
+    if isinstance(h, str) and h.strip() and not h.startswith("<") and h.strip() not in hashes:
+        hashes.append(h.strip())
+if not hashes:
     raise SystemExit(f"error: ota-target-runtimes.json missing a real {platform} hash")
-print(value.strip())
+print("\n".join(hashes))
 PY
 }
 
-IOS_RUNTIME="$(read_target ios)"
-ANDROID_RUNTIME="$(read_target android)"
+IOS_RUNTIMES=()
+while IFS= read -r line; do
+  [[ -n "$line" ]] && IOS_RUNTIMES+=("$line")
+done < <(read_targets ios)
+[[ "${#IOS_RUNTIMES[@]}" -gt 0 ]] || exit 1
+ANDROID_RUNTIME="$(read_targets android | head -1)"
+[[ -n "$ANDROID_RUNTIME" ]] || exit 1
 
 echo "==> Target runtimes from ota-target-runtimes.json (installed binaries)"
-echo "    ios=$IOS_RUNTIME"
+for rt in "${IOS_RUNTIMES[@]}"; do
+  echo "    ios=$rt"
+done
 echo "    android=$ANDROID_RUNTIME"
 
-# Only skip pinning when *both* platforms already match the installed binaries.
-# Matching iOS alone is not enough — Cloud Agents often share the iOS hash while
-# Android differs; publishing "normally" then lands Android under a fingerprint
-# phones ignore.
+# Only skip pinning when there is a single iOS target and *both* platforms
+# already match the installed binaries. Matching iOS alone is not enough —
+# Cloud Agents often share the iOS hash while Android differs; publishing
+# "normally" then lands Android under a fingerprint phones ignore.
 fingerprint_hash() {
   local platform="$1"
   "${EAS[@]}" fingerprint:generate --platform "$platform" --environment production --json --non-interactive 2>/dev/null \
@@ -118,7 +143,8 @@ fingerprint_hash() {
 CURRENT_IOS="$(fingerprint_hash ios)"
 CURRENT_ANDROID="$(fingerprint_hash android)"
 
-if [[ -n "$CURRENT_IOS" && "$CURRENT_IOS" == "$IOS_RUNTIME" \
+if [[ "${#IOS_RUNTIMES[@]}" -eq 1 \
+   && -n "$CURRENT_IOS" && "$CURRENT_IOS" == "${IOS_RUNTIMES[0]}" \
    && -n "$CURRENT_ANDROID" && "$CURRENT_ANDROID" == "$ANDROID_RUNTIME" ]]; then
   echo "==> This machine's iOS + Android fingerprints already match the targets — publishing normally"
   exec "${EAS[@]}" update \
@@ -128,15 +154,14 @@ if [[ -n "$CURRENT_IOS" && "$CURRENT_IOS" == "$IOS_RUNTIME" \
     --non-interactive
 fi
 
-if [[ -n "$CURRENT_IOS" && "$CURRENT_IOS" != "$IOS_RUNTIME" ]]; then
-  echo "warning: this machine ios fingerprint ($CURRENT_IOS) != target ($IOS_RUNTIME)"
+if [[ -n "$CURRENT_IOS" ]]; then
+  echo "    this machine ios fingerprint: $CURRENT_IOS"
 fi
 if [[ -n "$CURRENT_ANDROID" && "$CURRENT_ANDROID" != "$ANDROID_RUNTIME" ]]; then
   echo "warning: this machine android fingerprint ($CURRENT_ANDROID) != target ($ANDROID_RUNTIME)"
 fi
 echo "         Pinning publish to ota-target-runtimes.json so installed phones receive the update."
 
-echo "==> Pinning temporary platform runtimeVersion values for publish only"
 cp app.json app.json.ota-bak
 cleanup() {
   if [[ -f app.json.ota-bak ]]; then
@@ -145,27 +170,44 @@ cleanup() {
 }
 trap cleanup EXIT
 
-python3 - "$IOS_RUNTIME" "$ANDROID_RUNTIME" <<'PY'
+pin_runtimes() {
+  python3 - "$1" "$2" <<'PY'
 import json, sys
 from pathlib import Path
 ios_rt, android_rt = sys.argv[1], sys.argv[2]
-path = Path("app.json")
+path = Path("app.json.ota-bak")
 data = json.loads(path.read_text())
 expo = data["expo"]
 expo.pop("runtimeVersion", None)
 expo.setdefault("ios", {})["runtimeVersion"] = ios_rt
 expo.setdefault("android", {})["runtimeVersion"] = android_rt
-path.write_text(json.dumps(data, indent=2) + "\n")
+Path("app.json").write_text(json.dumps(data, indent=2) + "\n")
 PY
+}
 
-"${EAS[@]}" update \
-  --channel production \
-  --environment production \
-  --message "$MESSAGE" \
-  --non-interactive
+# One publish per distinct iOS runtime. The first publish also carries
+# Android; the rest are iOS-only so Android gets exactly one update.
+total="${#IOS_RUNTIMES[@]}"
+i=0
+for ios_rt in "${IOS_RUNTIMES[@]}"; do
+  i=$((i + 1))
+  if [[ "$i" -eq 1 ]]; then
+    platform="all"
+  else
+    platform="ios"
+  fi
+  echo "==> Publish $i/$total: ios=$ios_rt (platform: $platform)"
+  pin_runtimes "$ios_rt" "$ANDROID_RUNTIME"
+  "${EAS[@]}" update \
+    --channel production \
+    --environment production \
+    --platform "$platform" \
+    --message "$MESSAGE" \
+    --non-interactive
+done
 
 echo "==> Restored app.json fingerprint policy"
 cleanup
 trap - EXIT
 
-echo "Done. Force-quit the Release app twice to download + apply."
+echo "Done ($total iOS runtime(s)). Force-quit the Release app twice to download + apply."

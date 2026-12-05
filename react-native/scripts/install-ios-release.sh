@@ -224,34 +224,51 @@ IOS_HASH="$(
     || true
 )"
 if [[ -z "$IOS_HASH" || "$IOS_HASH" == "null" ]]; then
-  echo "warning: could not generate iOS fingerprint — update $TARGETS_FILE by hand before the next OTA" >&2
+  # The binary's runtime version is computed locally by expo-updates at build
+  # time, so the local CLI is a valid fallback when eas-cli is not logged in.
+  IOS_HASH="$(
+    cd "$RN_DIR"
+    pnpm exec expo-updates fingerprint:generate --platform ios 2>/dev/null \
+      | python3 -c 'import json,sys; r=sys.stdin.read(); i=r.find("{"); print(json.loads(r[i:]).get("hash",""))' \
+      || true
+  )"
+  [[ -n "$IOS_HASH" && "$IOS_HASH" != "null" ]] && echo "    (eas-cli fingerprint unavailable; used local expo-updates fingerprint)"
+fi
+# Per-phone key: a short hash of the UDID (no raw device id in the repo).
+# Override with OTA_DEVICE_KEY=<name> to pick a readable key.
+DEVICE_KEY="${OTA_DEVICE_KEY:-iphone-$(printf '%s' "$DEVICE" | shasum -a 256 | cut -c1-10)}"
+if [[ -z "$IOS_HASH" || "$IOS_HASH" == "null" ]]; then
+  echo "warning: could not generate iOS fingerprint — add ios.$DEVICE_KEY to $TARGETS_FILE by hand before the next OTA" >&2
 else
   UPDATED_BY="install-ios-release.sh on $(hostname -s 2>/dev/null || hostname) $(date -u +%Y-%m-%d)"
-  python3 - "$TARGETS_FILE" "$IOS_HASH" "$UPDATED_BY" <<'PY'
-import json, sys
+  python3 - "$TARGETS_FILE" "$IOS_HASH" "$UPDATED_BY" "$DEVICE_KEY" <<'PY'
+import datetime, json, sys
 from pathlib import Path
 path = Path(sys.argv[1])
-ios_hash = sys.argv[2]
-updated_by = sys.argv[3]
+ios_hash, updated_by, device_key = sys.argv[2], sys.argv[3], sys.argv[4]
 data = {}
 if path.is_file():
     data = json.loads(path.read_text())
-comment = data.get("_comment") or (
-    "Runtime versions embedded in installed Release binaries. Agents MUST publish "
-    "production OTAs against these hashes (see scripts/publish-production-ota.sh). "
-    "Update this file when you install a new Release binary (install-ios-release.sh / eas build). "
-    "Do not invent hashes from a Cloud Agent fingerprint:generate."
-)
-out = {
-    "_comment": comment,
-    "ios": ios_hash,
-    "android": data.get("android") or "",
-    "updatedAt": __import__("datetime").date.today().isoformat(),
-    "updatedBy": updated_by,
-}
-path.write_text(json.dumps(out, indent=2) + "\n")
-print(f"    wrote ios={ios_hash}")
-print(f"    commit {path.name} so production OTAs pin to this phone")
+ios = data.get("ios")
+# Migrate older single-hash / list formats into the per-phone map.
+if isinstance(ios, str) and ios.strip():
+    ios = {"legacy-iphone": {"hash": ios.strip()}}
+elif isinstance(ios, list):
+    ios = {f"legacy-iphone-{n + 1}": {"hash": h} for n, h in enumerate(ios) if isinstance(h, str) and h.strip()}
+elif not isinstance(ios, dict):
+    ios = {}
+today = datetime.date.today().isoformat()
+ios[device_key] = {"hash": ios_hash, "updatedAt": today, "updatedBy": updated_by}
+data["ios"] = ios
+data.setdefault("android", "")
+data["updatedAt"] = today
+data["updatedBy"] = updated_by
+path.write_text(json.dumps(data, indent=2) + "\n")
+print(f"    wrote ios.{device_key}={ios_hash}")
+others = [k for k in ios if k != device_key]
+if others:
+    print(f"    other iPhones still targeted: {', '.join(others)} (remove any that no longer run Echo)")
+print(f"    commit {path.name} so production OTAs reach this phone too")
 PY
 fi
 
@@ -260,5 +277,5 @@ echo "Done. Unlock the phone and open Echo."
 echo "OTA: this binary listens on Expo channel 'production'."
 echo "Publish JS updates with: cd react-native && pnpm update:production --message '...'"
 echo "Fingerprint must match (runtimeVersion policy: fingerprint) or the update is skipped."
-echo "Commit react-native/apps/echo/ota-target-runtimes.json after this install (script refreshed the iOS hash)."
+echo "Commit react-native/apps/echo/ota-target-runtimes.json after this install (script added/updated this phone's iOS entry; other phones keep theirs)."
 echo "If iOS blocks launch: Settings → General → VPN & Device Management → trust your Apple Development cert."
