@@ -1,12 +1,17 @@
 {
-  "_comment": "Runtime versions embedded in installed Release binaries. Agents MUST publish production OTAs against these hashes (see scripts/publish-production-ota.sh). \"ios\" maps one key per installed iPhone to that phone's runtime hash; the publish script publishes each update once per distinct iOS hash, so every phone receives it whichever Mac built it. After EVERY Release install, install-ios-release.sh adds/replaces that phone's entry (keyed by a hash of its UDID) — commit this file. Delete an entry only when that phone no longer runs this binary. Do not invent hashes from a Cloud Agent fingerprint:generate.",
+  "_comment": "Runtime versions embedded in installed Release binaries. Agents MUST publish production OTAs against these hashes (see scripts/publish-production-ota.sh). \"ios\" maps one key per installed iPhone to that phone's runtime hash; the publish script publishes each update once per distinct iOS hash, so every phone receives it whichever Mac built it. After EVERY Release install, install-ios-release.sh adds/replaces that phone's entry (keyed by a hash of its UDID) \u2014 commit this file. Delete an entry only when that phone no longer runs this binary. Do not invent hashes from a Cloud Agent fingerprint:generate.",
   "ios": {
     "legacy-iphone": {
       "hash": "9ceeba55f471e109761d386f545e8ce3a0077721",
       "note": "Phone installed before per-device tracking. Its next install-ios-release.sh run adds a keyed entry; delete this one then."
+    },
+    "iphone-dc4066fc37": {
+      "hash": "1d1a219f00df4d84028faef86e045dbd2ef12eef",
+      "updatedAt": "2026-12-05",
+      "updatedBy": "Release install on the connected iPhone 15; launch needs Trust"
     }
   },
   "android": "168b190409eddc078683632a1688f03a720545fe",
-  "updatedAt": "2026-11-30",
-  "updatedBy": "EAS production-device Android APK 7a7f2d82-88cf-4971-96f1-80aed359da06"
+  "updatedAt": "2026-12-05",
+  "updatedBy": "Release install on the connected iPhone 15; launch needs Trust"
 }
