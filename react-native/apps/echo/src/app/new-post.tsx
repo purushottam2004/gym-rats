@@ -38,7 +38,7 @@ export default function NewPostScreen() {
     }, []),
   )
 
-  async function pick() {
+  async function pickFromLibrary() {
     if (busy) return
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
     if (!permission.granted) {
@@ -46,6 +46,21 @@ export default function NewPostScreen() {
       return
     }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
+    if (!result.canceled) setImageUri(result.assets[0]?.uri ?? null)
+  }
+
+  async function takePhoto() {
+    if (busy) return
+    const permission = await ImagePicker.requestCameraPermissionsAsync()
+    if (!permission.granted) {
+      setToast({ kind: 'error', message: 'Camera permission is required' })
+      return
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+      exif: false,
+    })
     if (!result.canceled) setImageUri(result.assets[0]?.uri ?? null)
   }
 
@@ -94,10 +109,21 @@ export default function NewPostScreen() {
         />
         <Pressable
           disabled={busy}
-          onPress={() => void pick()}
+          onPress={() => void takePhoto()}
           style={[screen.secondaryButton, busy && screen.buttonDisabled]}
         >
-          <Text style={screen.secondaryButtonText}>{imageUri ? 'Photo chosen' : 'Add a photo'}</Text>
+          <Text style={screen.secondaryButtonText}>
+            {imageUri ? 'Retake with camera' : 'Take a photo'}
+          </Text>
+        </Pressable>
+        <Pressable
+          disabled={busy}
+          onPress={() => void pickFromLibrary()}
+          style={[screen.secondaryButton, busy && screen.buttonDisabled]}
+        >
+          <Text style={screen.secondaryButtonText}>
+            {imageUri ? 'Choose another photo' : 'Choose from library'}
+          </Text>
         </Pressable>
         <Text style={screen.muted}>Who can see it</Text>
         <Text style={screen.body}>
