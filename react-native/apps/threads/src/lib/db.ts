@@ -1,0 +1,156 @@
+import { getSupabaseClient } from '@rn/auth'
+import {
+  isThreadStatus,
+  type LogEntry,
+  type Role,
+  type Thread,
+  type ThreadStatus,
+} from './model'
+
+type RoleRow = {
+  id: string
+  name: string
+  active: boolean
+  created_at: string
+}
+
+type ThreadRow = {
+  id: string
+  parent_id: string | null
+  name: string
+  status: string
+  touched_at: string
+}
+
+type LinkRow = {
+  thread_id: string
+  role_id: string
+}
+
+type EntryRow = {
+  id: string
+  thread_id: string
+  body: string
+  updated_at: string
+}
+
+function message(error: { message: string } | null, fallback: string): string | null {
+  if (!error) return null
+  return error.message || fallback
+}
+
+export async function loadWorkspace(): Promise<{ roles: Role[]; threads: Thread[] } | { error: string }> {
+  const db = getSupabaseClient()
+  const [rolesRes, threadsRes, linksRes, entriesRes] = await Promise.all([
+    db.from('threads_roles').select('id, name, active, created_at'),
+    db.from('threads').select('id, parent_id, name, status, touched_at'),
+    db.from('threads_role_links').select('thread_id, role_id'),
+    db.from('threads_entries').select('thread_id, body, updated_at').order('updated_at', { ascending: false }),
+  ])
+  const failed = rolesRes.error ?? threadsRes.error ?? linksRes.error ?? entriesRes.error
+  if (failed) return { error: failed.message }
+
+  const links = (linksRes.data ?? []) as LinkRow[]
+  const latestByThread = new Map<string, string>()
+  for (const row of (entriesRes.data ?? []) as Pick<EntryRow, 'thread_id' | 'body' | 'updated_at'>[]) {
+    if (!latestByThread.has(row.thread_id)) latestByThread.set(row.thread_id, row.body)
+  }
+  const roles = ((rolesRes.data ?? []) as RoleRow[]).map((row) => ({
+    id: row.id,
+    name: row.name,
+    active: row.active,
+  }))
+  const threads = ((threadsRes.data ?? []) as ThreadRow[]).flatMap((row) => {
+    if (!isThreadStatus(row.status)) return []
+    return [
+      {
+        id: row.id,
+        parentId: row.parent_id,
+        name: row.name,
+        status: row.status,
+        touchedAt: row.touched_at,
+        roleIds: links.filter((link) => link.thread_id === row.id).map((link) => link.role_id),
+        latestEntry: latestByThread.get(row.id) ?? null,
+      },
+    ]
+  })
+  return { roles, threads }
+}
+
+export async function loadEntries(threadId: string): Promise<{ entries: LogEntry[] } | { error: string }> {
+  const { data, error } = await getSupabaseClient()
+    .from('threads_entries')
+    .select('id, thread_id, body, updated_at')
+    .eq('thread_id', threadId)
+    .order('updated_at', { ascending: false })
+  if (error) return { error: error.message }
+  const entries = ((data ?? []) as EntryRow[]).map((row) => ({
+    id: row.id,
+    threadId: row.thread_id,
+    body: row.body,
+    savedAt: row.updated_at,
+  }))
+  return { entries }
+}
+
+async function call(fn: string, args: Record<string, unknown>, fallback: string): Promise<string | null> {
+  const { error } = await getSupabaseClient().rpc(fn, args)
+  return message(error, fallback)
+}
+
+export function createRole(name: string) {
+  return call('threads_create_role', { p_name: name }, 'Could not add the role')
+}
+
+export function renameRole(id: string, name: string) {
+  return call('threads_rename_role', { p_id: id, p_name: name }, 'Could not rename the role')
+}
+
+export function setRoleActive(id: string, active: boolean) {
+  return call('threads_set_role_active', { p_id: id, p_active: active }, 'Could not update the role')
+}
+
+export function deleteRole(id: string) {
+  return call('threads_delete_role', { p_id: id }, 'Could not delete the role')
+}
+
+export async function createThread(input: {
+  name: string
+  roleIds: string[]
+  parentId: string | null
+  note: string
+}): Promise<{ id: string } | { error: string }> {
+  const { data, error } = await getSupabaseClient().rpc('threads_create', {
+    p_name: input.name,
+    p_role_ids: input.roleIds,
+    p_parent_id: input.parentId,
+    p_note: input.note.trim() ? input.note : null,
+  })
+  if (error) return { error: error.message }
+  if (typeof data !== 'string') return { error: 'Could not add the thread' }
+  return { id: data }
+}
+
+export function renameThread(id: string, name: string) {
+  return call('threads_rename', { p_id: id, p_name: name }, 'Could not rename the thread')
+}
+
+export function setThreadStatus(id: string, status: ThreadStatus) {
+  return call('threads_set_status', { p_id: id, p_status: status }, 'Could not update the status')
+}
+
+export function setThreadRoles(id: string, roleIds: string[]) {
+  return call('threads_set_roles', { p_id: id, p_role_ids: roleIds }, 'Could not update the roles')
+}
+
+export function addEntry(threadId: string, body: string) {
+  return call('threads_add_entry', { p_thread_id: threadId, p_body: body }, 'Could not add the log entry')
+}
+
+export function editEntry(id: string, body: string) {
+  return call('threads_edit_entry', { p_id: id, p_body: body }, 'Could not edit the log entry')
+}
+
+export function deleteThread(id: string) {
+  return call('threads_delete_thread', { p_id: id }, 'Could not delete the thread')
+}

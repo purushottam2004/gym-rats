@@ -1,0 +1,173 @@
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { Pressable, Text, View } from 'react-native'
+import { ThreadRow } from '../../components/ThreadRow'
+import { useThreads } from '../../data/ThreadsProvider'
+import { confirmDelete } from '../../lib/confirm'
+import { deleteThread, loadEntries, setThreadStatus } from '../../lib/db'
+import {
+  directChildren,
+  formatLocalDateTime,
+  hasChildren,
+  roleNames,
+  STATUS_LABEL,
+  THREAD_STATUSES,
+  type LogEntry,
+  type ThreadStatus,
+} from '../../lib/model'
+import { Banner, Loading, PrimaryButton, Screen, SecondaryButton, styles, useBack } from '../../ui/chrome'
+
+export default function ThreadScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const router = useRouter()
+  const back = useBack()
+  const { ready, roles, threads, refresh } = useThreads()
+  const thread = threads.find((item) => item.id === id)
+  const [entries, setEntries] = useState<LogEntry[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [loadingEntries, setLoadingEntries] = useState(true)
+
+  const load = useCallback(async () => {
+    if (!id) return
+    setLoadingEntries(true)
+    await refresh()
+    const result = await loadEntries(id)
+    if ('error' in result) setError(result.error)
+    else {
+      setError(null)
+      setEntries(result.entries)
+    }
+    setLoadingEntries(false)
+  }, [id, refresh])
+
+  useFocusEffect(
+    useCallback(() => {
+      void load()
+    }, [load]),
+  )
+
+  async function changeStatus(status: ThreadStatus) {
+    if (!id || thread?.status === status) return
+    setError(await setThreadStatus(id, status))
+    await load()
+  }
+
+  async function remove() {
+    if (!id || !thread) return
+    if (hasChildren(threads, id)) {
+      setError('This thread has children')
+      return
+    }
+    const ok = await confirmDelete('Delete thread', `Delete ${thread.name}?`)
+    if (!ok) return
+    const message = await deleteThread(id)
+    if (message) {
+      setError(message)
+      return
+    }
+    await refresh()
+    back()
+  }
+
+  if (!ready) {
+    return (
+      <Screen onBack={back} title="Thread">
+        <Loading />
+      </Screen>
+    )
+  }
+
+  if (!thread) {
+    return (
+      <Screen onBack={back} title="Thread">
+        <Banner text={error ?? 'Thread not found'} />
+      </Screen>
+    )
+  }
+
+  const children = directChildren(threads, thread.id)
+  const names = roleNames(roles, thread.roleIds)
+
+  return (
+    <Screen onBack={back} title={thread.name}>
+      <Banner text={error} />
+      <View style={statusRow.row}>
+        {THREAD_STATUSES.map((status) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: thread.status === status }}
+            key={status}
+            onPress={() => void changeStatus(status)}
+            style={[statusRow.item, thread.status === status && statusRow.selected]}
+          >
+            <Text style={[statusRow.text, thread.status === status && statusRow.selectedText]}>
+              {STATUS_LABEL[status]}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={styles.muted}>{formatLocalDateTime(thread.touchedAt)}</Text>
+      <Text style={styles.label}>Log</Text>
+      {loadingEntries ? <Loading /> : null}
+      {entries.map((entry) => (
+        <Pressable
+          accessibilityRole="button"
+          key={entry.id}
+          onPress={() =>
+            router.push({ pathname: '/edit-entry', params: { id: entry.id, threadId: thread.id } })
+          }
+          style={styles.card}
+        >
+          <Text style={statusRow.body}>{entry.body}</Text>
+          <Text style={styles.muted}>{formatLocalDateTime(entry.savedAt)}</Text>
+        </Pressable>
+      ))}
+      <PrimaryButton
+        label="Add log entry"
+        onPress={() => router.push({ pathname: '/new-entry', params: { threadId: thread.id } })}
+      />
+      <Text style={styles.label}>Roles</Text>
+      <Text style={styles.muted}>{names.join(', ')}</Text>
+      <SecondaryButton
+        label="Change roles"
+        onPress={() => router.push({ pathname: '/thread-roles', params: { id: thread.id } })}
+      />
+      <SecondaryButton
+        label="Rename"
+        onPress={() => router.push({ pathname: '/rename-thread', params: { id: thread.id } })}
+      />
+      <Text style={styles.label}>Child threads</Text>
+      {children.map((child) => (
+        <ThreadRow
+          key={child.id}
+          onPress={() => router.push(`/thread/${child.id}`)}
+          roles={roles}
+          thread={child}
+        />
+      ))}
+      <PrimaryButton
+        label="Add child"
+        onPress={() => router.push({ pathname: '/new-thread', params: { parentId: thread.id } })}
+      />
+      {hasChildren(threads, thread.id) ? null : (
+        <SecondaryButton danger label="Delete thread" onPress={() => void remove()} />
+      )}
+    </Screen>
+  )
+}
+
+const statusRow = {
+  row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
+  item: {
+    borderWidth: 1,
+    borderColor: '#d6d3d1',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: '#fff',
+  },
+  selected: { backgroundColor: '#1c1917', borderColor: '#1c1917' },
+  text: { color: '#1c1917', fontWeight: '600' as const },
+  selectedText: { color: '#fff' },
+  body: { color: '#1c1917', fontSize: 16 },
+}

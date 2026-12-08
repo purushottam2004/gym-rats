@@ -1,0 +1,134 @@
+export const THREAD_STATUSES = ['doing', 'waiting', 'blocked', 'done'] as const
+
+export type ThreadStatus = (typeof THREAD_STATUSES)[number]
+
+export const STATUS_LABEL: Record<ThreadStatus, string> = {
+  doing: 'Doing',
+  waiting: 'Waiting',
+  blocked: 'Blocked',
+  done: 'Done',
+}
+
+export const NAME_MAX = 200
+export const ENTRY_MAX = 5000
+
+export type Role = {
+  id: string
+  name: string
+  active: boolean
+}
+
+export type Thread = {
+  id: string
+  parentId: string | null
+  name: string
+  status: ThreadStatus
+  touchedAt: string
+  roleIds: string[]
+  latestEntry: string | null
+}
+
+export type LogEntry = {
+  id: string
+  threadId: string
+  body: string
+  savedAt: string
+}
+
+export function isThreadStatus(value: string): value is ThreadStatus {
+  return (THREAD_STATUSES as readonly string[]).includes(value)
+}
+
+export function textError(value: string, what: string, max: number): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return `${what} must contain text`
+  if (trimmed.length > max) return `${what} must be at most ${max} characters`
+  return null
+}
+
+export function compareRoleNames(a: Role, b: Role): number {
+  return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+}
+
+export function rolesAlphabetical(roles: Role[]): Role[] {
+  return roles.slice().sort(compareRoleNames)
+}
+
+export function activeRoles(roles: Role[]): Role[] {
+  return rolesAlphabetical(roles.filter((role) => role.active))
+}
+
+export function roleNameTaken(roles: Role[], name: string, exceptId?: string): boolean {
+  const key = name.trim().toLowerCase()
+  if (!key) return false
+  return roles.some((role) => role.id !== exceptId && role.name.trim().toLowerCase() === key)
+}
+
+function byTouchDesc(a: Thread, b: Thread): number {
+  const byTime = b.touchedAt.localeCompare(a.touchedAt)
+  if (byTime !== 0) return byTime
+  return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+}
+
+export function hasActiveRole(thread: Thread, roles: Role[]): boolean {
+  const active = new Set(roles.filter((role) => role.active).map((role) => role.id))
+  return thread.roleIds.some((id) => active.has(id))
+}
+
+export function visibleThreads(threads: Thread[], roles: Role[], mode: 'working' | 'done'): Thread[] {
+  return threads
+    .filter((thread) => hasActiveRole(thread, roles))
+    .filter((thread) => (mode === 'done' ? thread.status === 'done' : thread.status !== 'done'))
+    .sort(byTouchDesc)
+}
+
+export function directChildren(threads: Thread[], parentId: string): Thread[] {
+  return threads.filter((thread) => thread.parentId === parentId).sort(byTouchDesc)
+}
+
+export function hasChildren(threads: Thread[], threadId: string): boolean {
+  return threads.some((thread) => thread.parentId === threadId)
+}
+
+export function roleIsUsed(threads: Thread[], roleId: string): boolean {
+  return threads.some((thread) => thread.roleIds.includes(roleId))
+}
+
+export function threadsEmptyMessage(input: {
+  roles: Role[]
+  mode: 'working' | 'done'
+  workingCount: number
+  doneCount: number
+}): string | null {
+  if (input.roles.length === 0) return 'Add a role on the Roles tab.'
+  if (!input.roles.some((role) => role.active)) return 'Turn a role on to see your threads.'
+  if (input.mode === 'working' && input.workingCount === 0 && input.doneCount > 0) {
+    return 'Done threads are under Done.'
+  }
+  if (input.mode === 'working' && input.workingCount === 0) {
+    return 'No threads for the roles that are on.'
+  }
+  if (input.mode === 'done' && input.doneCount === 0) {
+    return 'No done threads for the roles that are on.'
+  }
+  return null
+}
+
+export function roleNames(roles: Role[], roleIds: string[]): string[] {
+  const names = roleIds
+    .map((id) => roles.find((role) => role.id === id)?.name)
+    .filter((name): name is string => Boolean(name))
+  return names.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+}
+
+export function formatLocalDateTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}

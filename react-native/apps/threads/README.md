@@ -1,8 +1,8 @@
 # Threads
 
-Second Expo app in the `react-native/` workspace (template twin of frontend `web2`).
+Expo app for keeping track of parallel work. A role is a hat you turn on or off. A thread is a piece of work with a status and a plain-text log. Threads can contain child threads.
 
-Shares `@rn/auth` and `@rn/api` with Echo. Product screens stay in each app.
+Sign-in is the same gym-rats email and password screen as Echo. Each account sees only its own roles and threads, stored in the shared Supabase project.
 
 ## Run
 

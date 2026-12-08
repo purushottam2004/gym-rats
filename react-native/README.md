@@ -5,7 +5,7 @@ pnpm workspace with Expo apps under `apps/` and shared packages under `packages/
 | App | Package name | What it is |
 | --- | --- | --- |
 | [`apps/echo`](./apps/echo/) | `echo` | Echo (life logging). Production EAS / OTA target |
-| [`apps/threads`](./apps/threads/) | `threads` | Threads. Template second app (login + Hello), like frontend `web2` |
+| [`apps/threads`](./apps/threads/) | `threads` | Threads. Personal roles and work threads |
 
 Shared TypeScript: [`packages/auth`](./packages/auth/) (`@rn/auth`), [`packages/api`](./packages/api/) (`@rn/api`).
 

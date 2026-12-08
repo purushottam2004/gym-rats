@@ -2,6 +2,7 @@ import { Stack, useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
+import { ThreadsProvider } from '../data/ThreadsProvider'
 
 function Navigation() {
   const { ready, session, configError } = useAuth()
@@ -12,7 +13,7 @@ function Navigation() {
     if (!ready || configError) return
     const onLogin = segments[0] === 'login'
     if (!session && !onLogin) router.replace('/login')
-    if (session && onLogin) router.replace('/')
+    if (session && onLogin) router.replace('/threads')
   }, [ready, session, configError, segments, router])
 
   if (!ready) {
@@ -32,12 +33,24 @@ function Navigation() {
     )
   }
 
-  return (
+  const stack = (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="login" />
       <Stack.Screen name="index" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="new-role" />
+      <Stack.Screen name="rename-role" />
+      <Stack.Screen name="new-thread" />
+      <Stack.Screen name="rename-thread" />
+      <Stack.Screen name="thread-roles" />
+      <Stack.Screen name="new-entry" />
+      <Stack.Screen name="edit-entry" />
+      <Stack.Screen name="thread/[id]" />
     </Stack>
   )
+
+  if (!session) return stack
+  return <ThreadsProvider>{stack}</ThreadsProvider>
 }
 
 export default function RootLayout() {
