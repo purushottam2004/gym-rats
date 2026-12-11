@@ -76,7 +76,9 @@ if [[ -z "$MESSAGE" ]]; then
   exit 2
 fi
 
-EAS=(npx --yes eas-cli@latest)
+# pnpm dlx, not npx: this workspace pins packageManager to pnpm, and npm 11
+# refuses to run npx here (EBADDEVENGINES).
+EAS=(pnpm dlx eas-cli@latest)
 
 if [[ "$USE_CURRENT_FINGERPRINT" -eq 1 ]]; then
   echo "==> Publishing with this machine's fingerprint (--current-fingerprint)"

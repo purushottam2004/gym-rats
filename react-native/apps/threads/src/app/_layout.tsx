@@ -12,8 +12,9 @@ function Navigation() {
   useEffect(() => {
     if (!ready || configError) return
     const onLogin = segments[0] === 'login'
+    const atRoot = segments[0] == null || segments[0] === 'index'
     if (!session && !onLogin) router.replace('/login')
-    if (session && onLogin) router.replace('/threads')
+    if (session && (onLogin || atRoot)) router.replace('/threads')
   }, [ready, session, configError, segments, router])
 
   if (!ready) {
@@ -49,7 +50,6 @@ function Navigation() {
     </Stack>
   )
 
-  if (!session) return stack
   return <ThreadsProvider>{stack}</ThreadsProvider>
 }
 
