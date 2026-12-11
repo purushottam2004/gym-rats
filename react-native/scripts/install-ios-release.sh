@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Build a Release Echo binary wired to the Expo Update *production*
+# Build a Release binary wired to the Expo Update *production*
 # channel, and install it on a connected physical iPhone.
+# Default app is Echo. Pass --app threads for Threads.
 # No Metro — JS is embedded; later `eas update --channel production`
 # (or pnpm update:production) can OTA into this install when the
 # runtime fingerprint matches.
 #
 # Usage (from anywhere):
 #   ./react-native/scripts/install-ios-release.sh
+#   ./react-native/scripts/install-ios-release.sh --app threads
 #   ./react-native/scripts/install-ios-release.sh --pull
 #   ./react-native/scripts/install-ios-release.sh --device 00008120-...
 #   DEVICE_UDID=00008120-... ./react-native/scripts/install-ios-release.sh
@@ -14,17 +16,26 @@
 # Prerequisites:
 #   - Xcode installed; Apple Development signing identity available
 #   - iPhone plugged in (or paired), unlocked, Developer Mode on
-#   - react-native/apps/echo/.env with hosted EXPO_PUBLIC_SUPABASE_* values
+#   - react-native/apps/<app>/.env with hosted EXPO_PUBLIC_SUPABASE_* values
 #   - app.json updates.requestHeaders.expo-channel-name = production
 #   - pnpm 11.17 (see packageManager in package.json)
 set -euo pipefail
 
 PULL=0
+APP="${APP:-echo}"
 DEVICE_ARG="${DEVICE_UDID:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --pull) PULL=1; shift ;;
+    --app)
+      APP="${2:-}"
+      if [[ -z "$APP" ]]; then
+        echo "error: --app needs echo or threads" >&2
+        exit 1
+      fi
+      shift 2
+      ;;
     --device)
       DEVICE_ARG="${2:-}"
       if [[ -z "$DEVICE_ARG" ]]; then
@@ -34,7 +45,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     -h|--help)
-      sed -n '2,16p' "$0"
+      sed -n '2,17p' "$0"
       exit 0
       ;;
     *)
@@ -46,8 +57,7 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-# echo app package inside the react-native pnpm workspace
-RN_DIR="$(cd "$WORKSPACE_ROOT/apps/echo" && pwd)"
+RN_DIR="$(cd "$WORKSPACE_ROOT/apps/$APP" && pwd)"
 REPO_ROOT="$(cd "$WORKSPACE_ROOT/.." && pwd)"
 
 if [[ -d /Applications/Xcode.app/Contents/Developer ]]; then
@@ -55,6 +65,14 @@ if [[ -d /Applications/Xcode.app/Contents/Developer ]]; then
 fi
 
 die() { echo "error: $*" >&2; exit 1; }
+
+# Default echo so existing `pnpm ios:release-device` installs stay on Echo.
+if [[ "$APP" != "echo" && "$APP" != "threads" ]]; then
+  die "--app must be echo or threads (got '$APP')"
+fi
+if [[ ! -d "$RN_DIR" ]]; then
+  die "missing app directory: $RN_DIR"
+fi
 
 require_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "missing command: $1"
@@ -77,7 +95,7 @@ for d in devices:
     hw = d.get("hardwareProperties") or {}
     conn = d.get("connectionProperties") or {}
     name = props.get("name") or d.get("name") or "?"
-    udid = d.get("identifier") or hw.get("udid") or props.get("udid") or ""
+    udid = hw.get("udid") or props.get("udid") or d.get("identifier") or ""
     dtype = str(hw.get("deviceType") or props.get("deviceType") or "")
     blob = f"{dtype} {name}".lower()
     if "simulat" in blob:
@@ -128,7 +146,15 @@ pick_device() {
   printf '%s\n' "$lines" | awk -F'\t' 'NR==1 {print $1}'
 }
 
-echo "==> Echo iOS Release install"
+DISPLAY_NAME="$(python3 - "$RN_DIR/app.json" <<'PY'
+import json, sys
+cfg = json.load(open(sys.argv[1]))
+print((cfg.get("expo") or {}).get("name") or "App")
+PY
+)"
+NATIVE_PROJECT="$DISPLAY_NAME"
+
+echo "==> $DISPLAY_NAME iOS Release install"
 echo "    project: $RN_DIR"
 
 require_cmd pnpm
@@ -184,7 +210,13 @@ echo "==> expo prebuild (ios, refresh Expo.plist)"
   cd "$RN_DIR"
   pnpm exec expo prebuild --platform ios --no-install
 )
-PLIST_PRE="$RN_DIR/ios/Echo/Supporting/Expo.plist"
+PLIST_PRE="$RN_DIR/ios/$NATIVE_PROJECT/Supporting/Expo.plist"
+if [[ ! -f "$PLIST_PRE" ]]; then
+  PLIST_PRE="$(find "$RN_DIR/ios" -name Expo.plist 2>/dev/null | head -1 || true)"
+fi
+if [[ -z "${PLIST_PRE:-}" || ! -f "$PLIST_PRE" ]]; then
+  die "Expo.plist missing after prebuild"
+fi
 if [[ -f "$PLIST_PRE" ]]; then
   enabled="$(/usr/libexec/PlistBuddy -c 'Print :EXUpdatesEnabled' "$PLIST_PRE" 2>/dev/null || echo false)"
   channel="$(/usr/libexec/PlistBuddy -c 'Print :EXUpdatesRequestHeaders:expo-channel-name' "$PLIST_PRE" 2>/dev/null || true)"
@@ -194,16 +226,31 @@ if [[ -f "$PLIST_PRE" ]]; then
 fi
 
 echo "==> expo run:ios (Release, production channel, no Metro)"
+RUN_LOG="$(mktemp)"
+set +e
 (
   cd "$RN_DIR"
   pnpm exec expo run:ios \
     --device "$DEVICE" \
     --configuration Release \
     --no-bundler
-)
+) 2>&1 | tee "$RUN_LOG"
+RUN_STATUS="${PIPESTATUS[0]}"
+set -e
+if [[ "$RUN_STATUS" -ne 0 ]]; then
+  # A locked phone still receives the .app. Launch is the step that fails.
+  # Keep going so this install's fingerprint is recorded.
+  if grep -q "Build Succeeded" "$RUN_LOG" && grep -q "device is locked" "$RUN_LOG"; then
+    echo "warning: binary installed, but the phone is locked so it did not launch. Unlock it and open the app."
+  else
+    rm -f "$RUN_LOG"
+    die "expo run:ios failed (exit $RUN_STATUS)"
+  fi
+fi
+rm -f "$RUN_LOG"
 
 # Confirm native project kept the channel after prebuild/run
-PLIST="$RN_DIR/ios/Echo/Supporting/Expo.plist"
+PLIST="$RN_DIR/ios/$NATIVE_PROJECT/Supporting/Expo.plist"
 if [[ ! -f "$PLIST" ]]; then
   PLIST="$(find "$RN_DIR/ios" -name Expo.plist 2>/dev/null | head -1 || true)"
 fi
@@ -241,11 +288,11 @@ if [[ -z "$IOS_HASH" || "$IOS_HASH" == "null" ]]; then
   echo "warning: could not generate iOS fingerprint — add ios.$DEVICE_KEY to $TARGETS_FILE by hand before the next OTA" >&2
 else
   UPDATED_BY="install-ios-release.sh on $(hostname -s 2>/dev/null || hostname) $(date -u +%Y-%m-%d)"
-  python3 - "$TARGETS_FILE" "$IOS_HASH" "$UPDATED_BY" "$DEVICE_KEY" <<'PY'
+  python3 - "$TARGETS_FILE" "$IOS_HASH" "$UPDATED_BY" "$DEVICE_KEY" "$DISPLAY_NAME" <<'PY'
 import datetime, json, sys
 from pathlib import Path
 path = Path(sys.argv[1])
-ios_hash, updated_by, device_key = sys.argv[2], sys.argv[3], sys.argv[4]
+ios_hash, updated_by, device_key, app_name = sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 data = {}
 if path.is_file():
     data = json.loads(path.read_text())
@@ -263,19 +310,34 @@ data["ios"] = ios
 data.setdefault("android", "")
 data["updatedAt"] = today
 data["updatedBy"] = updated_by
+data.setdefault(
+    "_comment",
+    "Runtime versions embedded in installed Release binaries. "
+    "Publish production OTAs against these hashes (scripts/publish-production-ota.sh --app "
+    + app_name.lower()
+    + "). \"ios\" maps one key per installed iPhone to that phone's runtime hash. "
+    "After EVERY Release install, install-ios-release.sh adds/replaces that phone's entry. "
+    "Do not invent hashes.",
+)
 path.write_text(json.dumps(data, indent=2) + "\n")
 print(f"    wrote ios.{device_key}={ios_hash}")
 others = [k for k in ios if k != device_key]
 if others:
-    print(f"    other iPhones still targeted: {', '.join(others)} (remove any that no longer run Echo)")
-print(f"    commit {path.name} so production OTAs reach this phone too")
+    print(f"    other iPhones still targeted: {', '.join(others)} (remove any that no longer run {app_name})")
+print(f"    commit {path} so production OTAs reach this phone too")
 PY
 fi
 
+if [[ "$APP" == "echo" ]]; then
+  PUBLISH_CMD="cd react-native && pnpm update:production --message '...'"
+else
+  PUBLISH_CMD="cd react-native && pnpm --filter $APP update:production --message '...'"
+fi
+
 echo
-echo "Done. Unlock the phone and open Echo."
+echo "Done. Unlock the phone and open $DISPLAY_NAME."
 echo "OTA: this binary listens on Expo channel 'production'."
-echo "Publish JS updates with: cd react-native && pnpm update:production --message '...'"
+echo "Publish JS updates with: $PUBLISH_CMD"
 echo "Fingerprint must match (runtimeVersion policy: fingerprint) or the update is skipped."
-echo "Commit react-native/apps/echo/ota-target-runtimes.json after this install (script added/updated this phone's iOS entry; other phones keep theirs)."
+echo "Commit react-native/apps/$APP/ota-target-runtimes.json after this install (script added/updated this phone's iOS entry; other phones keep theirs)."
 echo "If iOS blocks launch: Settings → General → VPN & Device Management → trust your Apple Development cert."

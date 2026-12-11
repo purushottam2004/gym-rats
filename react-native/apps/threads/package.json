@@ -7,7 +7,11 @@
     "start": "expo start --port 8082",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "ios:release-device": "bash ../../scripts/install-ios-release.sh --app threads",
     "web": "expo start --web --port 8082",
+    "update:configure": "npx eas-cli@latest update:configure",
+    "update:preview": "npx eas-cli@latest update --channel preview --environment preview",
+    "update:production": "bash ../../scripts/publish-production-ota.sh --app threads",
     "lint": "eslint .",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test": "node --experimental-strip-types --test src/lib/model.test.ts"

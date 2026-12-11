@@ -9,6 +9,7 @@
     "android": "pnpm --filter echo android",
     "ios": "pnpm --filter echo ios",
     "ios:release-device": "pnpm --filter echo ios:release-device",
+    "ios:release-device:threads": "pnpm --filter threads ios:release-device",
     "web": "pnpm --filter echo web",
     "start:echo": "pnpm --filter echo start",
     "start:threads": "pnpm --filter threads start",
@@ -17,7 +18,8 @@
     "test": "pnpm --recursive run test",
     "update:configure": "pnpm --filter echo update:configure",
     "update:preview": "pnpm --filter echo update:preview",
-    "update:production": "pnpm --filter echo update:production"
+    "update:production": "pnpm --filter echo update:production",
+    "update:production:threads": "pnpm --filter threads update:production"
   },
   "devEngines": {
     "packageManager": {

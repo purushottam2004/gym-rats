@@ -5,7 +5,7 @@ pnpm workspace with Expo apps under `apps/` and shared packages under `packages/
 | App | Package name | What it is |
 | --- | --- | --- |
 | [`apps/echo`](./apps/echo/) | `echo` | Echo (life logging). Production EAS / OTA target |
-| [`apps/threads`](./apps/threads/) | `threads` | Threads. Personal roles and work threads |
+| [`apps/threads`](./apps/threads/) | `threads` | Threads. Personal roles and work threads. Own production install + OTA target |
 
 Shared TypeScript: [`packages/auth`](./packages/auth/) (`@rn/auth`), [`packages/api`](./packages/api/) (`@rn/api`).
 
@@ -42,4 +42,4 @@ Setup: [SETUP_GUIDE.md](./SETUP_GUIDE.md). Contribution rules: [CONTRIBUTING.md]
 
 ## Over-the-air updates
 
-Release builds of **echo** can pull JS/asset updates from Expo Update (`eas update`) without reinstalling. See [SETUP_GUIDE.md — Over-the-air updates](./SETUP_GUIDE.md#over-the-air-updates-eas-update). Channels: `preview`, `production` (see `apps/echo/eas.json`). Target fingerprints live in [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json).
+Release builds of **echo** and **threads** can pull JS/asset updates from Expo Update (`eas update`) without reinstalling. See [SETUP_GUIDE.md — Over-the-air updates](./SETUP_GUIDE.md#over-the-air-updates-eas-update). Channels: `preview`, `production` (`apps/echo/eas.json`, `apps/threads/eas.json`). Each app has its own fingerprints: [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) and [`apps/threads/ota-target-runtimes.json`](./apps/threads/ota-target-runtimes.json). `pnpm update:production` publishes Echo. Threads is `pnpm update:production:threads`.

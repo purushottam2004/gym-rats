@@ -7,30 +7,31 @@
 # fingerprint is a silent no-op on devices — the update exists on Expo but phones
 # never download it.
 #
-# Default: pin the publish to apps/echo/ota-target-runtimes.json (the runtimes
-# embedded in installed phones). Each update is published once per distinct
-# iOS runtime listed there, so every installed iPhone receives it. Pass --current-fingerprint only after installing
-# a new Release binary from this same tree and updating ota-target-runtimes.json.
+# Default app is Echo: pin the publish to apps/echo/ota-target-runtimes.json.
+# Pass --app threads to pin to apps/threads/ota-target-runtimes.json instead.
+# Each update is published once per distinct iOS runtime listed there, so every
+# installed iPhone receives it. Pass --current-fingerprint only after installing
+# a new Release binary from this same tree and updating that app's
+# ota-target-runtimes.json.
 
 set -euo pipefail
 
 WORKSPACE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-# Echo (production OTA) lives in apps/echo inside the react-native workspace.
-ROOT="$WORKSPACE_ROOT/apps/echo"
-cd "$ROOT"
 
 MESSAGE=""
+APP="${APP:-echo}"
 USE_CURRENT_FINGERPRINT=0
-TARGETS_FILE="$ROOT/ota-target-runtimes.json"
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/publish-production-ota.sh --message "short description" [--current-fingerprint]
+Usage: ./scripts/publish-production-ota.sh --message "short description" [--app echo|threads] [--current-fingerprint]
 
   --message TEXT            Required. Shown on the Expo dashboard / OTA notifier.
+  --app echo|threads        Which Expo app to publish. Default: echo.
+                            `pnpm update:production` stays Echo.
   --current-fingerprint     Publish under this machine's fingerprint. Only after a
                             new Release binary was installed from this same tree,
-                            and ota-target-runtimes.json was updated to match.
+                            and that app's ota-target-runtimes.json was updated to match.
 EOF
 }
 
@@ -38,6 +39,10 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --message)
       MESSAGE="${2:-}"
+      shift 2
+      ;;
+    --app)
+      APP="${2:-}"
       shift 2
       ;;
     --current-fingerprint)
@@ -55,6 +60,15 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ "$APP" != "echo" && "$APP" != "threads" ]]; then
+  echo "error: --app must be echo or threads (got '$APP')" >&2
+  exit 2
+fi
+
+ROOT="$WORKSPACE_ROOT/apps/$APP"
+cd "$ROOT"
+TARGETS_FILE="$ROOT/ota-target-runtimes.json"
 
 if [[ -z "$MESSAGE" ]]; then
   echo "error: --message is required" >&2
@@ -90,11 +104,15 @@ fi
 # Prints one hash per line. "android" is a single hash. "ios" is a map of
 # per-phone entries ({"<deviceKey>": {"hash": "..."}}); a plain string or list
 # (older formats) is still accepted. Output is de-duplicated, order kept.
+# Second arg "required" exits non-zero when the platform has no real hash.
+# An empty Android hash is allowed: that app has no Release Android install,
+# so the publish stays iOS-only instead of inventing a fingerprint.
 read_targets() {
   local platform="$1"
-  python3 - "$TARGETS_FILE" "$platform" <<'PY'
+  local required="${2:-required}"
+  python3 - "$TARGETS_FILE" "$platform" "$required" <<'PY'
 import json, sys
-path, platform = sys.argv[1], sys.argv[2]
+path, platform, required = sys.argv[1], sys.argv[2], sys.argv[3]
 data = json.loads(open(path).read())
 value = data.get(platform)
 if isinstance(value, str):
@@ -110,7 +128,9 @@ for h in raw:
     if isinstance(h, str) and h.strip() and not h.startswith("<") and h.strip() not in hashes:
         hashes.append(h.strip())
 if not hashes:
-    raise SystemExit(f"error: ota-target-runtimes.json missing a real {platform} hash")
+    if required == "required":
+        raise SystemExit(f"error: ota-target-runtimes.json missing a real {platform} hash")
+    raise SystemExit(0)
 print("\n".join(hashes))
 PY
 }
@@ -118,16 +138,19 @@ PY
 IOS_RUNTIMES=()
 while IFS= read -r line; do
   [[ -n "$line" ]] && IOS_RUNTIMES+=("$line")
-done < <(read_targets ios)
+done < <(read_targets ios required)
 [[ "${#IOS_RUNTIMES[@]}" -gt 0 ]] || exit 1
-ANDROID_RUNTIME="$(read_targets android | head -1)"
-[[ -n "$ANDROID_RUNTIME" ]] || exit 1
+ANDROID_RUNTIME="$(read_targets android optional | head -1 || true)"
 
 echo "==> Target runtimes from ota-target-runtimes.json (installed binaries)"
 for rt in "${IOS_RUNTIMES[@]}"; do
   echo "    ios=$rt"
 done
-echo "    android=$ANDROID_RUNTIME"
+if [[ -n "$ANDROID_RUNTIME" ]]; then
+  echo "    android=$ANDROID_RUNTIME"
+else
+  echo "    android=(none — publishing iOS only)"
+fi
 
 # Only skip pinning when there is a single iOS target and *both* platforms
 # already match the installed binaries. Matching iOS alone is not enough —
@@ -143,7 +166,8 @@ fingerprint_hash() {
 CURRENT_IOS="$(fingerprint_hash ios)"
 CURRENT_ANDROID="$(fingerprint_hash android)"
 
-if [[ "${#IOS_RUNTIMES[@]}" -eq 1 \
+if [[ -n "$ANDROID_RUNTIME" \
+   && "${#IOS_RUNTIMES[@]}" -eq 1 \
    && -n "$CURRENT_IOS" && "$CURRENT_IOS" == "${IOS_RUNTIMES[0]}" \
    && -n "$CURRENT_ANDROID" && "$CURRENT_ANDROID" == "$ANDROID_RUNTIME" ]]; then
   echo "==> This machine's iOS + Android fingerprints already match the targets — publishing normally"
@@ -180,18 +204,20 @@ data = json.loads(path.read_text())
 expo = data["expo"]
 expo.pop("runtimeVersion", None)
 expo.setdefault("ios", {})["runtimeVersion"] = ios_rt
-expo.setdefault("android", {})["runtimeVersion"] = android_rt
+if android_rt:
+    expo.setdefault("android", {})["runtimeVersion"] = android_rt
 Path("app.json").write_text(json.dumps(data, indent=2) + "\n")
 PY
 }
 
 # One publish per distinct iOS runtime. The first publish also carries
-# Android; the rest are iOS-only so Android gets exactly one update.
+# Android when a real Android hash is recorded; the rest are iOS-only so
+# Android gets exactly one update. No Android hash means iOS only.
 total="${#IOS_RUNTIMES[@]}"
 i=0
 for ios_rt in "${IOS_RUNTIMES[@]}"; do
   i=$((i + 1))
-  if [[ "$i" -eq 1 ]]; then
+  if [[ "$i" -eq 1 && -n "$ANDROID_RUNTIME" ]]; then
     platform="all"
   else
     platform="ios"

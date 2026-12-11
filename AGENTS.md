@@ -38,6 +38,7 @@ When agent work changes **JS / assets** under `react-native/` that should reach 
 3. **Forbidden:** bare `eas update --channel production` (or any publish that uses the agent machine’s fingerprint). Phones will silently ignore it.
 4. Do **not** claim the mobile fix shipped until that `pnpm update:production` command succeeded against the pinned JSON hashes (or you state clearly that OTA was **not** run and why — e.g. missing `EXPO_TOKEN`).
 5. Native / plugin / permission / SDK changes need a **new Release binary** (on every phone) and an updated `ota-target-runtimes.json` commit **before** the next production OTA. Its `"ios"` is a per-phone map; the script publishes once per iOS hash. Never collapse it to one hash — see [react-native/CONTRIBUTING.md](./react-native/CONTRIBUTING.md).
+6. **Threads is a separate Expo project.** `pnpm update:production` stays Echo and only reads [`react-native/apps/echo/ota-target-runtimes.json`](./react-native/apps/echo/ota-target-runtimes.json). Threads Release installs use `./react-native/scripts/install-ios-release.sh --app threads`. Its fingerprints live in [`react-native/apps/threads/ota-target-runtimes.json`](./react-native/apps/threads/ota-target-runtimes.json). Publish Threads JS with `pnpm update:production:threads --message "…"` (or `pnpm --filter threads update:production`). Do not pin a Threads update to Echo’s hashes.
 
 Web / Vercel deploys are **not** Expo OTA.
 

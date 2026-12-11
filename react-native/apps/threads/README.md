@@ -16,3 +16,23 @@ pnpm --filter threads start
 ```
 
 Metro for Threads defaults to port **8082** so it can run beside Echo on **8081**.
+
+## Install a Release build on an iPhone
+
+Same path as Echo: a production-mode binary with JS embedded, wired to the Expo Update `production` channel. Needs Xcode signing, Developer Mode, and `apps/threads/.env` pointed at hosted Supabase (not `127.0.0.1`).
+
+```bash
+# from repo root, phone plugged in
+./react-native/scripts/install-ios-release.sh --app threads
+
+# or from react-native/
+pnpm ios:release-device:threads
+```
+
+If several phones are paired, pass `--device <UDID>`. The script writes this phone’s runtime hash into [`ota-target-runtimes.json`](./ota-target-runtimes.json). Commit that file. Later JS updates:
+
+```bash
+pnpm --filter threads update:production --message "short description"
+```
+
+`pnpm update:production` (no filter) still publishes **Echo**. Threads fingerprints are not in Echo’s `ota-target-runtimes.json`.

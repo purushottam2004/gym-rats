@@ -107,6 +107,18 @@ npx eas-cli@latest fingerprint:generate --platform ios --environment production 
 
 `./scripts/install-ios-release.sh` writes this phone’s entry in that JSON automatically when the install finishes (key `iphone-<first 10 chars of sha256(UDID)>`, or `OTA_DEVICE_KEY=<name>` to choose one; falls back to the local `expo-updates` fingerprint when `eas-cli` is not logged in). Still commit the change so agents and CI pin to every phone actually in use.
 
+### Install Threads Release on a physical iPhone
+
+Same script, other app. It builds **threads** (not Echo), embeds JS, and wires the binary to Threads’ own Expo Update `production` channel (`apps/threads/app.json`). Fingerprints go in [`apps/threads/ota-target-runtimes.json`](./apps/threads/ota-target-runtimes.json), not Echo’s file. Needs `apps/threads/.env` pointed at hosted Supabase.
+
+```bash
+./react-native/scripts/install-ios-release.sh --app threads
+# or from react-native/
+pnpm ios:release-device:threads
+```
+
+Publish later JS with `pnpm update:production:threads --message "…"`. `pnpm update:production` remains Echo. An empty `android` hash means there is no Threads Release Android install yet, so that publish is iOS-only.
+
 ## Over-the-air updates (EAS Update)
 
 JS and asset changes can ship to an already-installed iOS/Android binary without a store reinstall. Native module, permission, or Expo SDK changes still need a new binary.
@@ -130,6 +142,8 @@ pnpm update:production --message "describe the change"
 ```
 
 That script reads [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) and pins the publish to those iOS/Android hashes, publishing once per distinct iOS hash so every installed iPhone gets the update. **Whenever you install a new Release binary**, update that JSON to the new fingerprints (see [Install Release build](#install-release-build-on-a-physical-iphone)) and commit it **before** the next production OTA.
+
+Threads uses the same script with `--app threads` (`pnpm update:production:threads`). It pins to [`apps/threads/ota-target-runtimes.json`](./apps/threads/ota-target-runtimes.json). Do not publish a Threads JS change with the Echo command.
 
 Web (`v2logs` / Vercel) does **not** use Expo Update — ship web via the Vercel production deploy from `main`.
 
