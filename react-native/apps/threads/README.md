@@ -36,3 +36,5 @@ pnpm --filter threads update:production --message "short description"
 ```
 
 `pnpm update:production` (no filter) still publishes **Echo**. Threads fingerprints are not in Echo’s `ota-target-runtimes.json`.
+
+That publish uses the EAS **production** environment, not the local `.env` file. `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` have to exist on the Threads Expo project for that environment, or the update opens with a missing-env screen. The local `.env` is what the Release install bakes in.
