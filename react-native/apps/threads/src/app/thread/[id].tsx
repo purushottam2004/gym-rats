@@ -23,6 +23,7 @@ import {
   type LogEntry,
   type ThreadStatus,
 } from '../../lib/model'
+import { formatThreadDeadlineLabel } from '../../lib/threadReminders'
 import { Banner, Loading, PrimaryButton, Screen, SecondaryButton, useChrome } from '../../ui/chrome'
 
 export default function ThreadScreen() {
@@ -129,6 +130,14 @@ export default function ThreadScreen() {
     : thread.chapterId
       ? 'Chapter unavailable'
       : 'No chapter'
+  const deadlineLabel = formatThreadDeadlineLabel(thread.dueOn, thread.dueTime)
+  const deadlineDetail = thread.dueOn
+    ? `${deadlineLabel}${thread.remindEnabled ? ' · Notify on' : ' · Notify off'}${
+        thread.remindEnabled && thread.remindEveryMinutes != null
+          ? ` · every ${thread.remindEveryMinutes}m`
+          : ''
+      }`
+    : deadlineLabel
 
   return (
     <Screen>
@@ -155,6 +164,12 @@ export default function ThreadScreen() {
         ))}
       </View>
       <Text style={styles.muted}>{formatLocalDateTime(thread.touchedAt)}</Text>
+      <Text style={styles.label}>Deadline</Text>
+      <Text style={styles.muted}>{deadlineDetail}</Text>
+      <SecondaryButton
+        label={thread.dueOn ? 'Change deadline' : 'Set deadline'}
+        onPress={() => router.push({ pathname: '/thread-deadline', params: { id: thread.id } })}
+      />
       <Text style={styles.label}>Book chapter</Text>
       <Text style={styles.muted}>{chapterLabel}</Text>
       {thread.chapterId ? (

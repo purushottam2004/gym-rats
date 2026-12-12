@@ -28,6 +28,10 @@ function thread(partial: Partial<Thread> & Pick<Thread, 'id' | 'name'>): Thread 
     roleIds: ['eng'],
     latestEntry: null,
     chapterId: null,
+    dueOn: null,
+    dueTime: null,
+    remindEnabled: false,
+    remindEveryMinutes: null,
     ...partial,
   }
 }

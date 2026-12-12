@@ -1,5 +1,6 @@
 import { Pressable, Text, StyleSheet } from 'react-native'
 import { formatLocalDateTime, roleNames, STATUS_LABEL, type Role, type Thread } from '../lib/model'
+import { formatThreadDeadlineLabel } from '../lib/threadReminders'
 import { useChrome } from '../ui/chrome'
 
 export function ThreadRow({
@@ -13,6 +14,7 @@ export function ThreadRow({
 }) {
   const { colors } = useChrome()
   const names = roleNames(roles, thread.roleIds).join(', ')
+  const deadline = formatThreadDeadlineLabel(thread.dueOn, thread.dueTime)
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,6 +25,12 @@ export function ThreadRow({
       <Text style={[styles.meta, { color: colors.muted }]}>
         {STATUS_LABEL[thread.status]} · {formatLocalDateTime(thread.touchedAt)}
       </Text>
+      {thread.dueOn ? (
+        <Text style={{ color: colors.muted }}>
+          Due {deadline}
+          {thread.remindEnabled ? ' · Notify' : ''}
+        </Text>
+      ) : null}
       {thread.latestEntry ? <Text style={{ color: colors.ink }}>{thread.latestEntry}</Text> : null}
       {names ? <Text style={{ color: colors.muted }}>{names}</Text> : null}
     </Pressable>

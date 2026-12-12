@@ -24,6 +24,10 @@ type ThreadRow = {
   status: string
   touched_at: string
   chapter_id: string | null
+  due_on: string | null
+  due_time: string | null
+  remind_enabled: boolean
+  remind_every_minutes: number | null
 }
 
 type LinkRow = {
@@ -47,7 +51,11 @@ export async function loadWorkspace(): Promise<{ roles: Role[]; threads: Thread[
   const db = getSupabaseClient()
   const [rolesRes, threadsRes, linksRes, entriesRes] = await Promise.all([
     db.from('threads_roles').select('id, name, active, description, image_path, archived, created_at'),
-    db.from('threads').select('id, parent_id, name, status, touched_at, chapter_id'),
+    db
+      .from('threads')
+      .select(
+        'id, parent_id, name, status, touched_at, chapter_id, due_on, due_time, remind_enabled, remind_every_minutes',
+      ),
     db.from('threads_role_links').select('thread_id, role_id'),
     db.from('threads_entries').select('thread_id, body, updated_at').order('updated_at', { ascending: false }),
   ])
@@ -69,6 +77,7 @@ export async function loadWorkspace(): Promise<{ roles: Role[]; threads: Thread[
   }))
   const threads = ((threadsRes.data ?? []) as ThreadRow[]).flatMap((row) => {
     if (!isThreadStatus(row.status)) return []
+    const dueTimeRaw = row.due_time
     return [
       {
         id: row.id,
@@ -79,6 +88,11 @@ export async function loadWorkspace(): Promise<{ roles: Role[]; threads: Thread[
         roleIds: links.filter((link) => link.thread_id === row.id).map((link) => link.role_id),
         latestEntry: latestByThread.get(row.id) ?? null,
         chapterId: row.chapter_id,
+        dueOn: row.due_on,
+        dueTime: dueTimeRaw ? String(dueTimeRaw).slice(0, 5) : null,
+        remindEnabled: Boolean(row.remind_enabled),
+        remindEveryMinutes:
+          row.remind_every_minutes == null ? null : Number(row.remind_every_minutes),
       },
     ]
   })
@@ -274,5 +288,25 @@ export function setThreadChapter(threadId: string, chapterId: string | null) {
     'threads_set_chapter',
     { p_id: threadId, p_chapter_id: chapterId },
     'Could not connect the chapter',
+  )
+}
+
+export function setThreadDeadline(input: {
+  id: string
+  dueOn: string | null
+  dueTime: string | null
+  remindEnabled: boolean
+  remindEveryMinutes: number | null
+}) {
+  return call(
+    'threads_set_deadline',
+    {
+      p_id: input.id,
+      p_due_on: input.dueOn,
+      p_due_time: input.dueTime,
+      p_remind_enabled: input.remindEnabled,
+      p_remind_every_minutes: input.remindEveryMinutes,
+    },
+    'Could not save the deadline',
   )
 }

@@ -31,6 +31,12 @@ export type Thread = {
   roleIds: string[]
   latestEntry: string | null
   chapterId: string | null
+  /** YYYY-MM-DD when set with dueTime. */
+  dueOn: string | null
+  /** HH:MM when set with dueOn. */
+  dueTime: string | null
+  remindEnabled: boolean
+  remindEveryMinutes: number | null
 }
 
 export type LogEntry = {

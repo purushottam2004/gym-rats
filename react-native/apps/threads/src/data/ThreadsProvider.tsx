@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useAuth } from '@rn/auth'
 import { loadWorkspace } from '../lib/db'
 import type { Role, Thread } from '../lib/model'
+import { syncThreadReminderNotifications } from '../lib/threadReminderNotifications'
 
 type ThreadsContextValue = {
   ready: boolean
@@ -30,6 +31,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
       setError(null)
       setRoles(result.roles)
       setThreads(result.threads)
+      void syncThreadReminderNotifications({ threads: result.threads })
     }
     setLoadedFor(userId)
   }, [userId])
@@ -45,6 +47,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
         setError(null)
         setRoles(result.roles)
         setThreads(result.threads)
+        void syncThreadReminderNotifications({ threads: result.threads })
       }
       setLoadedFor(userId)
     })
