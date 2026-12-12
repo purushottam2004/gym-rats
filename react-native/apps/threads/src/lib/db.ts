@@ -11,6 +11,7 @@ type RoleRow = {
   id: string
   name: string
   active: boolean
+  is_primary: boolean
   description: string | null
   image_path: string | null
   archived: boolean
@@ -50,7 +51,9 @@ function message(error: { message: string } | null, fallback: string): string | 
 export async function loadWorkspace(): Promise<{ roles: Role[]; threads: Thread[] } | { error: string }> {
   const db = getSupabaseClient()
   const [rolesRes, threadsRes, linksRes, entriesRes] = await Promise.all([
-    db.from('threads_roles').select('id, name, active, description, image_path, archived, created_at'),
+    db
+      .from('threads_roles')
+      .select('id, name, active, is_primary, description, image_path, archived, created_at'),
     db
       .from('threads')
       .select(
@@ -71,6 +74,7 @@ export async function loadWorkspace(): Promise<{ roles: Role[]; threads: Thread[
     id: row.id,
     name: row.name,
     active: row.active,
+    isPrimary: Boolean(row.is_primary),
     description: row.description ?? '',
     imagePath: row.image_path,
     archived: row.archived,
@@ -187,6 +191,10 @@ export async function loadAccountProfile(
 
 export function setRoleActive(id: string, active: boolean) {
   return call('threads_set_role_active', { p_id: id, p_active: active }, 'Could not update the role')
+}
+
+export function setRolePrimary(id: string) {
+  return call('threads_set_role_primary', { p_id: id }, 'Could not set the primary role')
 }
 
 export function deleteRole(id: string) {

@@ -92,6 +92,12 @@
         {
           "faceIDPermission": "Threads can use Face ID to protect your account on this device."
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "frequentUpdates": true
+        }
       ]
     ],
     "experiments": {

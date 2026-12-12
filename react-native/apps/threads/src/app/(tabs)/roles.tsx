@@ -2,11 +2,12 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import Svg, { Path } from 'react-native-svg'
 import { HeaderAddButton } from '../../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { RoleAvatar } from '../../components/RoleAvatar'
 import { useThreads } from '../../data/ThreadsProvider'
-import { setRoleActive } from '../../lib/db'
+import { setRoleActive, setRolePrimary } from '../../lib/db'
 import { liveRoles, rolesAlphabetical } from '../../lib/model'
 import { Banner, useChrome } from '../../ui/chrome'
 
@@ -17,6 +18,7 @@ export default function RolesScreen() {
   const [localError, setLocalError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [pending, setPending] = useState<Record<string, boolean>>({})
+  const [primaryBusy, setPrimaryBusy] = useState<string | null>(null)
   const listed = rolesAlphabetical(liveRoles(roles))
   const archived = rolesAlphabetical(roles.filter((role) => role.archived))
 
@@ -47,6 +49,20 @@ export default function RolesScreen() {
     })
   }
 
+  async function makePrimary(id: string) {
+    if (primaryBusy) return
+    setPrimaryBusy(id)
+    setLocalError(null)
+    const message = await setRolePrimary(id)
+    if (message) {
+      setLocalError(message)
+      setPrimaryBusy(null)
+      return
+    }
+    await refresh()
+    setPrimaryBusy(null)
+  }
+
   async function pull() {
     setRefreshing(true)
     await refresh()
@@ -63,6 +79,10 @@ export default function RolesScreen() {
             <ProfileAvatarButton />
           </View>
         </View>
+        <Text style={styles.muted}>
+          Turn roles on for the Threads list. Tap the star on an active role to show it on the
+          Dynamic Island.
+        </Text>
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
@@ -72,6 +92,7 @@ export default function RolesScreen() {
         {listed.length === 0 ? <Text style={styles.muted}>Add a role to start a thread.</Text> : null}
         {listed.map((role) => {
           const active = pending[role.id] ?? role.active
+          const primary = active && role.isPrimary
           return (
             <View key={role.id} style={styles.card}>
               <View style={roleTitle.heading}>
@@ -81,8 +102,29 @@ export default function RolesScreen() {
                   style={roleTitle.open}
                 >
                   <RoleAvatar name={role.name} path={role.imagePath} size={44} />
-                  <Text style={[roleTitle.name, { color: colors.ink }]}>{role.name}</Text>
+                  <View style={roleTitle.nameBlock}>
+                    <Text style={[roleTitle.name, { color: colors.ink }]}>{role.name}</Text>
+                    {primary ? <Text style={[roleTitle.primaryLabel, { color: colors.muted }]}>Primary</Text> : null}
+                  </View>
                 </Pressable>
+                {active ? (
+                  <Pressable
+                    accessibilityLabel={
+                      primary ? `${role.name} is primary` : `Make ${role.name} primary`
+                    }
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: primary, disabled: primary || primaryBusy === role.id }}
+                    disabled={primary || primaryBusy === role.id}
+                    hitSlop={6}
+                    onPress={() => void makePrimary(role.id)}
+                    style={roleTitle.starHit}
+                  >
+                    <StarIcon
+                      color={primary ? colors.ink : colors.muted}
+                      filled={primary}
+                    />
+                  </Pressable>
+                ) : null}
                 <Switch
                   accessibilityLabel={`${role.name} is ${active ? 'on' : 'off'}`}
                   ios_backgroundColor={colors.switchOff}
@@ -114,6 +156,20 @@ export default function RolesScreen() {
   )
 }
 
+function StarIcon({ color, filled }: { color: string; filled: boolean }) {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M12 3.5l2.6 5.27 5.82.85-4.21 4.1 1 5.78L12 16.9l-5.21 2.74 1-5.78-4.21-4.1 5.82-.85L12 3.5z"
+        stroke={color}
+        strokeWidth={1.75}
+        strokeLinejoin="round"
+        fill={filled ? color : 'none'}
+      />
+    </Svg>
+  )
+}
+
 const roleTitle = {
   titleRow: {
     flexDirection: 'row' as const,
@@ -128,7 +184,7 @@ const roleTitle = {
   heading: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: 12,
+    gap: 10,
   },
   open: {
     flex: 1,
@@ -136,5 +192,13 @@ const roleTitle = {
     alignItems: 'center' as const,
     gap: 12,
   },
-  name: { flex: 1, fontSize: 17, fontWeight: '700' as const },
+  nameBlock: { flex: 1, gap: 2 },
+  name: { fontSize: 17, fontWeight: '700' as const },
+  primaryLabel: { fontSize: 13, fontWeight: '600' as const },
+  starHit: {
+    width: 32,
+    height: 32,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
 }

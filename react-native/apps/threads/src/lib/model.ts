@@ -17,6 +17,8 @@ export type Role = {
   id: string
   name: string
   active: boolean
+  /** At most one active role is primary (shown on Dynamic Island). */
+  isPrimary: boolean
   description: string
   imagePath: string | null
   archived: boolean
@@ -78,6 +80,11 @@ export function rolesAlphabetical(roles: Role[]): Role[] {
 
 export function activeRoles(roles: Role[]): Role[] {
   return rolesAlphabetical(liveRoles(roles).filter((role) => role.active))
+}
+
+/** The single primary active role, if any. */
+export function primaryRole(roles: Role[]): Role | null {
+  return activeRoles(roles).find((role) => role.isPrimary) ?? null
 }
 
 /** Roles you can assign. An archived role stays visible only if this thread already has it. */

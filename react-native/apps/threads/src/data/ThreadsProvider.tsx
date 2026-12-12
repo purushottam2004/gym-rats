@@ -2,6 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useAuth } from '@rn/auth'
 import { loadWorkspace } from '../lib/db'
 import type { Role, Thread } from '../lib/model'
+import {
+  endPrimaryRoleLiveActivity,
+  syncPrimaryRoleLiveActivity,
+} from '../lib/primaryRoleLiveActivity'
 import { syncThreadReminderNotifications } from '../lib/threadReminderNotifications'
 
 type ThreadsContextValue = {
@@ -32,12 +36,16 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
       setRoles(result.roles)
       setThreads(result.threads)
       void syncThreadReminderNotifications({ threads: result.threads })
+      void syncPrimaryRoleLiveActivity(result.roles)
     }
     setLoadedFor(userId)
   }, [userId])
 
   useEffect(() => {
-    if (!userId) return
+    if (!userId) {
+      void endPrimaryRoleLiveActivity()
+      return
+    }
     let cancelled = false
     void loadWorkspace().then((result) => {
       if (cancelled) return
@@ -48,6 +56,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
         setRoles(result.roles)
         setThreads(result.threads)
         void syncThreadReminderNotifications({ threads: result.threads })
+        void syncPrimaryRoleLiveActivity(result.roles)
       }
       setLoadedFor(userId)
     })

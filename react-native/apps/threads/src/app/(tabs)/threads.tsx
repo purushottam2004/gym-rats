@@ -8,6 +8,7 @@ import { ThreadRow } from '../../components/ThreadRow'
 import { useThreads } from '../../data/ThreadsProvider'
 import {
   activeRoles,
+  primaryRole,
   threadsEmptyMessage,
   visibleThreads,
   type Thread,
@@ -38,6 +39,7 @@ export default function ThreadsScreen() {
     doneCount: done.length,
   })
   const rolesOn = activeRoles(roles)
+  const primary = primaryRole(roles)
   const canAdd = rolesOn.length > 0
 
   async function pull() {
@@ -61,7 +63,11 @@ export default function ThreadsScreen() {
           </View>
         </View>
         <Text style={styles.muted}>
-          {rolesOn.length > 0 ? `On: ${rolesOn.map((role) => role.name).join(', ')}` : 'No roles are on'}
+          {rolesOn.length > 0
+            ? `On: ${rolesOn
+                .map((role) => (role.id === primary?.id ? `${role.name} ★` : role.name))
+                .join(', ')}`
+            : 'No roles are on'}
         </Text>
         {canAdd ? (
           <View style={switchStyles.row}>

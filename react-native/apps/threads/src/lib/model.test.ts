@@ -4,6 +4,7 @@ import {
   activeRoles,
   directChildren,
   hasChildren,
+  primaryRole,
   roleIsUsed,
   roleNameTaken,
   textError,
@@ -14,10 +15,42 @@ import {
 } from './model.ts'
 
 const roles: Role[] = [
-  { id: 'eng', name: 'Engineer', active: true, description: '', imagePath: null, archived: false },
-  { id: 'study', name: 'Student', active: false, description: '', imagePath: null, archived: false },
-  { id: 'founder', name: 'Founder', active: true, description: '', imagePath: null, archived: false },
-  { id: 'old', name: 'Old hat', active: true, description: '', imagePath: null, archived: true },
+  {
+    id: 'eng',
+    name: 'Engineer',
+    active: true,
+    isPrimary: true,
+    description: '',
+    imagePath: null,
+    archived: false,
+  },
+  {
+    id: 'study',
+    name: 'Student',
+    active: false,
+    isPrimary: false,
+    description: '',
+    imagePath: null,
+    archived: false,
+  },
+  {
+    id: 'founder',
+    name: 'Founder',
+    active: true,
+    isPrimary: false,
+    description: '',
+    imagePath: null,
+    archived: false,
+  },
+  {
+    id: 'old',
+    name: 'Old hat',
+    active: true,
+    isPrimary: false,
+    description: '',
+    imagePath: null,
+    archived: true,
+  },
 ]
 
 function thread(partial: Partial<Thread> & Pick<Thread, 'id' | 'name'>): Thread {
@@ -49,6 +82,14 @@ describe('roles', () => {
     assert.deepEqual(
       activeRoles(roles).map((role) => role.name),
       ['Engineer', 'Founder'],
+    )
+  })
+
+  it('returns the primary active role only', () => {
+    assert.equal(primaryRole(roles)?.id, 'eng')
+    assert.equal(
+      primaryRole(roles.map((role) => ({ ...role, isPrimary: false }))),
+      null,
     )
   })
 
@@ -149,7 +190,17 @@ describe('threadsEmptyMessage', () => {
     )
     assert.equal(
       threadsEmptyMessage({
-        roles: [{ id: 'a', name: 'A', active: false, description: '', imagePath: null, archived: false }],
+        roles: [
+          {
+            id: 'a',
+            name: 'A',
+            active: false,
+            isPrimary: false,
+            description: '',
+            imagePath: null,
+            archived: false,
+          },
+        ],
         mode: 'working',
         workingCount: 0,
         doneCount: 4,
@@ -158,7 +209,17 @@ describe('threadsEmptyMessage', () => {
     )
     assert.equal(
       threadsEmptyMessage({
-        roles: [{ id: 'a', name: 'A', active: true, description: '', imagePath: null, archived: false }],
+        roles: [
+          {
+            id: 'a',
+            name: 'A',
+            active: true,
+            isPrimary: false,
+            description: '',
+            imagePath: null,
+            archived: false,
+          },
+        ],
         mode: 'working',
         workingCount: 0,
         doneCount: 2,
@@ -167,7 +228,17 @@ describe('threadsEmptyMessage', () => {
     )
     assert.equal(
       threadsEmptyMessage({
-        roles: [{ id: 'a', name: 'A', active: true, description: '', imagePath: null, archived: false }],
+        roles: [
+          {
+            id: 'a',
+            name: 'A',
+            active: true,
+            isPrimary: false,
+            description: '',
+            imagePath: null,
+            archived: false,
+          },
+        ],
         mode: 'working',
         workingCount: 1,
         doneCount: 2,
