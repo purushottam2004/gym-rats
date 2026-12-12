@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Pressable, Text } from 'react-native'
 import { useThreads } from '../data/ThreadsProvider'
 import { setThreadRoles } from '../lib/db'
-import { rolesAlphabetical } from '../lib/model'
+import { assignableRoles } from '../lib/model'
 import { Banner, colors, PrimaryButton, Screen, useBack } from '../ui/chrome'
 
 export default function ThreadRolesScreen() {
@@ -42,7 +42,7 @@ export default function ThreadRolesScreen() {
   return (
     <Screen onBack={back} title="Roles">
       <Banner text={error ?? (thread ? null : 'Thread not found')} />
-      {rolesAlphabetical(roles).map((role) => {
+      {assignableRoles(roles, selected).map((role) => {
         const on = selected.includes(role.id)
         return (
           <Pressable

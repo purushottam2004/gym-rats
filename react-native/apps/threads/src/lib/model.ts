@@ -11,11 +11,15 @@ export const STATUS_LABEL: Record<ThreadStatus, string> = {
 
 export const NAME_MAX = 200
 export const ENTRY_MAX = 5000
+export const DESCRIPTION_MAX = 2000
 
 export type Role = {
   id: string
   name: string
   active: boolean
+  description: string
+  imagePath: string | null
+  archived: boolean
 }
 
 export type Thread = {
@@ -46,6 +50,17 @@ export function textError(value: string, what: string, max: number): string | nu
   return null
 }
 
+export function optionalTextError(value: string, what: string, max: number): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (trimmed.length > max) return `${what} must be at most ${max} characters`
+  return null
+}
+
+export function liveRoles(roles: Role[]): Role[] {
+  return roles.filter((role) => !role.archived)
+}
+
 export function compareRoleNames(a: Role, b: Role): number {
   return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
 }
@@ -55,7 +70,13 @@ export function rolesAlphabetical(roles: Role[]): Role[] {
 }
 
 export function activeRoles(roles: Role[]): Role[] {
-  return rolesAlphabetical(roles.filter((role) => role.active))
+  return rolesAlphabetical(liveRoles(roles).filter((role) => role.active))
+}
+
+/** Roles you can assign. An archived role stays visible only if this thread already has it. */
+export function assignableRoles(roles: Role[], selectedIds: string[]): Role[] {
+  const selected = new Set(selectedIds)
+  return rolesAlphabetical(roles.filter((role) => !role.archived || selected.has(role.id)))
 }
 
 export function roleNameTaken(roles: Role[], name: string, exceptId?: string): boolean {
@@ -71,7 +92,7 @@ function byTouchDesc(a: Thread, b: Thread): number {
 }
 
 export function hasActiveRole(thread: Thread, roles: Role[]): boolean {
-  const active = new Set(roles.filter((role) => role.active).map((role) => role.id))
+  const active = new Set(activeRoles(roles).map((role) => role.id))
   return thread.roleIds.some((id) => active.has(id))
 }
 
@@ -100,8 +121,9 @@ export function threadsEmptyMessage(input: {
   workingCount: number
   doneCount: number
 }): string | null {
-  if (input.roles.length === 0) return 'Add a role on the Roles tab.'
-  if (!input.roles.some((role) => role.active)) return 'Turn a role on to see your threads.'
+  const live = liveRoles(input.roles)
+  if (live.length === 0) return 'Add a role on the Roles tab.'
+  if (!live.some((role) => role.active)) return 'Turn a role on to see your threads.'
   if (input.mode === 'working' && input.workingCount === 0 && input.doneCount > 0) {
     return 'Done threads are under Done.'
   }

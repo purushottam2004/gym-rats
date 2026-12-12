@@ -40,6 +40,7 @@ function Navigation() {
       <Stack.Screen name="index" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="new-role" />
+      <Stack.Screen name="role/[id]" />
       <Stack.Screen name="rename-role" />
       <Stack.Screen name="new-thread" />
       <Stack.Screen name="rename-thread" />

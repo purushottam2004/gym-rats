@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { useThreads } from '../data/ThreadsProvider'
-import { renameRole } from '../lib/db'
+import { saveRole } from '../lib/db'
 import { NAME_MAX, roleNameTaken, textError } from '../lib/model'
 import { Banner, Field, PrimaryButton, Screen, useBack } from '../ui/chrome'
 
@@ -27,7 +27,7 @@ export default function RenameRoleScreen() {
       return
     }
     setSaving(true)
-    const message = await renameRole(id, name)
+    const message = await saveRole(id, name, role?.description ?? '')
     setSaving(false)
     if (message) {
       setError(message)

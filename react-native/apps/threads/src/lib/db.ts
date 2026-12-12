@@ -11,6 +11,9 @@ type RoleRow = {
   id: string
   name: string
   active: boolean
+  description: string | null
+  image_path: string | null
+  archived: boolean
   created_at: string
 }
 
@@ -42,7 +45,7 @@ function message(error: { message: string } | null, fallback: string): string | 
 export async function loadWorkspace(): Promise<{ roles: Role[]; threads: Thread[] } | { error: string }> {
   const db = getSupabaseClient()
   const [rolesRes, threadsRes, linksRes, entriesRes] = await Promise.all([
-    db.from('threads_roles').select('id, name, active, created_at'),
+    db.from('threads_roles').select('id, name, active, description, image_path, archived, created_at'),
     db.from('threads').select('id, parent_id, name, status, touched_at'),
     db.from('threads_role_links').select('thread_id, role_id'),
     db.from('threads_entries').select('thread_id, body, updated_at').order('updated_at', { ascending: false }),
@@ -59,6 +62,9 @@ export async function loadWorkspace(): Promise<{ roles: Role[]; threads: Thread[
     id: row.id,
     name: row.name,
     active: row.active,
+    description: row.description ?? '',
+    imagePath: row.image_path,
+    archived: row.archived,
   }))
   const threads = ((threadsRes.data ?? []) as ThreadRow[]).flatMap((row) => {
     if (!isThreadStatus(row.status)) return []
@@ -102,8 +108,45 @@ export function createRole(name: string) {
   return call('threads_create_role', { p_name: name }, 'Could not add the role')
 }
 
-export function renameRole(id: string, name: string) {
-  return call('threads_rename_role', { p_id: id, p_name: name }, 'Could not rename the role')
+export function saveRole(id: string, name: string, description: string) {
+  return call(
+    'threads_save_role',
+    { p_id: id, p_name: name, p_description: description },
+    'Could not save the role',
+  )
+}
+
+export function setRoleImage(id: string, path: string | null) {
+  return call('threads_set_role_image', { p_id: id, p_path: path }, 'Could not save the photo')
+}
+
+export function setRoleArchived(id: string, archived: boolean) {
+  return call(
+    'threads_set_role_archived',
+    { p_id: id, p_archived: archived },
+    'Could not update the role',
+  )
+}
+
+export async function uploadRoleImage(roleId: string, uri: string): Promise<{ path: string } | { error: string }> {
+  try {
+    const response = await fetch(uri)
+    const bytes = await response.arrayBuffer()
+    const path = `${roleId}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.jpg`
+    const { error } = await getSupabaseClient().storage.from('role-images').upload(path, bytes, {
+      contentType: 'image/jpeg',
+      upsert: false,
+    })
+    if (error) return { error: error.message }
+    return { path }
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Could not upload the photo' }
+  }
+}
+
+export function roleImageUrl(path: string | null): string | null {
+  if (!path) return null
+  return getSupabaseClient().storage.from('role-images').getPublicUrl(path).data.publicUrl
 }
 
 export function setRoleActive(id: string, active: boolean) {

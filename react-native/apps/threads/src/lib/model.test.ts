@@ -14,9 +14,10 @@ import {
 } from './model.ts'
 
 const roles: Role[] = [
-  { id: 'eng', name: 'Engineer', active: true },
-  { id: 'study', name: 'Student', active: false },
-  { id: 'founder', name: 'Founder', active: true },
+  { id: 'eng', name: 'Engineer', active: true, description: '', imagePath: null, archived: false },
+  { id: 'study', name: 'Student', active: false, description: '', imagePath: null, archived: false },
+  { id: 'founder', name: 'Founder', active: true, description: '', imagePath: null, archived: false },
+  { id: 'old', name: 'Old hat', active: true, description: '', imagePath: null, archived: true },
 ]
 
 function thread(partial: Partial<Thread> & Pick<Thread, 'id' | 'name'>): Thread {
@@ -143,7 +144,7 @@ describe('threadsEmptyMessage', () => {
     )
     assert.equal(
       threadsEmptyMessage({
-        roles: [{ id: 'a', name: 'A', active: false }],
+        roles: [{ id: 'a', name: 'A', active: false, description: '', imagePath: null, archived: false }],
         mode: 'working',
         workingCount: 0,
         doneCount: 4,
@@ -152,7 +153,7 @@ describe('threadsEmptyMessage', () => {
     )
     assert.equal(
       threadsEmptyMessage({
-        roles: [{ id: 'a', name: 'A', active: true }],
+        roles: [{ id: 'a', name: 'A', active: true, description: '', imagePath: null, archived: false }],
         mode: 'working',
         workingCount: 0,
         doneCount: 2,
@@ -161,7 +162,7 @@ describe('threadsEmptyMessage', () => {
     )
     assert.equal(
       threadsEmptyMessage({
-        roles: [{ id: 'a', name: 'A', active: true }],
+        roles: [{ id: 'a', name: 'A', active: true, description: '', imagePath: null, archived: false }],
         mode: 'working',
         workingCount: 1,
         doneCount: 2,

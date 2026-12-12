@@ -3,20 +3,21 @@ import { useCallback, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '@rn/auth'
+import { RoleAvatar } from '../../components/RoleAvatar'
 import { useThreads } from '../../data/ThreadsProvider'
-import { confirmDelete } from '../../lib/confirm'
-import { deleteRole, setRoleActive } from '../../lib/db'
-import { roleIsUsed, rolesAlphabetical } from '../../lib/model'
+import { setRoleActive } from '../../lib/db'
+import { liveRoles, rolesAlphabetical } from '../../lib/model'
 import { Banner, colors, PrimaryButton, SecondaryButton, styles } from '../../ui/chrome'
 
 export default function RolesScreen() {
   const router = useRouter()
   const { signOut } = useAuth()
-  const { roles, threads, error, refresh } = useThreads()
+  const { roles, error, refresh } = useThreads()
   const [localError, setLocalError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [pending, setPending] = useState<Record<string, boolean>>({})
-  const listed = rolesAlphabetical(roles)
+  const listed = rolesAlphabetical(liveRoles(roles))
+  const archived = rolesAlphabetical(roles.filter((role) => role.archived))
 
   useFocusEffect(
     useCallback(() => {
@@ -45,18 +46,6 @@ export default function RolesScreen() {
     })
   }
 
-  async function remove(id: string, name: string) {
-    if (roleIsUsed(threads, id)) {
-      setLocalError('This role is still used by a thread')
-      return
-    }
-    const ok = await confirmDelete('Delete role', `Delete ${name}?`)
-    if (!ok) return
-    const message = await deleteRole(id)
-    setLocalError(message)
-    await refresh()
-  }
-
   async function pull() {
     setRefreshing(true)
     await refresh()
@@ -77,32 +66,42 @@ export default function RolesScreen() {
         {listed.map((role) => {
           const active = pending[role.id] ?? role.active
           return (
-          <View key={role.id} style={styles.card}>
-            <View style={roleTitle.heading}>
-              <Text style={roleTitle.name}>{role.name}</Text>
-              <Switch
-                accessibilityLabel={`${role.name} is ${active ? 'on' : 'off'}`}
-                ios_backgroundColor={colors.switchOff}
-                onValueChange={(next) => void toggle(role.id, next)}
-                thumbColor={colors.card}
-                trackColor={{ false: colors.switchOff, true: colors.switchOn }}
-                value={active}
-              />
+            <View key={role.id} style={styles.card}>
+              <View style={roleTitle.heading}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push(`/role/${role.id}`)}
+                  style={roleTitle.open}
+                >
+                  <RoleAvatar name={role.name} path={role.imagePath} size={44} />
+                  <Text style={roleTitle.name}>{role.name}</Text>
+                </Pressable>
+                <Switch
+                  accessibilityLabel={`${role.name} is ${active ? 'on' : 'off'}`}
+                  ios_backgroundColor={colors.switchOff}
+                  onValueChange={(next) => void toggle(role.id, next)}
+                  thumbColor={colors.card}
+                  trackColor={{ false: colors.switchOff, true: colors.switchOn }}
+                  value={active}
+                />
+              </View>
             </View>
-            <View style={roleTitle.actions}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push({ pathname: '/rename-role', params: { id: role.id } })}
-              >
-                <Text style={roleTitle.link}>Rename</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => void remove(role.id, role.name)}>
-                <Text style={roleTitle.danger}>Delete</Text>
-              </Pressable>
-            </View>
-          </View>
           )
         })}
+        {archived.length > 0 ? <Text style={styles.label}>Archived</Text> : null}
+        {archived.map((role) => (
+          <Pressable
+            accessibilityRole="button"
+            key={role.id}
+            onPress={() => router.push(`/role/${role.id}`)}
+            style={styles.card}
+          >
+            <View style={roleTitle.heading}>
+              <RoleAvatar name={role.name} path={role.imagePath} size={44} />
+              <Text style={roleTitle.name}>{role.name}</Text>
+            </View>
+          </Pressable>
+        ))}
         <PrimaryButton label="Add role" onPress={() => router.push('/new-role')} />
         <SecondaryButton label="Sign out" onPress={() => void signOut()} />
       </ScrollView>
@@ -114,11 +113,13 @@ const roleTitle = {
   heading: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    justifyContent: 'space-between' as const,
+    gap: 12,
+  },
+  open: {
+    flex: 1,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 12,
   },
   name: { flex: 1, fontSize: 17, fontWeight: '700' as const, color: colors.ink },
-  actions: { flexDirection: 'row' as const, gap: 16, marginTop: 4 },
-  link: { color: colors.ink, fontWeight: '600' as const },
-  danger: { color: colors.danger, fontWeight: '600' as const },
 }

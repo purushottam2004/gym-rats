@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Pressable, Text } from 'react-native'
 import { useThreads } from '../data/ThreadsProvider'
 import { createThread } from '../lib/db'
-import { ENTRY_MAX, NAME_MAX, rolesAlphabetical, textError } from '../lib/model'
+import { ENTRY_MAX, NAME_MAX, assignableRoles, liveRoles, textError } from '../lib/model'
 import { Banner, colors, Field, PrimaryButton, Screen, useBack } from '../ui/chrome'
 
 export default function NewThreadScreen() {
@@ -16,14 +16,16 @@ export default function NewThreadScreen() {
     ? parent.roleIds
     : parentId
       ? []
-      : roles.filter((role) => role.active).map((role) => role.id)
+      : liveRoles(roles)
+          .filter((role) => role.active)
+          .map((role) => role.id)
   const [name, setName] = useState('')
   const [note, setNote] = useState('')
   const [selected, setSelected] = useState<string[] | null>(null)
   const chosen = selected ?? inherited
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const listed = rolesAlphabetical(roles)
+  const listed = assignableRoles(roles, chosen)
 
   function toggle(id: string) {
     setSelected(chosen.includes(id) ? chosen.filter((item) => item !== id) : [...chosen, id])
@@ -68,7 +70,7 @@ export default function NewThreadScreen() {
   return (
     <Screen onBack={back} title={parent ? 'Add child' : 'Add thread'}>
       <Banner text={error ?? (!parentId || parent ? null : 'Parent thread not found')} />
-      {!parent && roles.every((role) => !role.active) ? (
+      {!parent && liveRoles(roles).every((role) => !role.active) ? (
         <Text style={{ color: colors.muted }}>Turn a role on before adding a thread.</Text>
       ) : null}
       <Field label="Name" onChangeText={setName} value={name} />
