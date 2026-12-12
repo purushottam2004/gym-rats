@@ -1,14 +1,14 @@
-import { useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, Text } from 'react-native'
 import { useThreads } from '../data/ThreadsProvider'
 import { setThreadRoles } from '../lib/db'
 import { assignableRoles } from '../lib/model'
-import { Banner, colors, PrimaryButton, Screen, useBack } from '../ui/chrome'
+import { Banner, colors, PrimaryButton, Screen } from '../ui/chrome'
 
 export default function ThreadRolesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const back = useBack()
+  const router = useRouter()
   const { roles, threads, refresh } = useThreads()
   const thread = threads.find((item) => item.id === id)
   const [draft, setDraft] = useState<string[] | null>(null)
@@ -36,11 +36,11 @@ export default function ThreadRolesScreen() {
       return
     }
     await refresh()
-    back()
+    router.back()
   }
 
   return (
-    <Screen onBack={back} title="Roles">
+    <Screen>
       <Banner text={error ?? (thread ? null : 'Thread not found')} />
       {assignableRoles(roles, selected).map((role) => {
         const on = selected.includes(role.id)

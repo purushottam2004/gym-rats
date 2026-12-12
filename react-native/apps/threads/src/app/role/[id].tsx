@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker'
-import { useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
+import { useLayoutEffect, useState } from 'react'
 import { Pressable, Text } from 'react-native'
 import { RoleAvatar } from '../../components/RoleAvatar'
 import { useThreads } from '../../data/ThreadsProvider'
@@ -14,11 +14,12 @@ import {
   roleNameTaken,
   textError,
 } from '../../lib/model'
-import { Banner, Field, PrimaryButton, Screen, SecondaryButton, styles, useBack } from '../../ui/chrome'
+import { Banner, Field, PrimaryButton, Screen, SecondaryButton, styles } from '../../ui/chrome'
 
 export default function RoleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const back = useBack()
+  const navigation = useNavigation()
+  const router = useRouter()
   const { roles, threads, refresh } = useThreads()
   const role = roles.find((item) => item.id === id)
   const [nameDraft, setNameDraft] = useState<string | null>(null)
@@ -27,6 +28,10 @@ export default function RoleScreen() {
   const [saving, setSaving] = useState(false)
   const name = nameDraft ?? role?.name ?? ''
   const description = aboutDraft ?? role?.description ?? ''
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: role?.name ?? 'Role' })
+  }, [navigation, role?.name])
 
   async function save() {
     if (!id || !role) return
@@ -95,7 +100,7 @@ export default function RoleScreen() {
       return
     }
     await refresh()
-    if (next) back()
+    if (next) router.back()
   }
 
   async function remove() {
@@ -112,11 +117,11 @@ export default function RoleScreen() {
       return
     }
     await refresh()
-    back()
+    router.back()
   }
 
   return (
-    <Screen onBack={back} title={role?.name ?? 'Role'}>
+    <Screen>
       <Banner text={error ?? (role ? null : 'Role not found')} />
       {role ? (
         <Pressable

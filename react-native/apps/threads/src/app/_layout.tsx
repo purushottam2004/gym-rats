@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
 import { ThreadsProvider } from '../data/ThreadsProvider'
+import { colors } from '../ui/chrome'
 
 function Navigation() {
   const { ready, session, configError } = useAuth()
@@ -35,19 +36,28 @@ function Navigation() {
   }
 
   const stack = (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="login" />
-      <Stack.Screen name="index" />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="new-role" />
-      <Stack.Screen name="role/[id]" />
-      <Stack.Screen name="rename-role" />
-      <Stack.Screen name="new-thread" />
-      <Stack.Screen name="rename-thread" />
-      <Stack.Screen name="thread-roles" />
-      <Stack.Screen name="new-entry" />
-      <Stack.Screen name="edit-entry" />
-      <Stack.Screen name="thread/[id]" />
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.page },
+        headerTintColor: colors.ink,
+        headerTitleStyle: { color: colors.ink },
+        headerBackButtonDisplayMode: 'minimal',
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.page },
+      }}
+    >
+      <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="new-role" options={{ title: 'Add role' }} />
+      <Stack.Screen name="role/[id]" options={{ title: 'Role' }} />
+      <Stack.Screen name="rename-role" options={{ title: 'Rename role' }} />
+      <Stack.Screen name="new-thread" options={{ title: 'Add thread' }} />
+      <Stack.Screen name="rename-thread" options={{ title: 'Rename thread' }} />
+      <Stack.Screen name="thread-roles" options={{ title: 'Roles' }} />
+      <Stack.Screen name="new-entry" options={{ title: 'Add log entry' }} />
+      <Stack.Screen name="edit-entry" options={{ title: 'Edit log entry' }} />
+      <Stack.Screen name="thread/[id]" options={{ title: 'Thread' }} />
     </Stack>
   )
 

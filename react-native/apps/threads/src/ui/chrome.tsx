@@ -11,7 +11,6 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useRouter } from 'expo-router'
 
 export const colors = {
   page: '#f7f4ef',
@@ -25,30 +24,12 @@ export const colors = {
   switchOn: '#34C759',
 }
 
-export function Screen({
-  title,
-  onBack,
-  children,
-  footer,
-}: {
-  title: string
-  onBack?: () => void
-  children: ReactNode
-  footer?: ReactNode
-}) {
+export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   return (
-    <SafeAreaView style={styles.page}>
-      <View style={styles.header}>
-        {onBack ? (
-          <Pressable accessibilityRole="button" onPress={onBack} style={styles.back}>
-            <Text style={styles.backText}>Back</Text>
-          </Pressable>
-        ) : (
-          <View />
-        )}
-        <Text style={styles.title}>{title}</Text>
-      </View>
-      <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+    <SafeAreaView edges={['bottom']} style={styles.page}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
       {footer ? <View style={styles.footer}>{footer}</View> : null}
     </SafeAreaView>
   )
@@ -132,14 +113,6 @@ export function Loading() {
   )
 }
 
-export function useBack() {
-  const router = useRouter()
-  return () => {
-    if (router.canGoBack()) router.back()
-    else router.replace('/threads')
-  }
-}
-
 export function cardStyle(extra?: StyleProp<ViewStyle>) {
   return [styles.card, extra]
 }
@@ -147,8 +120,6 @@ export function cardStyle(extra?: StyleProp<ViewStyle>) {
 export const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   header: { paddingHorizontal: 20, paddingTop: 8, gap: 8 },
-  back: { alignSelf: 'flex-start' },
-  backText: { color: colors.ink, fontWeight: '600' },
   title: { fontSize: 28, fontWeight: '700', color: colors.ink },
   content: { padding: 20, gap: 12, paddingBottom: 32 },
   footer: { padding: 20, paddingTop: 0 },

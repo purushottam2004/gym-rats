@@ -3,11 +3,10 @@ import { useState } from 'react'
 import { useThreads } from '../data/ThreadsProvider'
 import { createRole } from '../lib/db'
 import { NAME_MAX, roleNameTaken, textError } from '../lib/model'
-import { Banner, Field, PrimaryButton, Screen, useBack } from '../ui/chrome'
+import { Banner, Field, PrimaryButton, Screen } from '../ui/chrome'
 
 export default function NewRoleScreen() {
   const router = useRouter()
-  const back = useBack()
   const { roles, refresh } = useThreads()
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -35,7 +34,7 @@ export default function NewRoleScreen() {
   }
 
   return (
-    <Screen onBack={back} title="Add role">
+    <Screen>
       <Banner text={error} />
       <Field label="Name" onChangeText={setName} value={name} />
       <PrimaryButton disabled={saving} label="Save" onPress={() => void save()} />

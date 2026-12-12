@@ -1,13 +1,13 @@
-import { useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useThreads } from '../data/ThreadsProvider'
 import { renameThread } from '../lib/db'
 import { NAME_MAX, textError } from '../lib/model'
-import { Banner, Field, PrimaryButton, Screen, useBack } from '../ui/chrome'
+import { Banner, Field, PrimaryButton, Screen } from '../ui/chrome'
 
 export default function RenameThreadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const back = useBack()
+  const router = useRouter()
   const { threads, refresh } = useThreads()
   const thread = threads.find((item) => item.id === id)
   const [draft, setDraft] = useState<string | null>(null)
@@ -30,11 +30,11 @@ export default function RenameThreadScreen() {
       return
     }
     await refresh()
-    back()
+    router.back()
   }
 
   return (
-    <Screen onBack={back} title="Rename thread">
+    <Screen>
       <Banner text={error ?? (thread ? null : 'Thread not found')} />
       <Field label="Name" onChangeText={setDraft} value={name} />
       <PrimaryButton disabled={saving || !thread} label="Save" onPress={() => void save()} />

@@ -1,13 +1,13 @@
-import { useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useThreads } from '../data/ThreadsProvider'
 import { saveRole } from '../lib/db'
 import { NAME_MAX, roleNameTaken, textError } from '../lib/model'
-import { Banner, Field, PrimaryButton, Screen, useBack } from '../ui/chrome'
+import { Banner, Field, PrimaryButton, Screen } from '../ui/chrome'
 
 export default function RenameRoleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const back = useBack()
+  const router = useRouter()
   const { roles, refresh } = useThreads()
   const role = roles.find((item) => item.id === id)
   const [draft, setDraft] = useState<string | null>(null)
@@ -34,11 +34,11 @@ export default function RenameRoleScreen() {
       return
     }
     await refresh()
-    back()
+    router.back()
   }
 
   return (
-    <Screen onBack={back} title="Rename role">
+    <Screen>
       <Banner text={error ?? (role ? null : 'Role not found')} />
       <Field label="Name" onChangeText={setDraft} value={name} />
       <PrimaryButton disabled={saving || !role} label="Save" onPress={() => void save()} />

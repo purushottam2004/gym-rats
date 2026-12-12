@@ -1,12 +1,12 @@
-import { useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { loadEntries, editEntry } from '../lib/db'
 import { ENTRY_MAX, textError } from '../lib/model'
-import { Banner, Field, Loading, PrimaryButton, Screen, useBack } from '../ui/chrome'
+import { Banner, Field, Loading, PrimaryButton, Screen } from '../ui/chrome'
 
 export default function EditEntryScreen() {
   const { id, threadId } = useLocalSearchParams<{ id: string; threadId: string }>()
-  const back = useBack()
+  const router = useRouter()
   const [body, setBody] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
@@ -41,11 +41,11 @@ export default function EditEntryScreen() {
       setError(message)
       return
     }
-    back()
+    router.back()
   }
 
   return (
-    <Screen onBack={back} title="Edit log entry">
+    <Screen>
       <Banner text={error} />
       {ready ? null : <Loading />}
       <Field label="Note" multiline onChangeText={setBody} value={body} />

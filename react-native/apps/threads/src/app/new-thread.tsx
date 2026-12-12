@@ -1,15 +1,15 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
+import { useLayoutEffect, useState } from 'react'
 import { Pressable, Text } from 'react-native'
 import { useThreads } from '../data/ThreadsProvider'
 import { createThread } from '../lib/db'
 import { ENTRY_MAX, NAME_MAX, assignableRoles, liveRoles, textError } from '../lib/model'
-import { Banner, colors, Field, PrimaryButton, Screen, useBack } from '../ui/chrome'
+import { Banner, colors, Field, PrimaryButton, Screen } from '../ui/chrome'
 
 export default function NewThreadScreen() {
   const { parentId } = useLocalSearchParams<{ parentId?: string }>()
   const router = useRouter()
-  const back = useBack()
+  const navigation = useNavigation()
   const { roles, threads } = useThreads()
   const parent = parentId ? threads.find((thread) => thread.id === parentId) : undefined
   const inherited = parent
@@ -23,6 +23,10 @@ export default function NewThreadScreen() {
   const [note, setNote] = useState('')
   const [selected, setSelected] = useState<string[] | null>(null)
   const chosen = selected ?? inherited
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: parent ? 'Add child' : 'Add thread' })
+  }, [navigation, parent])
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const listed = assignableRoles(roles, chosen)
@@ -68,7 +72,7 @@ export default function NewThreadScreen() {
   }
 
   return (
-    <Screen onBack={back} title={parent ? 'Add child' : 'Add thread'}>
+    <Screen>
       <Banner text={error ?? (!parentId || parent ? null : 'Parent thread not found')} />
       {!parent && liveRoles(roles).every((role) => !role.active) ? (
         <Text style={{ color: colors.muted }}>Turn a role on before adding a thread.</Text>

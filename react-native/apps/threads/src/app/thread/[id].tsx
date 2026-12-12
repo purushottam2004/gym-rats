@@ -1,5 +1,5 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
+import { useCallback, useLayoutEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ThreadRow } from '../../components/ThreadRow'
 import { useThreads } from '../../data/ThreadsProvider'
@@ -15,14 +15,18 @@ import {
   type LogEntry,
   type ThreadStatus,
 } from '../../lib/model'
-import { Banner, Loading, PrimaryButton, Screen, SecondaryButton, styles, useBack } from '../../ui/chrome'
+import { Banner, Loading, PrimaryButton, Screen, SecondaryButton, styles } from '../../ui/chrome'
 
 export default function ThreadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
-  const back = useBack()
+  const navigation = useNavigation()
   const { ready, roles, threads, refresh } = useThreads()
   const thread = threads.find((item) => item.id === id)
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: thread?.name ?? 'Thread' })
+  }, [navigation, thread?.name])
   const [entries, setEntries] = useState<LogEntry[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loadingEntries, setLoadingEntries] = useState(true)
@@ -66,12 +70,12 @@ export default function ThreadScreen() {
       return
     }
     await refresh()
-    back()
+    router.back()
   }
 
   if (!ready) {
     return (
-      <Screen onBack={back} title="Thread">
+      <Screen>
         <Loading />
       </Screen>
     )
@@ -79,7 +83,7 @@ export default function ThreadScreen() {
 
   if (!thread) {
     return (
-      <Screen onBack={back} title="Thread">
+      <Screen>
         <Banner text={error ?? 'Thread not found'} />
       </Screen>
     )
@@ -89,7 +93,7 @@ export default function ThreadScreen() {
   const names = roleNames(roles, thread.roleIds)
 
   return (
-    <Screen onBack={back} title={thread.name}>
+    <Screen>
       <Banner text={error} />
       <View style={statusRow.row}>
         {THREAD_STATUSES.map((status) => (
