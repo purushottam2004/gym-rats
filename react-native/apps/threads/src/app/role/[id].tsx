@@ -128,9 +128,9 @@ export default function RoleScreen() {
           accessibilityLabel={`Change photo for ${role.name}`}
           accessibilityRole="button"
           onPress={() => void pickImage()}
-          style={{ alignItems: 'center', gap: 8 }}
+          style={{ alignSelf: 'stretch', gap: 8 }}
         >
-          <RoleAvatar name={role.name} path={role.imagePath} size={168} />
+          <RoleAvatar full name={role.name} path={role.imagePath} size={168} />
           <Text style={styles.muted}>{role.imagePath ? 'Change photo' : 'Add photo'}</Text>
         </Pressable>
       ) : null}
