@@ -147,8 +147,28 @@ export async function uploadRoleImage(roleId: string, uri: string): Promise<{ pa
 }
 
 export function roleImageUrl(path: string | null): string | null {
+  return storageImageUrl('role-images', path)
+}
+
+export function storageImageUrl(bucket: string, path: string | null): string | null {
   if (!path) return null
-  return getSupabaseClient().storage.from('role-images').getPublicUrl(path).data.publicUrl
+  return getSupabaseClient().storage.from(bucket).getPublicUrl(path).data.publicUrl
+}
+
+export async function loadAccountProfile(
+  userId: string,
+): Promise<{ displayName: string | null; avatarPath: string | null } | { error: string }> {
+  const { data, error } = await getSupabaseClient()
+    .from('users')
+    .select('display_name, avatar_path')
+    .eq('id', userId)
+    .maybeSingle()
+  if (error) return { error: error.message }
+  const row = data as { display_name: string | null; avatar_path: string | null } | null
+  return {
+    displayName: row?.display_name ?? null,
+    avatarPath: row?.avatar_path ?? null,
+  }
 }
 
 export function setRoleActive(id: string, active: boolean) {

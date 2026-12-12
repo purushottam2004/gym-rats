@@ -49,6 +49,7 @@ function Navigation() {
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="new-role" options={{ title: 'Add role' }} />
       <Stack.Screen name="role/[id]" options={{ title: 'Role' }} />
       <Stack.Screen name="rename-role" options={{ title: 'Rename role' }} />

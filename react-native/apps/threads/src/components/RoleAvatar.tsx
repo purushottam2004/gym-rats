@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import { roleImageUrl } from '../lib/db'
+import { storageImageUrl } from '../lib/db'
 import { colors } from '../ui/chrome'
 
 export function RoleAvatar({
@@ -9,14 +9,16 @@ export function RoleAvatar({
   path,
   size,
   full = false,
+  bucket = 'role-images',
 }: {
   name: string
   path: string | null
   size: number
   /** Role screen: the whole photo, not a circular crop. */
   full?: boolean
+  bucket?: string
 }) {
-  const uri = roleImageUrl(path)
+  const uri = storageImageUrl(bucket, path)
   const initial = (name.trim().charAt(0) || '?').toUpperCase()
   const [ratio, setRatio] = useState(1)
   if (uri && full) {

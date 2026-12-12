@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { ThreadRow } from '../../components/ThreadRow'
 import { useThreads } from '../../data/ThreadsProvider'
 import {
@@ -46,7 +47,10 @@ export default function ThreadsScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <View style={styles.header}>
-        <Text style={styles.title}>Threads</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <Text style={styles.title}>Threads</Text>
+          <ProfileAvatarButton />
+        </View>
         <Text style={styles.muted}>
           {rolesOn.length > 0 ? `On: ${rolesOn.map((role) => role.name).join(', ')}` : 'No roles are on'}
         </Text>

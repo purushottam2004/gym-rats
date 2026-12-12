@@ -2,16 +2,15 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useAuth } from '@rn/auth'
+import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { RoleAvatar } from '../../components/RoleAvatar'
 import { useThreads } from '../../data/ThreadsProvider'
 import { setRoleActive } from '../../lib/db'
 import { liveRoles, rolesAlphabetical } from '../../lib/model'
-import { Banner, colors, PrimaryButton, SecondaryButton, styles } from '../../ui/chrome'
+import { Banner, colors, PrimaryButton, styles } from '../../ui/chrome'
 
 export default function RolesScreen() {
   const router = useRouter()
-  const { signOut } = useAuth()
   const { roles, error, refresh } = useThreads()
   const [localError, setLocalError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -55,7 +54,10 @@ export default function RolesScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <View style={styles.header}>
-        <Text style={styles.title}>Roles</Text>
+        <View style={roleTitle.titleRow}>
+          <Text style={styles.title}>Roles</Text>
+          <ProfileAvatarButton />
+        </View>
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
@@ -103,13 +105,17 @@ export default function RolesScreen() {
           </Pressable>
         ))}
         <PrimaryButton label="Add role" onPress={() => router.push('/new-role')} />
-        <SecondaryButton label="Sign out" onPress={() => void signOut()} />
       </ScrollView>
     </SafeAreaView>
   )
 }
 
 const roleTitle = {
+  titleRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+  },
   heading: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
