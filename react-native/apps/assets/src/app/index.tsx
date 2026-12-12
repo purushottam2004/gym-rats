@@ -1,34 +1,27 @@
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useAuth } from '@rn/auth'
+import { ProfileAvatarButton } from '../components/ProfileAvatarButton'
+import { useChrome } from '../ui/chrome'
 
 export default function HomeScreen() {
-  const { signOut } = useAuth()
+  const { styles } = useChrome()
 
   return (
     <SafeAreaView style={styles.page}>
-      <Pressable accessibilityRole="button" onPress={() => void signOut()} style={styles.signOut}>
-        <Text style={styles.signOutText}>Sign out</Text>
-      </Pressable>
+      <View style={header.row}>
+        <Text style={styles.title}>Assets</Text>
+        <ProfileAvatarButton />
+      </View>
     </SafeAreaView>
   )
 }
 
-const styles = StyleSheet.create({
-  page: {
-    flex: 1,
-    backgroundColor: '#f7f4ef',
+const header = {
+  row: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    paddingHorizontal: 20,
+    paddingTop: 8,
   },
-  signOut: {
-    marginTop: 'auto',
-    marginHorizontal: 24,
-    marginBottom: 24,
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  signOutText: {
-    color: '#6b645c',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-})
+}
