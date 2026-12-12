@@ -8,7 +8,7 @@ pnpm workspace with Expo apps under `apps/` and shared packages under `packages/
 | [`apps/threads`](./apps/threads/) | `threads` | Threads. Personal roles and work threads. Own production install + OTA target |
 | [`apps/assets`](./apps/assets/) | `assets` | Assets. Login, then an empty screen. Own production install + OTA target |
 
-Shared TypeScript: [`packages/auth`](./packages/auth/) (`@rn/auth`), [`packages/api`](./packages/api/) (`@rn/api`).
+Shared TypeScript: [`packages/auth`](./packages/auth/) (`@rn/auth`), [`packages/api`](./packages/api/) (`@rn/api`), [`packages/ui`](./packages/ui/) (`@rn/ui`, one profile and settings chrome for every app).
 
 The folder is `react-native/`. The workspace package name is `blankslate-react-native`, because the name `react-native` is the library the apps depend on.
 
@@ -23,6 +23,7 @@ The folder is `react-native/`. The workspace package name is `blankslate-react-n
 | `apps/assets/src/app/` | Assets screens (login, then an empty home) |
 | `packages/auth` | Shared Supabase session (`AuthProvider`, `useAuth`, `getSupabaseClient`) |
 | `packages/api` | Shared FastAPI client + Android emulator host rewrite |
+| `packages/ui` | Shared profile and settings chrome (`ProfileAccount`). One implementation for Echo, Threads, and Assets |
 
 A file inside an app's `src/app/` becomes a route. Clients and helpers stay outside that folder (or in `packages/`).
 

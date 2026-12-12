@@ -34,11 +34,22 @@ Then either publish with those pinned hashes (`pnpm update:production --message 
 
 If you change native deps, plugins, permissions, or the Expo SDK, bump/build a new binary instead — `runtimeVersion.policy: fingerprint` will not match the old install.
 
+## One screen, one implementation
+
+Echo, Threads, and Assets share one visual language. A control that shows up in more than one app lives in [`packages/ui`](./packages/ui) (`@rn/ui`). The app passes its data and callbacks. The package owns the layout, type, and colors.
+
+`ProfileAccount` is the profile settings block: one grouped card for Light / Dark / System, the selected row in Echo’s accent fill with “Selected”, then an account card whose last row is Sign out, then the email under that card. Echo adds Nutrient goals as a row on that same card. Threads and Assets use the block with no extra rows. A private copy of those radios, or a separate Sign out button, is the bug the shared package exists to prevent.
+
+When a screen already exists in another app, use the shared component. When the shared component does not exist yet, add it to `@rn/ui` and switch every app that shows it in the same change. Echo is the reference for this chrome.
+
+`@rn/ui` stays on React Native primitives already in the installed Release binaries. A new native module there would not reach phones until every app is rebuilt.
+
 ## Where to change code
 
 - **Echo product screens** → `apps/echo/src/app/`
 - **Threads** → `apps/threads/src/app/`
 - **Assets** → `apps/assets/src/app/`
+- **Shared profile and settings chrome** → `packages/ui` (`@rn/ui`)
 - **Shared Supabase session / client** → `packages/auth` (`@rn/auth`); apps may re-export for stable local import paths
 - **Shared FastAPI client / host rewrite** → `packages/api` (`@rn/api`)
 - **Echo-only widgets** → `apps/echo/src/components/`

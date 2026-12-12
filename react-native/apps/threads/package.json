@@ -23,6 +23,7 @@
     "@react-native-picker/picker": "2.11.4",
     "@rn/api": "workspace:*",
     "@rn/auth": "workspace:*",
+    "@rn/ui": "workspace:*",
     "expo": "~58.1.0",
     "expo-asset": "~58.0.21",
     "expo-audio": "~58.0.12",

@@ -26,6 +26,10 @@ This file applies to **every** task in this monorepo.
 
 A task is **not done** until `origin/main` has the commit (unless push failed after retries — then say so explicitly).
 
+## React Native — one chrome
+
+A control that appears in more than one of Echo, Threads, and Assets lives in [`react-native/packages/ui`](./react-native/packages/ui) (`@rn/ui`). Profile appearance and Sign out are `ProfileAccount`. Follow [react-native/CONTRIBUTING.md — One screen, one implementation](./react-native/CONTRIBUTING.md#one-screen-one-implementation).
+
 ## React Native — production OTA (same fingerprint as installed phones)
 
 When agent work changes **JS / assets** under `react-native/` that should reach already-installed Release phones:

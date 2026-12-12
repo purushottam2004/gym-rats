@@ -3,25 +3,19 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { Pencil, UserRound } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
+import { ProfileAccount } from '@rn/ui'
 import { useAuth } from '../auth/AuthProvider'
 import { AppTextInput } from '../components/AppTextInput'
 import { Avatar } from '../components/Avatar'
 import { BusyOverlay, LoadingBlock } from '../components/BrandLoader'
 import { Screen } from '../components/Screen'
 import { TabChrome } from '../components/TabChrome'
-import type { AppearancePreference } from '../theme/appearancePreference'
 import { useScreenStyles, useTheme } from '../theme/ThemeProvider'
 import { loadProfile, saveAvatarPath, saveDisplayName, uploadImage, type Profile } from '../lib/gym'
 
-const APPEARANCE_OPTIONS: { value: AppearancePreference; label: string }[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'System' },
-]
-
 export default function ProfileScreen() {
   const screen = useScreenStyles()
-  const { colors, preference, setPreference } = useTheme()
+  const { colors, preference, setPreference, resolved } = useTheme()
   const { session, signOut } = useAuth()
   const router = useRouter()
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -144,46 +138,21 @@ export default function ProfileScreen() {
             )}
           </View>
 
-          <Text style={screen.label}>Appearance</Text>
-          <View style={screen.card}>
-            {APPEARANCE_OPTIONS.map((option, index) => {
-              const selected = preference === option.value
-              return (
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  key={option.value}
-                  onPress={() => setPreference(option.value)}
-                  style={({ pressed }) => [
-                    screen.row,
-                    index === 0 && screen.rowFirst,
-                    selected && screen.rowSelected,
-                    pressed && (selected ? screen.rowSelectedPressed : screen.rowPressed),
-                  ]}
-                >
-                  <Text style={[screen.rowTitle, selected && screen.rowTitleSelected]}>
-                    {option.label}
-                  </Text>
-                  {selected ? <Text style={screen.addText}>Selected</Text> : null}
-                </Pressable>
-              )
-            })}
-          </View>
-
-          <View style={screen.card}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/nutrient-goals')}
-              style={({ pressed }) => [screen.row, screen.rowFirst, pressed && screen.rowPressed]}
-            >
-              <Text style={screen.rowTitle}>Nutrient goals</Text>
-              <Text style={screen.addText}>Edit</Text>
-            </Pressable>
-            <Pressable onPress={() => void signOut()} style={screen.row}>
-              <Text style={screen.rowTitle}>Sign out</Text>
-            </Pressable>
-          </View>
-          <Text style={screen.muted}>{session?.user.email}</Text>
+          <ProfileAccount
+            email={session?.user.email}
+            onPreference={setPreference}
+            onSignOut={() => void signOut()}
+            preference={preference}
+            rows={[
+              {
+                key: 'nutrient-goals',
+                label: 'Nutrient goals',
+                trail: 'Edit',
+                onPress: () => router.push('/nutrient-goals'),
+              },
+            ]}
+            scheme={resolved}
+          />
         </>
       )}
       <BusyOverlay visible={photoBusy} label="Updating photo…" />

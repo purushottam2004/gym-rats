@@ -19,6 +19,7 @@
   "dependencies": {
     "@rn/api": "workspace:*",
     "@rn/auth": "workspace:*",
+    "@rn/ui": "workspace:*",
     "@react-native-community/datetimepicker": "9.2.1",
     "@react-native-community/netinfo": "12.0.1",
     "@react-native-community/slider": "5.2.1",

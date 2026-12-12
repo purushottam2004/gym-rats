@@ -23,6 +23,7 @@ Filter one package:
 ```bash
 pnpm --filter echo test
 pnpm --filter @rn/api test
+pnpm --filter @rn/ui test
 ```
 
 ## What to add

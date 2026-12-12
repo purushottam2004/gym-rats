@@ -12,6 +12,8 @@ Thanks for contributing. This file is the **repo-wide** workflow. Language- and 
 | Android (Kotlin / Compose) | [android/CONTRIBUTING.md](./android/CONTRIBUTING.md) |
 | React Native (Expo) | [react-native/CONTRIBUTING.md](./react-native/CONTRIBUTING.md) |
 
+Echo, Threads, and Assets share one profile and settings chrome. That block lives in `react-native/packages/ui` (`@rn/ui`). The rule is [react-native/CONTRIBUTING.md — One screen, one implementation](./react-native/CONTRIBUTING.md#one-screen-one-implementation).
+
 ## Python virtualenvs
 
 Never use system / raw `python` (or `python3`) for this repo. Each Python package has its own env, created by `uv sync` in that directory. Run its commands with `uv run` from that directory.

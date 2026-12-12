@@ -227,6 +227,9 @@ importers:
       '@rn/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@rn/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       expo:
         specifier: ~58.1.0
         version: 58.1.0(4fbee1ec258fbe426dd37b72d28f4924)
@@ -399,6 +402,9 @@ importers:
       '@rn/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@rn/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@supabase/supabase-js':
         specifier: ^2.119.2
         version: 2.119.2
@@ -577,6 +583,9 @@ importers:
       '@rn/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@rn/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       expo:
         specifier: ~58.1.0
         version: 58.1.0(4fbee1ec258fbe426dd37b72d28f4924)
@@ -778,6 +787,30 @@ importers:
       expo-sqlite:
         specifier: ~58.0.18
         version: 58.0.18(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-native:
+        specifier: 0.88.1
+        version: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
+  packages/ui:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.0
+      eslint:
+        specifier: ^9.39.5
+        version: 9.39.5(supports-color@8.1.1)
+      eslint-config-expo:
+        specifier: ~58.0.4
+        version: 58.0.4(eslint@9.39.5(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
       react:
         specifier: 19.3.0
         version: 19.3.0
