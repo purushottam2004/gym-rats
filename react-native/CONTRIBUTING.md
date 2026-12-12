@@ -28,7 +28,7 @@ pnpm update:production --message "short description"
 
 **Agents:** after pushing JS/asset fixes to `main`, running this OTA is mandatory before calling the mobile change shipped (see root [../AGENTS.md](../AGENTS.md)). The publish target is always the hashes already in `apps/echo/ota-target-runtimes.json` — never a fingerprint generated on the agent VM.
 
-**Whenever you install a Release binary** (local `install-ios-release.sh` / `pnpm ios:release-device`, or an EAS device build you put on a phone), update that app’s `ota-target-runtimes.json` and **commit it to `main`**. Echo’s file is [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json). Threads (`install-ios-release.sh --app threads` / `pnpm ios:release-device:threads`) writes [`apps/threads/ota-target-runtimes.json`](./apps/threads/ota-target-runtimes.json). The install script adds/updates **that phone’s** iOS entry for you (other phones’ entries stay, so they keep receiving OTAs); confirm the file changed and include it in the same push. Do not leave the JSON pointing at an old install — later OTAs will publish “successfully” and phones will ignore them. `pnpm update:production` is Echo. Threads JS updates are `pnpm update:production:threads`.
+**Whenever you install a Release binary** (local `install-ios-release.sh` / `pnpm ios:release-device`, or an EAS device build you put on a phone), update that app’s `ota-target-runtimes.json` and **commit it to `main`**. Echo’s file is [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json). Threads (`install-ios-release.sh --app threads` / `pnpm ios:release-device:threads`) writes [`apps/threads/ota-target-runtimes.json`](./apps/threads/ota-target-runtimes.json). Assets (`install-ios-release.sh --app assets` / `pnpm ios:release-device:assets`) writes [`apps/assets/ota-target-runtimes.json`](./apps/assets/ota-target-runtimes.json). The install script adds/updates **that phone’s** iOS entry for you (other phones’ entries stay, so they keep receiving OTAs); confirm the file changed and include it in the same push. Do not leave the JSON pointing at an old install — later OTAs will publish “successfully” and phones will ignore them. `pnpm update:production` is Echo. Threads JS updates are `pnpm update:production:threads`. Assets JS updates are `pnpm update:production:assets`.
 
 Then either publish with those pinned hashes (`pnpm update:production --message "…"`) or, only from the same tree that built the binary, `pnpm update:production --message "…" --current-fingerprint`.
 
@@ -38,6 +38,7 @@ If you change native deps, plugins, permissions, or the Expo SDK, bump/build a n
 
 - **Echo product screens** → `apps/echo/src/app/`
 - **Threads** → `apps/threads/src/app/`
+- **Assets** → `apps/assets/src/app/`
 - **Shared Supabase session / client** → `packages/auth` (`@rn/auth`); apps may re-export for stable local import paths
 - **Shared FastAPI client / host rewrite** → `packages/api` (`@rn/api`)
 - **Echo-only widgets** → `apps/echo/src/components/`
@@ -48,6 +49,6 @@ Do not add an `ios/` or `android/` directory by hand under an app. Expo generate
 
 ## Branches & PRs
 
-**Agents:** ignore human branch prefixes. Per root [../AGENTS.md](../AGENTS.md), commit and push to **`main` only**, then run `pnpm update:production` for JS/asset fixes (pinned to [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json)). Do not open a PR to land agent work.
+**Agents:** ignore human branch prefixes. Per root [../AGENTS.md](../AGENTS.md), commit and push to **`main` only**, then run `pnpm update:production` for Echo JS/asset fixes (pinned to [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json)). Threads uses `pnpm update:production:threads`. Assets uses `pnpm update:production:assets`. Do not open a PR to land agent work.
 
 **Humans:** follow monorepo [../CONTRIBUTING.md](../CONTRIBUTING.md) (`feature/*`, `bugs/*`, `chore/*`) unless you own releases and are pushing to `main` / `stage` on purpose.

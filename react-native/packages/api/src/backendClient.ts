@@ -6,7 +6,7 @@ function getBackendBaseUrl(): string {
   const base = process.env.EXPO_PUBLIC_BACKEND_URL
   if (!base) {
     throw new Error(
-      'Missing EXPO_PUBLIC_BACKEND_URL. Set it in the app .env (apps/echo/.env or apps/threads/.env)',
+      'Missing EXPO_PUBLIC_BACKEND_URL. Set it in the app .env (apps/echo/.env, apps/threads/.env, or apps/assets/.env)',
     )
   }
   return rewriteLocalHostForPlatform(base.replace(/\/$/, ''), Platform.OS)

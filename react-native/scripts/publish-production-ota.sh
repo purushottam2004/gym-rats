@@ -8,7 +8,7 @@
 # never download it.
 #
 # Default app is Echo: pin the publish to apps/echo/ota-target-runtimes.json.
-# Pass --app threads to pin to apps/threads/ota-target-runtimes.json instead.
+# Pass --app threads or --app assets to pin to that app's ota-target-runtimes.json.
 # Each update is published once per distinct iOS runtime listed there, so every
 # installed iPhone receives it. Pass --current-fingerprint only after installing
 # a new Release binary from this same tree and updating that app's
@@ -24,10 +24,10 @@ USE_CURRENT_FINGERPRINT=0
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/publish-production-ota.sh --message "short description" [--app echo|threads] [--current-fingerprint]
+Usage: ./scripts/publish-production-ota.sh --message "short description" [--app echo|threads|assets] [--current-fingerprint]
 
   --message TEXT            Required. Shown on the Expo dashboard / OTA notifier.
-  --app echo|threads        Which Expo app to publish. Default: echo.
+  --app echo|threads|assets Which Expo app to publish. Default: echo.
                             `pnpm update:production` stays Echo.
   --current-fingerprint     Publish under this machine's fingerprint. Only after a
                             new Release binary was installed from this same tree,
@@ -61,8 +61,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ "$APP" != "echo" && "$APP" != "threads" ]]; then
-  echo "error: --app must be echo or threads (got '$APP')" >&2
+if [[ "$APP" != "echo" && "$APP" != "threads" && "$APP" != "assets" ]]; then
+  echo "error: --app must be echo, threads, or assets (got '$APP')" >&2
   exit 2
 fi
 

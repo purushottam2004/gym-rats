@@ -39,16 +39,17 @@ Expo web (`pnpm web`) does not need Xcode or Android Studio.
 
 ## App configuration
 
-pnpm workspace with Expo apps under [`apps/`](./apps/) (`echo`, `threads`) and shared packages under [`packages/`](./packages/).
+pnpm workspace with Expo apps under [`apps/`](./apps/) (`echo`, `threads`, `assets`) and shared packages under [`packages/`](./packages/).
 
 ```bash
 cd react-native
 pnpm install
 cp .env.example apps/echo/.env
 cp .env.example apps/threads/.env   # only if you run Threads
+cp .env.example apps/assets/.env    # only if you run Assets
 ```
 
-Expo loads `.env` from the app directory (`apps/echo` or `apps/threads`). Set `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `supabase/.env`. Keep the service-role key out of these files.
+Expo loads `.env` from the app directory (`apps/echo`, `apps/threads`, or `apps/assets`). Set `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from `supabase/.env`. Keep the service-role key out of these files.
 
 The mics on **Lifts** (next to Add a set) and **Diet** (between Add food and View Catalog) need the `add_set_from_voice` / `add_intake_from_voice` Edge Functions and `OPENAI_API_KEY` in `supabase/.env` (see [../supabase/SETUP_GUIDE.md](../supabase/SETUP_GUIDE.md)). Microphone permission is configured via the `expo-audio` plugin in `apps/echo/app.json`. After adding that native module, use a development build (`pnpm ios` / `pnpm android`), not Expo Go alone if the module is missing there.
 
@@ -68,6 +69,7 @@ From `react-native/`:
 pnpm start                 # echo on Metro :8081
 pnpm start:echo
 pnpm start:threads         # Threads on Metro :8082
+pnpm start:assets          # Assets on Metro :8083
 pnpm --filter echo start
 pnpm --filter threads start
 pnpm ios                   # echo
@@ -75,7 +77,7 @@ pnpm android               # echo
 pnpm web                   # echo web
 ```
 
-`pnpm start` opens Metro for **echo**. From that terminal, press `i` for the iOS simulator, `a` for the Android emulator, or `w` for the browser. Expo web for echo listens on port **8081**; Threads defaults to **8082**. Vite stays on `5173`. FastAPI stays on `8080`.
+`pnpm start` opens Metro for **echo**. From that terminal, press `i` for the iOS simulator, `a` for the Android emulator, or `w` for the browser. Expo web for echo listens on port **8081**; Threads defaults to **8082**; Assets defaults to **8083**. Vite stays on `5173`. FastAPI stays on `8080`.
 
 ### Install Release build on a physical iPhone
 
@@ -119,6 +121,18 @@ pnpm ios:release-device:threads
 
 Publish later JS with `pnpm update:production:threads --message "…"`. `pnpm update:production` remains Echo. An empty `android` hash means there is no Threads Release Android install yet, so that publish is iOS-only.
 
+### Install Assets Release on a physical iPhone
+
+Same script, other app. It builds **assets** (not Echo or Threads), embeds JS, and wires the binary to Assets’ own Expo Update `production` channel (`apps/assets/app.json`). Fingerprints go in [`apps/assets/ota-target-runtimes.json`](./apps/assets/ota-target-runtimes.json). Needs `apps/assets/.env` pointed at hosted Supabase.
+
+```bash
+./react-native/scripts/install-ios-release.sh --app assets
+# or from react-native/
+pnpm ios:release-device:assets
+```
+
+Publish later JS with `pnpm update:production:assets --message "…"`. `pnpm update:production` remains Echo. An empty `android` hash means there is no Assets Release Android install yet, so that publish is iOS-only.
+
 ## Over-the-air updates (EAS Update)
 
 JS and asset changes can ship to an already-installed iOS/Android binary without a store reinstall. Native module, permission, or Expo SDK changes still need a new binary.
@@ -144,6 +158,8 @@ pnpm update:production --message "describe the change"
 That script reads [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) and pins the publish to those iOS/Android hashes, publishing once per distinct iOS hash so every installed iPhone gets the update. **Whenever you install a new Release binary**, update that JSON to the new fingerprints (see [Install Release build](#install-release-build-on-a-physical-iphone)) and commit it **before** the next production OTA.
 
 Threads uses the same script with `--app threads` (`pnpm update:production:threads`). It pins to [`apps/threads/ota-target-runtimes.json`](./apps/threads/ota-target-runtimes.json). Do not publish a Threads JS change with the Echo command.
+
+Assets uses the same script with `--app assets` (`pnpm update:production:assets`). It pins to [`apps/assets/ota-target-runtimes.json`](./apps/assets/ota-target-runtimes.json). Do not publish an Assets JS change with the Echo or Threads command.
 
 Web (`v2logs` / Vercel) does **not** use Expo Update — ship web via the Vercel production deploy from `main`.
 

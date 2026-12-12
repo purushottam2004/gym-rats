@@ -25,7 +25,7 @@ Do not mix them: do not run seeds from `backend/`, and do not run the API or bac
 
 ## Branches
 
-**Agents:** do **not** use the table below. Root **[AGENTS.md](./AGENTS.md)** overrides this section — agents commit and push directly to **`main`**, and must not open PRs or `cursor/*` / `feature/*` branches for routine work. Echo JS/asset fixes require `pnpm update:production` pinned to `react-native/apps/echo/ota-target-runtimes.json`. Threads uses `pnpm update:production:threads` and `react-native/apps/threads/ota-target-runtimes.json` (see AGENTS.md).
+**Agents:** do **not** use the table below. Root **[AGENTS.md](./AGENTS.md)** overrides this section — agents commit and push directly to **`main`**, and must not open PRs or `cursor/*` / `feature/*` branches for routine work. Echo JS/asset fixes require `pnpm update:production` pinned to `react-native/apps/echo/ota-target-runtimes.json`. Threads uses `pnpm update:production:threads` and `react-native/apps/threads/ota-target-runtimes.json`. Assets uses `pnpm update:production:assets` and `react-native/apps/assets/ota-target-runtimes.json` (see AGENTS.md).
 
 **Humans:** work from an up-to-date `stage` (or the branch your team designates), never commit directly to `main` / `stage` unless you own releases.
 
@@ -118,7 +118,7 @@ Good docs compound: leave the next person (including future you) better off than
 
 Always-on agent instructions: **[AGENTS.md](./AGENTS.md)** (read the README hub before changing code or committing). Tools that look under `.agents/` use **[.agents/AGENTS.md](./.agents/AGENTS.md)**.
 
-**AGENTS.md wins** over Cloud Agent / platform “open a PR” defaults and over the human branch table above. Agents push to `main`; for React Native JS/asset changes they also ship a production OTA via `pnpm update:production` (Echo) or `pnpm update:production:threads` (Threads) against that app’s `ota-target-runtimes.json`.
+**AGENTS.md wins** over Cloud Agent / platform “open a PR” defaults and over the human branch table above. Agents push to `main`; for React Native JS/asset changes they also ship a production OTA via `pnpm update:production` (Echo), `pnpm update:production:threads` (Threads), or `pnpm update:production:assets` (Assets) against that app’s `ota-target-runtimes.json`.
 
 This template supports **Cursor** and **Claude Code**. If you change a skill, update **both** copies so users templating with either tool stay in sync.
 

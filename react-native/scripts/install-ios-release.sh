@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build a Release binary wired to the Expo Update *production*
 # channel, and install it on a connected physical iPhone.
-# Default app is Echo. Pass --app threads for Threads.
+# Default app is Echo. Pass --app threads or --app assets for the others.
 # No Metro — JS is embedded; later `eas update --channel production`
 # (or pnpm update:production) can OTA into this install when the
 # runtime fingerprint matches.
@@ -9,6 +9,7 @@
 # Usage (from anywhere):
 #   ./react-native/scripts/install-ios-release.sh
 #   ./react-native/scripts/install-ios-release.sh --app threads
+#   ./react-native/scripts/install-ios-release.sh --app assets
 #   ./react-native/scripts/install-ios-release.sh --pull
 #   ./react-native/scripts/install-ios-release.sh --device 00008120-...
 #   DEVICE_UDID=00008120-... ./react-native/scripts/install-ios-release.sh
@@ -31,7 +32,7 @@ while [[ $# -gt 0 ]]; do
     --app)
       APP="${2:-}"
       if [[ -z "$APP" ]]; then
-        echo "error: --app needs echo or threads" >&2
+        echo "error: --app needs echo, threads, or assets" >&2
         exit 1
       fi
       shift 2
@@ -67,8 +68,8 @@ fi
 die() { echo "error: $*" >&2; exit 1; }
 
 # Default echo so existing `pnpm ios:release-device` installs stay on Echo.
-if [[ "$APP" != "echo" && "$APP" != "threads" ]]; then
-  die "--app must be echo or threads (got '$APP')"
+if [[ "$APP" != "echo" && "$APP" != "threads" && "$APP" != "assets" ]]; then
+  die "--app must be echo, threads, or assets (got '$APP')"
 fi
 if [[ ! -d "$RN_DIR" ]]; then
   die "missing app directory: $RN_DIR"

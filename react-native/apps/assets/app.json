@@ -1,0 +1,145 @@
+{
+  "expo": {
+    "name": "Assets",
+    "slug": "assets",
+    "scheme": "assets",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      },
+      "url": "https://u.expo.dev/eb94cbc2-d861-46a0-917c-d61404901976"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-status-bar",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Assets uses photos you choose for your profile and posts.",
+          "cameraPermission": "Assets uses the camera so you can photograph food to estimate nutrients."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Assets uses the microphone so you can speak a set to log it.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-image",
+      "@react-native-community/datetimepicker",
+      "expo-sharing",
+      "expo-localization",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-mail-composer",
+      "expo-video",
+      "expo-asset",
+      "expo-document-picker",
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "PORTRAIT"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Assets uses the camera so you can photograph food and profile photos.",
+          "microphonePermission": "Assets uses the microphone when recording video.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Assets can use your location for gym check-ins and nearby features."
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Assets can add habit reminders to your calendar."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Assets can save and read photos you choose for posts and food logs.",
+          "savePhotosPermission": "Assets can save images to your photo library.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Assets can use Face ID to protect your account on this device."
+        }
+      ],
+      "./plugins/withIosProductName"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "bundleIdentifier": "com.purushottam.gymrats.assets",
+      "supportsTablet": true,
+      "infoPlist": {
+        "CFBundleDisplayName": "Assets",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "android": {
+      "package": "com.purushottam.gymrats.assets",
+      "usesCleartextTraffic": true,
+      "adaptiveIcon": {
+        "backgroundColor": "#F5F2EC",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "owner": "purushottamdafures-team",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "eb94cbc2-d861-46a0-917c-d61404901976"
+      }
+    }
+  }
+}

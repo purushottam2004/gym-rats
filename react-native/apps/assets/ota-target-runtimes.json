@@ -1,0 +1,13 @@
+{
+  "_comment": "Runtime versions embedded in installed Release binaries. Publish production OTAs against these hashes (scripts/publish-production-ota.sh --app assets). \"ios\" maps one key per installed iPhone to that phone's runtime hash. After EVERY Release install, install-ios-release.sh adds/replaces that phone's entry. Do not invent hashes. android is empty until an Assets Release Android install.",
+  "ios": {
+    "iphone-5d748f39d2": {
+      "hash": "cda2378d4950f41f04ad57c59fb27e559ac5aeb7",
+      "updatedAt": "2026-12-12",
+      "updatedBy": "install-ios-release.sh on Purushottams-MacBook-Pro 2026-12-12"
+    }
+  },
+  "android": "",
+  "updatedAt": "2026-12-12",
+  "updatedBy": "install-ios-release.sh on Purushottams-MacBook-Pro 2026-12-12"
+}

@@ -6,6 +6,7 @@ pnpm workspace with Expo apps under `apps/` and shared packages under `packages/
 | --- | --- | --- |
 | [`apps/echo`](./apps/echo/) | `echo` | Echo (life logging). Production EAS / OTA target |
 | [`apps/threads`](./apps/threads/) | `threads` | Threads. Personal roles and work threads. Own production install + OTA target |
+| [`apps/assets`](./apps/assets/) | `assets` | Assets. Login, then an empty screen. Own production install + OTA target |
 
 Shared TypeScript: [`packages/auth`](./packages/auth/) (`@rn/auth`), [`packages/api`](./packages/api/) (`@rn/api`).
 
@@ -19,6 +20,7 @@ The folder is `react-native/`. The workspace package name is `blankslate-react-n
 | `apps/echo/src/auth/` | Echo-only providers + re-exports of `@rn/auth` |
 | `apps/echo/src/lib/` | Echo product helpers; Supabase / FastAPI re-export `@rn/*` |
 | `apps/threads/src/app/` | Threads screens |
+| `apps/assets/src/app/` | Assets screens (login, then an empty home) |
 | `packages/auth` | Shared Supabase session (`AuthProvider`, `useAuth`, `getSupabaseClient`) |
 | `packages/api` | Shared FastAPI client + Android emulator host rewrite |
 
@@ -42,4 +44,4 @@ Setup: [SETUP_GUIDE.md](./SETUP_GUIDE.md). Contribution rules: [CONTRIBUTING.md]
 
 ## Over-the-air updates
 
-Release builds of **echo** and **threads** can pull JS/asset updates from Expo Update (`eas update`) without reinstalling. See [SETUP_GUIDE.md — Over-the-air updates](./SETUP_GUIDE.md#over-the-air-updates-eas-update). Channels: `preview`, `production` (`apps/echo/eas.json`, `apps/threads/eas.json`). Each app has its own fingerprints: [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) and [`apps/threads/ota-target-runtimes.json`](./apps/threads/ota-target-runtimes.json). `pnpm update:production` publishes Echo. Threads is `pnpm update:production:threads`.
+Release builds of **echo**, **threads**, and **assets** can pull JS/asset updates from Expo Update (`eas update`) without reinstalling. See [SETUP_GUIDE.md — Over-the-air updates](./SETUP_GUIDE.md#over-the-air-updates-eas-update). Channels: `preview`, `production` (`apps/echo/eas.json`, `apps/threads/eas.json`, `apps/assets/eas.json`). Each app has its own fingerprints: [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json), [`apps/threads/ota-target-runtimes.json`](./apps/threads/ota-target-runtimes.json), and [`apps/assets/ota-target-runtimes.json`](./apps/assets/ota-target-runtimes.json). `pnpm update:production` publishes Echo. Threads is `pnpm update:production:threads`. Assets is `pnpm update:production:assets`.
