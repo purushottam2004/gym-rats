@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { HeaderAddButton } from '../../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { ThreadRow } from '../../components/ThreadRow'
 import { useThreads } from '../../data/ThreadsProvider'
@@ -11,7 +12,7 @@ import {
   visibleThreads,
   type Thread,
 } from '../../lib/model'
-import { PrimaryButton, useChrome } from '../../ui/chrome'
+import { useChrome } from '../../ui/chrome'
 
 export default function ThreadsScreen() {
   const { styles } = useChrome()
@@ -48,9 +49,16 @@ export default function ThreadsScreen() {
   return (
     <SafeAreaView style={styles.page}>
       <View style={styles.header}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <View style={headerStyles.titleRow}>
           <Text style={styles.title}>Threads</Text>
-          <ProfileAvatarButton />
+          <View style={headerStyles.trailing}>
+            <HeaderAddButton
+              disabled={!canAdd}
+              label="Add thread"
+              onPress={() => router.push('/new-thread')}
+            />
+            <ProfileAvatarButton />
+          </View>
         </View>
         <Text style={styles.muted}>
           {rolesOn.length > 0 ? `On: ${rolesOn.map((role) => role.name).join(', ')}` : 'No roles are on'}
@@ -78,13 +86,6 @@ export default function ThreadsScreen() {
           />
         )}
       />
-      <View style={styles.footer}>
-        <PrimaryButton
-          disabled={!canAdd}
-          label="Add thread"
-          onPress={() => router.push('/new-thread')}
-        />
-      </View>
     </SafeAreaView>
   )
 }
@@ -120,4 +121,18 @@ function Switch({
 
 const switchStyles = {
   row: { flexDirection: 'row' as const, gap: 8 },
+}
+
+const headerStyles = {
+  titleRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    gap: 12,
+  },
+  trailing: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 4,
+  },
 }

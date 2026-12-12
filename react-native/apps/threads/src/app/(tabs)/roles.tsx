@@ -2,12 +2,13 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { HeaderAddButton } from '../../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { RoleAvatar } from '../../components/RoleAvatar'
 import { useThreads } from '../../data/ThreadsProvider'
 import { setRoleActive } from '../../lib/db'
 import { liveRoles, rolesAlphabetical } from '../../lib/model'
-import { Banner, PrimaryButton, useChrome } from '../../ui/chrome'
+import { Banner, useChrome } from '../../ui/chrome'
 
 export default function RolesScreen() {
   const { colors, styles } = useChrome()
@@ -57,7 +58,10 @@ export default function RolesScreen() {
       <View style={styles.header}>
         <View style={roleTitle.titleRow}>
           <Text style={styles.title}>Roles</Text>
-          <ProfileAvatarButton />
+          <View style={roleTitle.trailing}>
+            <HeaderAddButton label="Add role" onPress={() => router.push('/new-role')} />
+            <ProfileAvatarButton />
+          </View>
         </View>
       </View>
       <ScrollView
@@ -105,7 +109,6 @@ export default function RolesScreen() {
             </View>
           </Pressable>
         ))}
-        <PrimaryButton label="Add role" onPress={() => router.push('/new-role')} />
       </ScrollView>
     </SafeAreaView>
   )
@@ -116,6 +119,11 @@ const roleTitle = {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
+  },
+  trailing: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 4,
   },
   heading: {
     flexDirection: 'row' as const,
