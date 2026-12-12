@@ -15,6 +15,7 @@ export default function ThreadChapterScreen() {
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [openBookIds, setOpenBookIds] = useState<string[]>([])
 
   useEffect(() => {
     void loadBooks().then((result) => {
@@ -54,14 +55,29 @@ export default function ThreadChapterScreen() {
       ) : null}
       {books.map((book) => {
         const items = chapters.filter((chapter) => chapter.bookId === book.id)
+        const open = openBookIds.includes(book.id)
         return (
           <View key={book.id} style={{ gap: 8 }}>
-            <Text style={styles.label}>
-              {book.title}
-              {book.author ? ` · ${book.author}` : ''}
-            </Text>
-            {items.length === 0 ? <Text style={styles.muted}>No chapters</Text> : null}
-            {items.map((chapter) => {
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              onPress={() =>
+                setOpenBookIds((current) =>
+                  current.includes(book.id)
+                    ? current.filter((bookId) => bookId !== book.id)
+                    : [...current, book.id],
+                )
+              }
+              style={styles.card}
+            >
+              <Text style={styles.label}>
+                {open ? '▾' : '▸'} {book.title}
+                {book.author ? ` · ${book.author}` : ''}
+              </Text>
+            </Pressable>
+            {open && items.length === 0 ? <Text style={styles.muted}>No chapters</Text> : null}
+            {open
+              ? items.map((chapter) => {
               const selected = thread?.chapterId === chapter.id
               return (
                 <Pressable
@@ -77,7 +93,8 @@ export default function ThreadChapterScreen() {
                   </Text>
                 </Pressable>
               )
-            })}
+            })
+              : null}
           </View>
         )
       })}
