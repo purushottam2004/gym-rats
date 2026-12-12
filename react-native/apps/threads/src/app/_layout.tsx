@@ -55,6 +55,7 @@ function Navigation() {
       <Stack.Screen name="new-thread" options={{ title: 'Add thread' }} />
       <Stack.Screen name="rename-thread" options={{ title: 'Rename thread' }} />
       <Stack.Screen name="thread-roles" options={{ title: 'Roles' }} />
+      <Stack.Screen name="thread-chapter" options={{ title: 'Book chapter' }} />
       <Stack.Screen name="new-entry" options={{ title: 'Add log entry' }} />
       <Stack.Screen name="edit-entry" options={{ title: 'Edit log entry' }} />
       <Stack.Screen name="thread/[id]" options={{ title: 'Thread' }} />

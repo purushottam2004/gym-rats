@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native'
 import { ThreadRow } from '../../components/ThreadRow'
 import { useThreads } from '../../data/ThreadsProvider'
 import { confirmDelete } from '../../lib/confirm'
-import { deleteThread, loadEntries, setThreadStatus } from '../../lib/db'
+import { deleteThread, loadBooks, loadEntries, setThreadStatus, type BookOption, type ChapterOption } from '../../lib/db'
 import {
   directChildren,
   formatLocalDateTime,
@@ -30,16 +30,22 @@ export default function ThreadScreen() {
   const [entries, setEntries] = useState<LogEntry[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loadingEntries, setLoadingEntries] = useState(true)
+  const [books, setBooks] = useState<BookOption[]>([])
+  const [chapters, setChapters] = useState<ChapterOption[]>([])
 
   const load = useCallback(async () => {
     if (!id) return
     setLoadingEntries(true)
     await refresh()
-    const result = await loadEntries(id)
+    const [result, catalog] = await Promise.all([loadEntries(id), loadBooks()])
     if ('error' in result) setError(result.error)
     else {
       setError(null)
       setEntries(result.entries)
+    }
+    if (!('error' in catalog)) {
+      setBooks(catalog.books)
+      setChapters(catalog.chapters)
     }
     setLoadingEntries(false)
   }, [id, refresh])
@@ -91,6 +97,13 @@ export default function ThreadScreen() {
 
   const children = directChildren(threads, thread.id)
   const names = roleNames(roles, thread.roleIds)
+  const chapter = chapters.find((item) => item.id === thread.chapterId)
+  const book = books.find((item) => item.id === chapter?.bookId)
+  const chapterLabel = chapter
+    ? `${book?.title ?? 'Book'} · ${chapter.title}`
+    : thread.chapterId
+      ? 'Chapter unavailable'
+      : 'No chapter'
 
   return (
     <Screen>
@@ -111,6 +124,12 @@ export default function ThreadScreen() {
         ))}
       </View>
       <Text style={styles.muted}>{formatLocalDateTime(thread.touchedAt)}</Text>
+      <Text style={styles.label}>Book chapter</Text>
+      <Text style={styles.muted}>{chapterLabel}</Text>
+      <SecondaryButton
+        label={thread.chapterId ? 'Change chapter' : 'Connect chapter'}
+        onPress={() => router.push({ pathname: '/thread-chapter', params: { id: thread.id } })}
+      />
       <Text style={styles.label}>Log</Text>
       {loadingEntries ? <Loading /> : null}
       {entries.map((entry) => (

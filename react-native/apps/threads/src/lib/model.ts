@@ -30,6 +30,7 @@ export type Thread = {
   touchedAt: string
   roleIds: string[]
   latestEntry: string | null
+  chapterId: string | null
 }
 
 export type LogEntry = {

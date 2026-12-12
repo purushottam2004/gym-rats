@@ -23,6 +23,7 @@ type ThreadRow = {
   name: string
   status: string
   touched_at: string
+  chapter_id: string | null
 }
 
 type LinkRow = {
@@ -46,7 +47,7 @@ export async function loadWorkspace(): Promise<{ roles: Role[]; threads: Thread[
   const db = getSupabaseClient()
   const [rolesRes, threadsRes, linksRes, entriesRes] = await Promise.all([
     db.from('threads_roles').select('id, name, active, description, image_path, archived, created_at'),
-    db.from('threads').select('id, parent_id, name, status, touched_at'),
+    db.from('threads').select('id, parent_id, name, status, touched_at, chapter_id'),
     db.from('threads_role_links').select('thread_id, role_id'),
     db.from('threads_entries').select('thread_id, body, updated_at').order('updated_at', { ascending: false }),
   ])
@@ -77,6 +78,7 @@ export async function loadWorkspace(): Promise<{ roles: Role[]; threads: Thread[
         touchedAt: row.touched_at,
         roleIds: links.filter((link) => link.thread_id === row.id).map((link) => link.role_id),
         latestEntry: latestByThread.get(row.id) ?? null,
+        chapterId: row.chapter_id,
       },
     ]
   })
@@ -196,4 +198,53 @@ export function editEntry(id: string, body: string) {
 
 export function deleteThread(id: string) {
   return call('threads_delete_thread', { p_id: id }, 'Could not delete the thread')
+}
+
+export type BookOption = {
+  id: string
+  title: string
+  author: string | null
+}
+
+export type ChapterOption = {
+  id: string
+  bookId: string
+  title: string
+  sortOrder: number
+}
+
+export async function loadBooks(): Promise<
+  { books: BookOption[]; chapters: ChapterOption[] } | { error: string }
+> {
+  const db = getSupabaseClient()
+  const [booksRes, chaptersRes] = await Promise.all([
+    db.from('books').select('id, title, author, sort_order').order('sort_order'),
+    db.from('book_chapters').select('id, book_id, title, sort_order').order('sort_order'),
+  ])
+  const failed = booksRes.error ?? chaptersRes.error
+  if (failed) return { error: failed.message }
+  const books = ((booksRes.data ?? []) as { id: string; title: string; author: string | null }[]).map(
+    (row) => ({
+      id: row.id,
+      title: row.title,
+      author: row.author,
+    }),
+  )
+  const chapters = (
+    (chaptersRes.data ?? []) as { id: string; book_id: string; title: string; sort_order: number }[]
+  ).map((row) => ({
+    id: row.id,
+    bookId: row.book_id,
+    title: row.title,
+    sortOrder: row.sort_order,
+  }))
+  return { books, chapters }
+}
+
+export function setThreadChapter(threadId: string, chapterId: string | null) {
+  return call(
+    'threads_set_chapter',
+    { p_id: threadId, p_chapter_id: chapterId },
+    'Could not connect the chapter',
+  )
 }

@@ -27,6 +27,7 @@ function thread(partial: Partial<Thread> & Pick<Thread, 'id' | 'name'>): Thread 
     touchedAt: '2026-12-01T00:00:00.000Z',
     roleIds: ['eng'],
     latestEntry: null,
+    chapterId: null,
     ...partial,
   }
 }
