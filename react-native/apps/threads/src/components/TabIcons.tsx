@@ -1,28 +1,69 @@
-import Svg, { Circle, Path } from 'react-native-svg'
+import Svg, { Circle, Path, Rect } from 'react-native-svg'
 
 type IconProps = {
   color: string
   size: number
 }
 
-/** One flow splitting into parallel lanes. */
+/** Four-core chip: several pieces of work in one place. */
 export function ThreadsTabIcon({ color, size }: IconProps) {
+  const pins = []
+  const count = 5
+  const start = 34
+  const end = 66
+  const step = (end - start) / count
+  const thickness = 3.2
+  const length = 7
+  for (let index = 0; index < count; index += 1) {
+    const center = start + step * (index + 0.5)
+    pins.push(
+      <Rect
+        key={`t${index}`}
+        x={center - thickness / 2}
+        y={21}
+        width={thickness}
+        height={length}
+        rx={thickness / 2}
+        fill={color}
+      />,
+      <Rect
+        key={`b${index}`}
+        x={center - thickness / 2}
+        y={72}
+        width={thickness}
+        height={length}
+        rx={thickness / 2}
+        fill={color}
+      />,
+      <Rect
+        key={`l${index}`}
+        x={21}
+        y={center - thickness / 2}
+        width={length}
+        height={thickness}
+        rx={thickness / 2}
+        fill={color}
+      />,
+      <Rect
+        key={`r${index}`}
+        x={72}
+        y={center - thickness / 2}
+        width={length}
+        height={thickness}
+        rx={thickness / 2}
+        fill={color}
+      />,
+    )
+  }
+
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M4 12h5.2M9.2 12V6.2H19M9.2 12H20M9.2 12v5.8H19"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <Path
-        d="M16.6 4.4 19.4 6.2 16.6 8M17.6 10.2 20.4 12 17.6 13.8M16.6 16.4 19.4 18.2 16.6 20"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <Svg width={size} height={size} viewBox="0 0 100 100" fill="none">
+      {pins}
+      <Rect x={28} y={28} width={44} height={44} rx={6} stroke={color} strokeWidth={4.5} />
+      <Rect x={35} y={35} width={12} height={12} rx={2.5} stroke={color} strokeWidth={3.2} />
+      <Rect x={53} y={35} width={12} height={12} rx={2.5} stroke={color} strokeWidth={3.2} />
+      <Rect x={35} y={53} width={12} height={12} rx={2.5} stroke={color} strokeWidth={3.2} />
+      <Rect x={53} y={53} width={12} height={12} rx={2.5} stroke={color} strokeWidth={3.2} />
     </Svg>
   )
 }
