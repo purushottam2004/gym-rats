@@ -1,8 +1,9 @@
 import { Tabs } from 'expo-router'
 import { RolesTabIcon, ThreadsTabIcon } from '../../components/TabIcons'
-import { colors } from '../../ui/chrome'
+import { useChrome } from '../../ui/chrome'
 
 export default function TabLayout() {
+  const { colors } = useChrome()
   return (
     <Tabs
       screenOptions={{

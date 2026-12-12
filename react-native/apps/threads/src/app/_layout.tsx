@@ -3,10 +3,11 @@ import { useEffect } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
 import { ThreadsProvider } from '../data/ThreadsProvider'
-import { colors } from '../ui/chrome'
+import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 
 function Navigation() {
   const { ready, session, configError } = useAuth()
+  const { colors } = useTheme()
   const segments = useSegments()
   const router = useRouter()
 
@@ -20,17 +21,17 @@ function Navigation() {
 
   if (!ready) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator />
-        <Text style={styles.muted}>Signing you in</Text>
+      <View style={[styles.centered, { backgroundColor: colors.page }]}>
+        <ActivityIndicator color={colors.ink} />
+        <Text style={{ color: colors.muted }}>Signing you in</Text>
       </View>
     )
   }
 
   if (configError) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.error}>{configError}</Text>
+      <View style={[styles.centered, { backgroundColor: colors.page }]}>
+        <Text style={{ color: colors.danger, textAlign: 'center' }}>{configError}</Text>
       </View>
     )
   }
@@ -68,9 +69,11 @@ function Navigation() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <Navigation />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <Navigation />
+      </AuthProvider>
+    </ThemeProvider>
   )
 }
 

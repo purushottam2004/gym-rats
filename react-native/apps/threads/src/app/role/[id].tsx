@@ -14,10 +14,11 @@ import {
   roleNameTaken,
   textError,
 } from '../../lib/model'
-import { Banner, Field, PrimaryButton, Screen, SecondaryButton, styles } from '../../ui/chrome'
+import { Banner, Field, PrimaryButton, Screen, SecondaryButton, useChrome } from '../../ui/chrome'
 
 export default function RoleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
+  const { styles } = useChrome()
   const navigation = useNavigation()
   const router = useRouter()
   const { roles, threads, refresh } = useThreads()

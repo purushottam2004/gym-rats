@@ -14,7 +14,7 @@
     "update:production": "bash ../../scripts/publish-production-ota.sh --app threads",
     "lint": "eslint .",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "test": "node --experimental-strip-types --test src/lib/model.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/model.test.ts src/theme/appearancePreference.test.ts"
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "9.2.1",

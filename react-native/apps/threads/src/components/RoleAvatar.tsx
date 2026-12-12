@@ -2,7 +2,7 @@ import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { storageImageUrl } from '../lib/db'
-import { colors } from '../ui/chrome'
+import { useChrome } from '../ui/chrome'
 
 export function RoleAvatar({
   name,
@@ -18,6 +18,7 @@ export function RoleAvatar({
   full?: boolean
   bucket?: string
 }) {
+  const { colors } = useChrome()
   const uri = storageImageUrl(bucket, path)
   const initial = (name.trim().charAt(0) || '?').toUpperCase()
   const [ratio, setRatio] = useState(1)

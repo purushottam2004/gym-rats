@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -7,24 +7,21 @@ import {
   Text,
   TextInput,
   View,
-  type StyleProp,
-  type ViewStyle,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import type { ThreadsColors } from '../theme/colors'
+import { useTheme } from '../theme/ThemeProvider'
 
-export const colors = {
-  page: '#f7f4ef',
-  ink: '#1c1917',
-  muted: '#6b645c',
-  line: '#e7e0d6',
-  lineStrong: '#d6d3d1',
-  card: '#fff',
-  danger: '#b42318',
-  switchOff: '#D1D1D6',
-  switchOn: '#34C759',
+export type { ThreadsColors as ChromeColors }
+
+export function useChrome() {
+  const { colors } = useTheme()
+  const styles = useMemo(() => createStyles(colors), [colors])
+  return { colors, styles }
 }
 
 export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+  const { styles } = useChrome()
   return (
     <SafeAreaView edges={['bottom']} style={styles.page}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -36,6 +33,7 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
 }
 
 export function Banner({ text }: { text: string | null }) {
+  const { styles } = useChrome()
   if (!text) return null
   return <Text style={styles.error}>{text}</Text>
 }
@@ -51,12 +49,14 @@ export function Field({
   onChangeText: (value: string) => void
   multiline?: boolean
 }) {
+  const { colors, styles } = useChrome()
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         multiline={multiline}
         onChangeText={onChangeText}
+        placeholderTextColor={colors.muted}
         style={[styles.input, multiline && styles.inputMulti]}
         value={value}
       />
@@ -73,6 +73,7 @@ export function PrimaryButton({
   onPress: () => void
   disabled?: boolean
 }) {
+  const { styles } = useChrome()
   return (
     <Pressable
       accessibilityRole="button"
@@ -94,6 +95,7 @@ export function SecondaryButton({
   onPress: () => void
   danger?: boolean
 }) {
+  const { styles } = useChrome()
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.secondary}>
       <Text style={[styles.secondaryText, danger && styles.dangerText]}>{label}</Text>
@@ -102,67 +104,67 @@ export function SecondaryButton({
 }
 
 export function Muted({ children }: { children: ReactNode }) {
+  const { styles } = useChrome()
   return <Text style={styles.muted}>{children}</Text>
 }
 
 export function Loading() {
+  const { styles, colors } = useChrome()
   return (
     <View style={styles.loading}>
-      <ActivityIndicator />
+      <ActivityIndicator color={colors.ink} />
     </View>
   )
 }
 
-export function cardStyle(extra?: StyleProp<ViewStyle>) {
-  return [styles.card, extra]
+function createStyles(colors: ThreadsColors) {
+  return StyleSheet.create({
+    page: { flex: 1, backgroundColor: colors.page },
+    header: { paddingHorizontal: 20, paddingTop: 8, gap: 8 },
+    title: { fontSize: 28, fontWeight: '700', color: colors.ink },
+    content: { padding: 20, gap: 12, paddingBottom: 32 },
+    footer: { padding: 20, paddingTop: 0 },
+    field: { gap: 6 },
+    label: { fontSize: 13, fontWeight: '600', color: colors.label },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.lineStrong,
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: 16,
+      backgroundColor: colors.card,
+      color: colors.ink,
+    },
+    inputMulti: { minHeight: 120, textAlignVertical: 'top' as const },
+    primary: {
+      backgroundColor: colors.button,
+      borderRadius: 8,
+      paddingVertical: 12,
+      alignItems: 'center' as const,
+    },
+    primaryText: { color: colors.buttonText, fontWeight: '600' as const, fontSize: 16 },
+    secondary: {
+      borderWidth: 1,
+      borderColor: colors.lineStrong,
+      borderRadius: 8,
+      paddingVertical: 12,
+      alignItems: 'center' as const,
+      backgroundColor: colors.card,
+    },
+    secondaryText: { color: colors.ink, fontWeight: '600' as const },
+    disabled: { opacity: 0.45 },
+    error: { color: colors.danger },
+    dangerText: { color: colors.danger },
+    muted: { color: colors.muted, fontSize: 15 },
+    card: {
+      backgroundColor: colors.card,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.line,
+      padding: 14,
+      gap: 4,
+    },
+    loading: { paddingVertical: 24, alignItems: 'center' as const },
+  })
 }
-
-export const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.page },
-  header: { paddingHorizontal: 20, paddingTop: 8, gap: 8 },
-  title: { fontSize: 28, fontWeight: '700', color: colors.ink },
-  content: { padding: 20, gap: 12, paddingBottom: 32 },
-  footer: { padding: 20, paddingTop: 0 },
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: '#44403c' },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    backgroundColor: colors.card,
-    color: colors.ink,
-  },
-  inputMulti: { minHeight: 120, textAlignVertical: 'top' },
-  primary: {
-    backgroundColor: colors.ink,
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  primaryText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  secondary: {
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-    backgroundColor: colors.card,
-  },
-  secondaryText: { color: colors.ink, fontWeight: '600' },
-  disabled: { opacity: 0.45 },
-  error: { color: colors.danger },
-  dangerText: { color: colors.danger },
-  muted: { color: colors.muted, fontSize: 15 },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 14,
-    gap: 4,
-  },
-  loading: { paddingVertical: 24, alignItems: 'center' },
-})

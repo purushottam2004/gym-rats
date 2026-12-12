@@ -7,9 +7,10 @@ import { RoleAvatar } from '../../components/RoleAvatar'
 import { useThreads } from '../../data/ThreadsProvider'
 import { setRoleActive } from '../../lib/db'
 import { liveRoles, rolesAlphabetical } from '../../lib/model'
-import { Banner, colors, PrimaryButton, styles } from '../../ui/chrome'
+import { Banner, PrimaryButton, useChrome } from '../../ui/chrome'
 
 export default function RolesScreen() {
+  const { colors, styles } = useChrome()
   const router = useRouter()
   const { roles, error, refresh } = useThreads()
   const [localError, setLocalError] = useState<string | null>(null)
@@ -76,7 +77,7 @@ export default function RolesScreen() {
                   style={roleTitle.open}
                 >
                   <RoleAvatar name={role.name} path={role.imagePath} size={44} />
-                  <Text style={roleTitle.name}>{role.name}</Text>
+                  <Text style={[roleTitle.name, { color: colors.ink }]}>{role.name}</Text>
                 </Pressable>
                 <Switch
                   accessibilityLabel={`${role.name} is ${active ? 'on' : 'off'}`}
@@ -100,7 +101,7 @@ export default function RolesScreen() {
           >
             <View style={roleTitle.heading}>
               <RoleAvatar name={role.name} path={role.imagePath} size={44} />
-              <Text style={roleTitle.name}>{role.name}</Text>
+              <Text style={[roleTitle.name, { color: colors.ink }]}>{role.name}</Text>
             </View>
           </Pressable>
         ))}
@@ -127,5 +128,5 @@ const roleTitle = {
     alignItems: 'center' as const,
     gap: 12,
   },
-  name: { flex: 1, fontSize: 17, fontWeight: '700' as const, color: colors.ink },
+  name: { flex: 1, fontSize: 17, fontWeight: '700' as const },
 }

@@ -4,10 +4,11 @@ import { Pressable, Text } from 'react-native'
 import { useThreads } from '../data/ThreadsProvider'
 import { createThread } from '../lib/db'
 import { ENTRY_MAX, NAME_MAX, assignableRoles, liveRoles, textError } from '../lib/model'
-import { Banner, colors, Field, PrimaryButton, Screen } from '../ui/chrome'
+import { Banner, Field, PrimaryButton, Screen, useChrome } from '../ui/chrome'
 
 export default function NewThreadScreen() {
   const { parentId } = useLocalSearchParams<{ parentId?: string }>()
+  const { colors } = useChrome()
   const router = useRouter()
   const navigation = useNavigation()
   const { roles, threads } = useThreads()

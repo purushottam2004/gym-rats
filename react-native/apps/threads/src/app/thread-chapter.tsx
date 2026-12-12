@@ -4,10 +4,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { RatioProgressFill } from '../components/RatioProgressFill'
 import { useThreads } from '../data/ThreadsProvider'
 import { loadBooks, setThreadChapter, type BookOption, type ChapterOption } from '../lib/db'
-import { Banner, Loading, Screen, styles } from '../ui/chrome'
+import { Banner, Loading, Screen, useChrome } from '../ui/chrome'
 
 export default function ThreadChapterScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
+  const { colors, styles } = useChrome()
   const router = useRouter()
   const { threads, refresh } = useThreads()
   const thread = threads.find((item) => item.id === id)
@@ -84,8 +85,14 @@ export default function ThreadChapterScreen() {
                       onPress={() => void choose(chapter.id)}
                       style={[styles.card, chapterStyles.row]}
                     >
-                      {done ? <RatioProgressFill color="#bbf7d0" ratio={1} /> : null}
-                      <Text style={[chapterStyles.title, done && chapterStyles.doneTitle, selected && chapterStyles.selected]}>
+                      {done ? <RatioProgressFill color={colors.completeBg} ratio={1} /> : null}
+                      <Text
+                        style={[
+                          chapterStyles.title,
+                          { color: done ? colors.completeText : colors.ink },
+                          selected && chapterStyles.selected,
+                        ]}
+                      >
                         {selected ? '✓ ' : ''}
                         {chapter.title}
                       </Text>
@@ -102,7 +109,6 @@ export default function ThreadChapterScreen() {
 
 const chapterStyles = StyleSheet.create({
   row: { overflow: 'hidden' },
-  title: { color: '#1c1917', fontWeight: '500', zIndex: 1 },
-  doneTitle: { color: '#15803d', fontWeight: '600' },
+  title: { fontWeight: '500', zIndex: 1 },
   selected: { fontWeight: '700' },
 })

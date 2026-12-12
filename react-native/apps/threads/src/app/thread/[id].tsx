@@ -23,10 +23,11 @@ import {
   type LogEntry,
   type ThreadStatus,
 } from '../../lib/model'
-import { Banner, Loading, PrimaryButton, Screen, SecondaryButton, styles } from '../../ui/chrome'
+import { Banner, Loading, PrimaryButton, Screen, SecondaryButton, useChrome } from '../../ui/chrome'
 
 export default function ThreadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
+  const { colors, styles } = useChrome()
   const router = useRouter()
   const navigation = useNavigation()
   const { ready, roles, threads, refresh } = useThreads()
@@ -139,9 +140,15 @@ export default function ThreadScreen() {
             accessibilityState={{ selected: thread.status === status }}
             key={status}
             onPress={() => void changeStatus(status)}
-            style={[statusRow.item, thread.status === status && statusRow.selected]}
+            style={[
+              statusRow.item,
+              {
+                backgroundColor: thread.status === status ? colors.button : colors.card,
+                borderColor: thread.status === status ? colors.button : colors.lineStrong,
+              },
+            ]}
           >
-            <Text style={[statusRow.text, thread.status === status && statusRow.selectedText]}>
+            <Text style={[statusRow.text, { color: thread.status === status ? colors.buttonText : colors.ink }]}>
               {STATUS_LABEL[status]}
             </Text>
           </Pressable>
@@ -179,7 +186,7 @@ export default function ThreadScreen() {
           }
           style={styles.card}
         >
-          <Text style={statusRow.body}>{entry.body}</Text>
+          <Text style={[statusRow.body, { color: colors.ink }]}>{entry.body}</Text>
           <Text style={styles.muted}>{formatLocalDateTime(entry.savedAt)}</Text>
         </Pressable>
       ))}
@@ -229,8 +236,6 @@ const statusRow = {
     paddingVertical: 8,
     backgroundColor: '#fff',
   },
-  selected: { backgroundColor: '#1c1917', borderColor: '#1c1917' },
-  text: { color: '#1c1917', fontWeight: '600' as const },
-  selectedText: { color: '#fff' },
-  body: { color: '#1c1917', fontSize: 16 },
+  text: { fontWeight: '600' as const },
+  body: { fontSize: 16 },
 }

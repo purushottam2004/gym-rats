@@ -4,9 +4,10 @@ import { Pressable, Text } from 'react-native'
 import { useThreads } from '../data/ThreadsProvider'
 import { setThreadRoles } from '../lib/db'
 import { assignableRoles } from '../lib/model'
-import { Banner, colors, PrimaryButton, Screen } from '../ui/chrome'
+import { Banner, PrimaryButton, Screen, useChrome } from '../ui/chrome'
 
 export default function ThreadRolesScreen() {
+  const { colors } = useChrome()
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
   const { roles, threads, refresh } = useThreads()

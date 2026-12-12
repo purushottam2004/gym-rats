@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,9 +10,52 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '@rn/auth'
+import { useChrome } from '../ui/chrome'
 
 export default function LoginScreen() {
   const { signIn } = useAuth()
+  const { colors } = useChrome()
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        page: { flex: 1, backgroundColor: colors.page },
+        fill: { flex: 1 },
+        block: { flex: 1, justifyContent: 'center', paddingHorizontal: 24, gap: 12 },
+        mark: { fontSize: 36, fontWeight: '700', color: colors.ink },
+        lead: { fontSize: 16, color: colors.muted, marginBottom: 8 },
+        card: {
+          backgroundColor: colors.card,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: colors.line,
+          padding: 16,
+          gap: 8,
+        },
+        label: { fontSize: 13, fontWeight: '600', color: colors.label },
+        input: {
+          borderWidth: 1,
+          borderColor: colors.lineStrong,
+          borderRadius: 8,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
+          fontSize: 16,
+          backgroundColor: colors.card,
+          color: colors.ink,
+          marginBottom: 8,
+        },
+        error: { color: colors.danger, marginBottom: 4 },
+        button: {
+          marginTop: 4,
+          backgroundColor: colors.button,
+          borderRadius: 8,
+          paddingVertical: 12,
+          alignItems: 'center',
+        },
+        buttonDisabled: { opacity: 0.6 },
+        buttonText: { color: colors.buttonText, fontWeight: '600', fontSize: 16 },
+      }),
+    [colors],
+  )
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -53,6 +96,7 @@ export default function LoginScreen() {
               keyboardType="email-address"
               onChangeText={setEmail}
               placeholder="you@email.com"
+              placeholderTextColor={colors.muted}
               style={styles.input}
               textContentType="username"
               value={email}
@@ -62,6 +106,7 @@ export default function LoginScreen() {
               autoCapitalize="none"
               onChangeText={setPassword}
               placeholder="Password"
+              placeholderTextColor={colors.muted}
               secureTextEntry
               style={styles.input}
               textContentType="password"
@@ -82,71 +127,3 @@ export default function LoginScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  page: {
-    flex: 1,
-    backgroundColor: '#f7f4ef',
-  },
-  fill: {
-    flex: 1,
-  },
-  block: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    gap: 12,
-  },
-  mark: {
-    fontSize: 36,
-    fontWeight: '700',
-    color: '#1c1917',
-  },
-  lead: {
-    fontSize: 16,
-    color: '#6b645c',
-    marginBottom: 8,
-  },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e7e0d6',
-    padding: 16,
-    gap: 8,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#44403c',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#d6d3d1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    backgroundColor: '#fff',
-    marginBottom: 8,
-  },
-  error: {
-    color: '#b42318',
-    marginBottom: 4,
-  },
-  button: {
-    marginTop: 4,
-    backgroundColor: '#1c1917',
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
-  },
-})

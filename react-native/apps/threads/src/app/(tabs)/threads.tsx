@@ -11,9 +11,10 @@ import {
   visibleThreads,
   type Thread,
 } from '../../lib/model'
-import { colors, PrimaryButton, styles } from '../../ui/chrome'
+import { PrimaryButton, useChrome } from '../../ui/chrome'
 
 export default function ThreadsScreen() {
+  const { styles } = useChrome()
   const router = useRouter()
   const { ready, error, roles, threads, refresh } = useThreads()
   const [mode, setMode] = useState<'working' | 'done'>('working')
@@ -97,29 +98,26 @@ function Switch({
   selected: boolean
   onPress: () => void
 }) {
+  const { colors } = useChrome()
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[switchStyles.item, selected && switchStyles.selected]}
+      style={{
+        borderWidth: 1,
+        borderColor: selected ? colors.button : colors.lineStrong,
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        backgroundColor: selected ? colors.button : colors.card,
+      }}
     >
-      <Text style={[switchStyles.text, selected && switchStyles.selectedText]}>{label}</Text>
+      <Text style={{ color: selected ? colors.buttonText : colors.ink, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   )
 }
 
 const switchStyles = {
   row: { flexDirection: 'row' as const, gap: 8 },
-  item: {
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: colors.card,
-  },
-  selected: { backgroundColor: colors.ink, borderColor: colors.ink },
-  text: { color: colors.ink, fontWeight: '600' as const },
-  selectedText: { color: '#fff' },
 }
