@@ -14,6 +14,7 @@ export type ThreadsColors = {
   button: string
   buttonText: string
   completeBg: string
+  completeBorder: string
   completeText: string
   selected: string
 }
@@ -32,6 +33,7 @@ export const lightColors: ThreadsColors = {
   button: '#1c1917',
   buttonText: '#ffffff',
   completeBg: '#bbf7d0',
+  completeBorder: '#4ade80',
   completeText: '#15803d',
   selected: '#efeae3',
 }
@@ -50,6 +52,7 @@ export const darkColors: ThreadsColors = {
   button: '#fafaf9',
   buttonText: '#1c1917',
   completeBg: '#166534',
+  completeBorder: '#22c55e',
   completeText: '#86efac',
   selected: '#44403c',
 }

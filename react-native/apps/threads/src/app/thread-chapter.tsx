@@ -47,68 +47,118 @@ export default function ThreadChapterScreen() {
     <Screen>
       <Banner text={error ?? (thread ? null : 'Thread not found')} />
       {ready ? null : <Loading />}
-      {ready && books.length === 0 ? (
-        <Text style={styles.muted}>No books yet. Add them in Echo.</Text>
+      {ready ? (
+        <View style={bookStyles.card}>
+          {books.length === 0 ? (
+            <View style={bookStyles.row}>
+              <Text style={styles.muted}>No books yet. Add them in Echo.</Text>
+            </View>
+          ) : (
+            books.map((book, index) => {
+              const items = chapters.filter((chapter) => chapter.bookId === book.id)
+              const doneCount = items.filter((chapter) => chapter.completedAt != null).length
+              const ratio = items.length > 0 ? doneCount / items.length : 0
+              const open = openBookIds.includes(book.id)
+              return (
+                <View key={book.id}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: open }}
+                    onPress={() =>
+                      setOpenBookIds((current) =>
+                        current.includes(book.id)
+                          ? current.filter((bookId) => bookId !== book.id)
+                          : [...current, book.id],
+                      )
+                    }
+                    style={[
+                      bookStyles.row,
+                      index === 0 && bookStyles.rowFirst,
+                      {
+                        backgroundColor: colors.card,
+                        borderTopColor: colors.line,
+                        borderLeftWidth: ratio > 0 ? 3 : 0,
+                        borderLeftColor: ratio > 0 ? colors.completeBorder : 'transparent',
+                      },
+                    ]}
+                  >
+                    <RatioProgressFill color={colors.completeBg} ratio={ratio} />
+                    <View style={bookStyles.main}>
+                      <Text style={[bookStyles.title, { color: colors.ink }]}>{book.title}</Text>
+                      {book.author ? <Text style={styles.muted}>{book.author}</Text> : null}
+                    </View>
+                    <Text style={[bookStyles.chevron, { color: colors.muted }]}>{open ? '▾' : '▸'}</Text>
+                  </Pressable>
+                  {open && items.length === 0 ? (
+                    <View style={bookStyles.row}>
+                      <Text style={styles.muted}>No chapters</Text>
+                    </View>
+                  ) : null}
+                  {open
+                    ? items.map((chapter) => {
+                        const selected = thread?.chapterId === chapter.id
+                        const done = chapter.completedAt != null
+                        return (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            key={chapter.id}
+                            onPress={() => void choose(chapter.id)}
+                            style={[
+                              bookStyles.row,
+                              {
+                                backgroundColor: colors.card,
+                                borderTopColor: colors.line,
+                                borderLeftWidth: done ? 3 : 0,
+                                borderLeftColor: done ? colors.completeBorder : 'transparent',
+                              },
+                            ]}
+                          >
+                            {done ? <RatioProgressFill color={colors.completeBg} ratio={1} /> : null}
+                            <Text
+                              style={[
+                                bookStyles.chapter,
+                                { color: done ? colors.completeText : colors.ink },
+                                selected && bookStyles.selected,
+                              ]}
+                            >
+                              {selected ? '✓ ' : ''}
+                              {chapter.title}
+                            </Text>
+                          </Pressable>
+                        )
+                      })
+                    : null}
+                </View>
+              )
+            })
+          )}
+        </View>
       ) : null}
-      {books.map((book) => {
-        const items = chapters.filter((chapter) => chapter.bookId === book.id)
-        const open = openBookIds.includes(book.id)
-        return (
-          <View key={book.id} style={{ gap: 8 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
-              onPress={() =>
-                setOpenBookIds((current) =>
-                  current.includes(book.id)
-                    ? current.filter((bookId) => bookId !== book.id)
-                    : [...current, book.id],
-                )
-              }
-              style={styles.card}
-            >
-              <Text style={styles.label}>
-                {open ? '▾' : '▸'} {book.title}
-                {book.author ? ` · ${book.author}` : ''}
-              </Text>
-            </Pressable>
-            {open && items.length === 0 ? <Text style={styles.muted}>No chapters</Text> : null}
-            {open
-              ? items.map((chapter) => {
-                  const selected = thread?.chapterId === chapter.id
-                  const done = chapter.completedAt != null
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      key={chapter.id}
-                      onPress={() => void choose(chapter.id)}
-                      style={[styles.card, chapterStyles.row]}
-                    >
-                      {done ? <RatioProgressFill color={colors.completeBg} ratio={1} /> : null}
-                      <Text
-                        style={[
-                          chapterStyles.title,
-                          { color: done ? colors.completeText : colors.ink },
-                          selected && chapterStyles.selected,
-                        ]}
-                      >
-                        {selected ? '✓ ' : ''}
-                        {chapter.title}
-                      </Text>
-                    </Pressable>
-                  )
-                })
-              : null}
-          </View>
-        )
-      })}
     </Screen>
   )
 }
 
-const chapterStyles = StyleSheet.create({
-  row: { overflow: 'hidden' },
-  title: { fontWeight: '500', zIndex: 1 },
+const bookStyles = StyleSheet.create({
+  card: {
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  row: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'transparent',
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  rowFirst: { borderTopWidth: 0 },
+  main: { flex: 1, zIndex: 1, gap: 2 },
+  title: { fontSize: 17, fontWeight: '600', zIndex: 1 },
+  chevron: { fontSize: 16, zIndex: 1 },
+  chapter: { flex: 1, fontSize: 17, fontWeight: '500', zIndex: 1 },
   selected: { fontWeight: '700' },
 })
