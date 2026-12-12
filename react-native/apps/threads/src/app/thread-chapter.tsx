@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { RatioProgressFill } from '../components/RatioProgressFill'
 import { useThreads } from '../data/ThreadsProvider'
 import { loadBooks, setThreadChapter, type BookOption, type ChapterOption } from '../lib/db'
 import { Banner, Loading, Screen, styles } from '../ui/chrome'
@@ -78,22 +79,24 @@ export default function ThreadChapterScreen() {
             {open && items.length === 0 ? <Text style={styles.muted}>No chapters</Text> : null}
             {open
               ? items.map((chapter) => {
-              const selected = thread?.chapterId === chapter.id
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  key={chapter.id}
-                  onPress={() => void choose(chapter.id)}
-                  style={styles.card}
-                >
-                  <Text style={{ color: '#1c1917', fontWeight: selected ? '700' : '500' }}>
-                    {selected ? '✓ ' : ''}
-                    {chapter.title}
-                  </Text>
-                </Pressable>
-              )
-            })
+                  const selected = thread?.chapterId === chapter.id
+                  const done = chapter.completedAt != null
+                  return (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      key={chapter.id}
+                      onPress={() => void choose(chapter.id)}
+                      style={[styles.card, chapterStyles.row]}
+                    >
+                      {done ? <RatioProgressFill color="#bbf7d0" ratio={1} /> : null}
+                      <Text style={[chapterStyles.title, done && chapterStyles.doneTitle, selected && chapterStyles.selected]}>
+                        {selected ? '✓ ' : ''}
+                        {chapter.title}
+                      </Text>
+                    </Pressable>
+                  )
+                })
               : null}
           </View>
         )
@@ -101,3 +104,10 @@ export default function ThreadChapterScreen() {
     </Screen>
   )
 }
+
+const chapterStyles = StyleSheet.create({
+  row: { overflow: 'hidden' },
+  title: { color: '#1c1917', fontWeight: '500', zIndex: 1 },
+  doneTitle: { color: '#15803d', fontWeight: '600' },
+  selected: { fontWeight: '700' },
+})

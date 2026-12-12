@@ -211,6 +211,7 @@ export type ChapterOption = {
   bookId: string
   title: string
   sortOrder: number
+  completedAt: string | null
 }
 
 export async function loadBooks(): Promise<
@@ -219,7 +220,7 @@ export async function loadBooks(): Promise<
   const db = getSupabaseClient()
   const [booksRes, chaptersRes] = await Promise.all([
     db.from('books').select('id, title, author, sort_order').order('sort_order'),
-    db.from('book_chapters').select('id, book_id, title, sort_order').order('sort_order'),
+    db.from('book_chapters').select('id, book_id, title, sort_order, completed_at').order('sort_order'),
   ])
   const failed = booksRes.error ?? chaptersRes.error
   if (failed) return { error: failed.message }
@@ -231,12 +232,19 @@ export async function loadBooks(): Promise<
     }),
   )
   const chapters = (
-    (chaptersRes.data ?? []) as { id: string; book_id: string; title: string; sort_order: number }[]
+    (chaptersRes.data ?? []) as {
+      id: string
+      book_id: string
+      title: string
+      sort_order: number
+      completed_at: string | null
+    }[]
   ).map((row) => ({
     id: row.id,
     bookId: row.book_id,
     title: row.title,
     sortOrder: row.sort_order,
+    completedAt: row.completed_at,
   }))
   return { books, chapters }
 }
