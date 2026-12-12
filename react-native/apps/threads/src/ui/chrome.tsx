@@ -21,6 +21,8 @@ export const colors = {
   lineStrong: '#d6d3d1',
   card: '#fff',
   danger: '#b42318',
+  switchOff: '#D1D1D6',
+  switchOn: '#34C759',
 }
 
 export function Screen({

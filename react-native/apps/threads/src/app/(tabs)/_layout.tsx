@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router'
+import { RolesTabIcon, ThreadsTabIcon } from '../../components/TabIcons'
 import { colors } from '../../ui/chrome'
 
 export default function TabLayout() {
@@ -11,8 +12,24 @@ export default function TabLayout() {
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },
       }}
     >
-      <Tabs.Screen name="threads" options={{ title: 'Threads' }} />
-      <Tabs.Screen name="roles" options={{ title: 'Roles' }} />
+      <Tabs.Screen
+        name="threads"
+        options={{
+          title: 'Threads',
+          tabBarIcon: ({ color, size }) => (
+            <ThreadsTabIcon color={typeof color === 'string' ? color : colors.ink} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="roles"
+        options={{
+          title: 'Roles',
+          tabBarIcon: ({ color, size }) => (
+            <RolesTabIcon color={typeof color === 'string' ? color : colors.ink} size={size} />
+          ),
+        }}
+      />
     </Tabs>
   )
 }
