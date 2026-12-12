@@ -4,7 +4,15 @@ import { Pressable, Text, View } from 'react-native'
 import { ThreadRow } from '../../components/ThreadRow'
 import { useThreads } from '../../data/ThreadsProvider'
 import { confirmDelete } from '../../lib/confirm'
-import { deleteThread, loadBooks, loadEntries, setThreadStatus, type BookOption, type ChapterOption } from '../../lib/db'
+import {
+  deleteThread,
+  loadBooks,
+  loadEntries,
+  setThreadChapter,
+  setThreadStatus,
+  type BookOption,
+  type ChapterOption,
+} from '../../lib/db'
 import {
   directChildren,
   formatLocalDateTime,
@@ -55,6 +63,22 @@ export default function ThreadScreen() {
       void load()
     }, [load]),
   )
+
+  async function clearChapter() {
+    if (!id) return
+    const ok = await confirmDelete(
+      'Remove chapter',
+      'Disconnect this book chapter from the thread?',
+      'Remove',
+    )
+    if (!ok) return
+    const message = await setThreadChapter(id, null)
+    if (message) {
+      setError(message)
+      return
+    }
+    await load()
+  }
 
   async function changeStatus(status: ThreadStatus) {
     if (!id || thread?.status === status) return
@@ -126,10 +150,24 @@ export default function ThreadScreen() {
       <Text style={styles.muted}>{formatLocalDateTime(thread.touchedAt)}</Text>
       <Text style={styles.label}>Book chapter</Text>
       <Text style={styles.muted}>{chapterLabel}</Text>
-      <SecondaryButton
-        label={thread.chapterId ? 'Change chapter' : 'Connect chapter'}
-        onPress={() => router.push({ pathname: '/thread-chapter', params: { id: thread.id } })}
-      />
+      {thread.chapterId ? (
+        <View style={statusRow.actions}>
+          <View style={statusRow.action}>
+            <SecondaryButton
+              label="Change chapter"
+              onPress={() => router.push({ pathname: '/thread-chapter', params: { id: thread.id } })}
+            />
+          </View>
+          <View style={statusRow.action}>
+            <SecondaryButton danger label="Remove" onPress={() => void clearChapter()} />
+          </View>
+        </View>
+      ) : (
+        <SecondaryButton
+          label="Connect chapter"
+          onPress={() => router.push({ pathname: '/thread-chapter', params: { id: thread.id } })}
+        />
+      )}
       <Text style={styles.label}>Log</Text>
       {loadingEntries ? <Loading /> : null}
       {entries.map((entry) => (
@@ -181,6 +219,8 @@ export default function ThreadScreen() {
 
 const statusRow = {
   row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
+  actions: { flexDirection: 'row' as const, gap: 8 },
+  action: { flex: 1 },
   item: {
     borderWidth: 1,
     borderColor: '#d6d3d1',

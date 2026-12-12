@@ -29,7 +29,7 @@ export default function ThreadChapterScreen() {
     })
   }, [])
 
-  async function choose(chapterId: string | null) {
+  async function choose(chapterId: string) {
     if (!id || saving) return
     setSaving(true)
     const message = await setThreadChapter(id, chapterId)
@@ -46,11 +46,6 @@ export default function ThreadChapterScreen() {
     <Screen>
       <Banner text={error ?? (thread ? null : 'Thread not found')} />
       {ready ? null : <Loading />}
-      {thread?.chapterId ? (
-        <Pressable accessibilityRole="button" onPress={() => void choose(null)} style={styles.card}>
-          <Text style={styles.label}>Remove chapter</Text>
-        </Pressable>
-      ) : null}
       {ready && books.length === 0 ? (
         <Text style={styles.muted}>No books yet. Add them in Echo.</Text>
       ) : null}
