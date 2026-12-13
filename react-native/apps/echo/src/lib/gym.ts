@@ -684,6 +684,50 @@ export async function loadSets(userId: string, day: string): Promise<SetLog[]> {
   }))
 }
 
+/**
+ * Sets for one lift on the most recent day strictly before `beforeDay`.
+ * Empty when this lift has never been logged earlier.
+ */
+export async function loadNearestPriorDayLiftSets(
+  userId: string,
+  liftId: string,
+  beforeDay: string,
+): Promise<SetLog[]> {
+  const { data: priorDayRow, error: priorDayError } = await db()
+    .from('sets')
+    .select('logged_on')
+    .eq('user_id', userId)
+    .eq('lift_id', liftId)
+    .lt('logged_on', beforeDay)
+    .order('logged_on', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  fail(priorDayError)
+  const priorDay = priorDayRow?.logged_on as string | undefined
+  if (!priorDay) return []
+
+  const { data, error } = await db()
+    .from('sets')
+    .select(
+      `id, attempt, reps, load_kg, logged_on, created_at, lift:lifts!sets_lift_id_fkey(${LIFT_SELECT})`,
+    )
+    .eq('user_id', userId)
+    .eq('lift_id', liftId)
+    .eq('logged_on', priorDay)
+    .order('attempt', { ascending: true })
+    .order('created_at', { ascending: true })
+  fail(error)
+  return (data ?? []).map((row) => ({
+    id: row.id as string,
+    attempt: row.attempt as number,
+    reps: row.reps as number,
+    load_kg: Number(row.load_kg),
+    logged_on: row.logged_on as string,
+    created_at: row.created_at as string,
+    lift: mapLiftRow(row.lift as unknown as Record<string, unknown>),
+  }))
+}
+
 export async function logSet(input: {
   liftId: string
   day: string

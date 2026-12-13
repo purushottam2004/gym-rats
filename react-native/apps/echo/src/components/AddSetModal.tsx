@@ -1,9 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from 'react-native'
-import { logSet } from '../lib/gym'
+import { useAuth } from '../auth/AuthProvider'
+import { loadNearestPriorDayLiftSets, logSet, type SetLog } from '../lib/gym'
+import {
+  formatLoadKg,
+  type LiftLoadStep,
+  stepLoadKg,
+} from '../lib/liftLoadStep'
 import { type SetAttempt } from '../lib/nextSetAttempt'
-import { AppTextInput } from './AppTextInput'
+import { setLogDefaults, type SetLogDefaults } from '../lib/setLogDefaults'
 import { useScreenStyles } from '../theme/ThemeProvider'
+import { NumberStepper } from './NumberStepper'
 
 const SET_NUMBERS = [1, 2, 3, 4, 5] as const
 
@@ -14,6 +21,10 @@ type Props = {
   day: string
   /** Prefill for set number (e.g. next unused attempt). Remount to refresh. */
   initialAttempt?: SetAttempt
+  /** Sets already logged for this lift today (drives defaults). */
+  todaySets: readonly SetLog[]
+  /** Kg stepper delta from the lift card (2.5 or 5). */
+  loadStep: LiftLoadStep
   onSaved: () => void
   onCancel: () => void
 }
@@ -24,34 +35,83 @@ export function AddSetModal({
   liftName,
   day,
   initialAttempt = 1,
+  todaySets,
+  loadStep,
   onSaved,
   onCancel,
 }: Props) {
   const screen = useScreenStyles()
+  const { session } = useAuth()
+  const userId = session?.user.id
   const [setNumber, setSetNumber] = useState<SetAttempt>(initialAttempt)
-  const [reps, setReps] = useState('')
-  const [loadKg, setLoadKg] = useState('')
+  const [override, setOverride] = useState<SetLogDefaults | null>(null)
+  const [overrideAttempt, setOverrideAttempt] = useState<SetAttempt | null>(null)
+  const [priorDaySets, setPriorDaySets] = useState<SetLog[]>([])
+  const [priorLoadedFor, setPriorLoadedFor] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  const needsPriorDay = todaySets.length === 0
+  const priorKey = `${userId ?? ''}:${liftId}:${day}`
+  const priorReady = !needsPriorDay || priorLoadedFor === priorKey
+  const defaultsPending = !priorReady
+
+  useEffect(() => {
+    if (!visible || !needsPriorDay || !userId) return
+    let cancelled = false
+    void loadNearestPriorDayLiftSets(userId, liftId, day)
+      .then((rows) => {
+        if (cancelled) return
+        setPriorDaySets(rows)
+        setPriorLoadedFor(priorKey)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setPriorDaySets([])
+        setPriorLoadedFor(priorKey)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [visible, needsPriorDay, userId, liftId, day, priorKey])
+
+  const defaults = useMemo(() => {
+    if (!priorReady) return { reps: 0, loadKg: 0 }
+    return setLogDefaults(setNumber, todaySets, needsPriorDay ? priorDaySets : null)
+  }, [priorReady, setNumber, todaySets, needsPriorDay, priorDaySets])
+
+  const activeOverride = overrideAttempt === setNumber ? override : null
+  const reps = activeOverride?.reps ?? defaults.reps
+  const loadKg = activeOverride?.loadKg ?? defaults.loadKg
+  const controlsBusy = busy || defaultsPending
+
+  function selectSetNumber(next: SetAttempt) {
+    setOverride(null)
+    setOverrideAttempt(null)
+    setSetNumber(next)
+  }
+
+  function writeDraft(next: SetLogDefaults) {
+    setOverrideAttempt(setNumber)
+    setOverride(next)
+  }
+
   async function save() {
-    const repsValue = Number(reps)
-    const loadValue = Number(loadKg)
     if (!liftId || !day) {
       setError('Pick a lift and day first')
       return
     }
-    if (!Number.isInteger(repsValue) || repsValue < 1) {
+    if (!Number.isInteger(reps) || reps < 1) {
       setError('Reps are a whole number, 1 or more')
       return
     }
-    if (!(loadValue >= 0)) {
+    if (!(loadKg >= 0)) {
       setError('Kilograms cannot be negative')
       return
     }
     setBusy(true)
     try {
-      await logSet({ liftId, day, attempt: setNumber, reps: repsValue, loadKg: loadValue })
+      await logSet({ liftId, day, attempt: setNumber, reps, loadKg })
       onSaved()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save')
@@ -77,9 +137,9 @@ export function AddSetModal({
                 <Pressable
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  disabled={busy}
+                  disabled={controlsBusy}
                   key={n}
-                  onPress={() => setSetNumber(n)}
+                  onPress={() => selectSetNumber(n)}
                   style={({ pressed }) => [
                     screen.setNumberCircle,
                     selected && screen.setNumberCircleSelected,
@@ -96,24 +156,24 @@ export function AddSetModal({
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1, gap: 6 }}>
               <Text style={screen.label}>Reps</Text>
-              <AppTextInput
-                editable={!busy}
-                keyboardType="number-pad"
-                onChangeText={setReps}
-                placeholder="Reps"
-                style={screen.input}
-                value={reps}
+              <NumberStepper
+                accessibilityLabel="Reps"
+                decrementDisabled={reps <= 0}
+                disabled={controlsBusy}
+                onDecrement={() => writeDraft({ reps: Math.max(0, reps - 1), loadKg })}
+                onIncrement={() => writeDraft({ reps: reps + 1, loadKg })}
+                valueLabel={String(reps)}
               />
             </View>
             <View style={{ flex: 1, gap: 6 }}>
               <Text style={screen.label}>Kilograms</Text>
-              <AppTextInput
-                editable={!busy}
-                keyboardType="decimal-pad"
-                onChangeText={setLoadKg}
-                placeholder="kg"
-                style={screen.input}
-                value={loadKg}
+              <NumberStepper
+                accessibilityLabel="Kilograms"
+                decrementDisabled={loadKg <= 0}
+                disabled={controlsBusy}
+                onDecrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, -loadStep) })}
+                onIncrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, loadStep) })}
+                valueLabel={formatLoadKg(loadKg)}
               />
             </View>
           </View>
@@ -129,11 +189,11 @@ export function AddSetModal({
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              disabled={busy}
+              disabled={controlsBusy}
               onPress={() => void save()}
               style={({ pressed }) => [
                 screen.confirmPrimary,
-                busy && screen.buttonDisabled,
+                controlsBusy && screen.buttonDisabled,
                 pressed && screen.rowPressed,
               ]}
             >

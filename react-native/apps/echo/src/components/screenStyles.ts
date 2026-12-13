@@ -760,6 +760,81 @@ export function createScreenStyles(c: ThemeColors) {
     setNumberCircleTextSelected: {
       color: '#ffffff',
     },
+    /** Compact 2.5 / 5 kg step chips on a lift card. */
+    loadStepRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    loadStepChip: {
+      minWidth: 36,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: c.setBorder,
+      backgroundColor: c.surfaceAlt,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    loadStepChipSelected: {
+      backgroundColor: c.setSelectedBg,
+      borderColor: c.setSelectedBg,
+    },
+    loadStepChipText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: c.textMuted,
+    },
+    loadStepChipTextSelected: {
+      color: '#ffffff',
+    },
+    /** Glossy non-editable [- value +] counter for reps / kg. */
+    stepper: {
+      flexDirection: 'row',
+      alignItems: 'stretch',
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+      overflow: 'hidden',
+      // Soft lift so the control reads as chrome, not a text field.
+      shadowColor: '#000000',
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 2,
+    },
+    stepperButton: {
+      width: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.surface,
+      paddingVertical: 12,
+    },
+    stepperButtonPressed: {
+      backgroundColor: c.accentSoft,
+    },
+    stepperButtonDisabled: {
+      opacity: 0.45,
+    },
+    stepperValueWell: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 12,
+      paddingHorizontal: 8,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderColor: c.borderSubtle,
+      backgroundColor: c.resultBg,
+    },
+    stepperValueText: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: c.text,
+      fontVariant: ['tabular-nums'],
+    },
     /** Inline set index + reps label (Lifts list, member day). */
     setLabelRow: {
       flexDirection: 'row',
