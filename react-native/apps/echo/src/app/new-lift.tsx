@@ -20,9 +20,19 @@ import {
   uploadImage,
   type Muscle,
 } from '../lib/gym'
+import {
+  DEFAULT_LIFT_LOAD_STEP,
+  liftLoadStepFor,
+  loadLiftLoadSteps,
+  saveLiftLoadSteps,
+  withLiftLoadStep,
+  type LiftLoadStep,
+} from '../lib/liftLoadStep'
 import { useScreenStyles, useTheme } from '../theme/ThemeProvider'
 
 type MuscleChoice = { id: string | null; name: string }
+
+const LOAD_STEP_CHOICES = [2.5, 5] as const satisfies readonly LiftLoadStep[]
 
 export default function NewLiftScreen() {
   const screen = useScreenStyles()
@@ -37,6 +47,7 @@ export default function NewLiftScreen() {
   const [name, setName] = useState('')
   const [savedName, setSavedName] = useState('')
   const [muscleId, setMuscleId] = useState<string | null>(null)
+  const [loadStep, setLoadStep] = useState<LiftLoadStep>(DEFAULT_LIFT_LOAD_STEP)
   const [imagePath, setImagePath] = useState<string | null>(null)
   const [muscles, setMuscles] = useState<Muscle[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
@@ -71,8 +82,10 @@ export default function NewLiftScreen() {
         setSavedName(lift.name)
         setMuscleId(lift.muscle_id)
         setImagePath(lift.image_path)
+        setLoadStep(liftLoadStepFor(loadLiftLoadSteps(), lift.id))
         setNameEditable(false)
       } else {
+        setLoadStep(DEFAULT_LIFT_LOAD_STEP)
         setNameEditable(true)
       }
       setError(null)
@@ -130,6 +143,7 @@ export default function NewLiftScreen() {
           await updateLiftName({ id, name: trimmed })
         }
         await updateLiftMuscle({ id, muscleId })
+        saveLiftLoadSteps(withLiftLoadStep(loadLiftLoadSteps(), id, loadStep))
       } else {
         await createLift({ name: trimmed, muscleId })
       }
@@ -205,8 +219,8 @@ export default function NewLiftScreen() {
         <Text style={screen.muted}>
           {editing
             ? isAdmin
-              ? 'Tap the pencil to rename. Change the muscle to move this lift in the catalog.'
-              : 'Name is fixed. Change the muscle to move this lift in the catalog.'
+              ? 'Tap the pencil to rename. Change the muscle to move this lift in the catalog. Kg step is for logging sets.'
+              : 'Name is fixed. Change the muscle to move this lift in the catalog. Kg step is for logging sets.'
             : 'Shared catalog. An Admin can rename later; anyone can change the muscle.'}
         </Text>
         {error ? <Text style={screen.error}>{error}</Text> : null}
@@ -284,6 +298,48 @@ export default function NewLiftScreen() {
             </Pressable>
           ) : null}
         </View>
+
+        {editing ? (
+          <>
+            <Text style={screen.label}>Kg step</Text>
+            <View style={[screen.card, { padding: 0, overflow: 'hidden' }]}>
+              <View style={screen.choiceGrid}>
+                {LOAD_STEP_CHOICES.map((step) => {
+                  const selected = loadStep === step
+                  return (
+                    <Pressable
+                      accessibilityLabel={`${step} kilogram step`}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      key={step}
+                      onPress={() => setLoadStep(step)}
+                      style={({ pressed }) => [
+                        screen.choiceGridCell,
+                        selected && screen.choiceGridCellSelected,
+                        pressed && (selected ? screen.rowSelectedPressed : screen.rowPressed),
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          screen.rowTitle,
+                          { flex: 1, fontSize: 15 },
+                          selected && screen.rowTitleSelected,
+                        ]}
+                      >
+                        {step} kg
+                      </Text>
+                      {selected ? (
+                        <CircleCheck color={colors.accent} size={18} strokeWidth={2.25} />
+                      ) : (
+                        <Circle color={colors.border} size={18} strokeWidth={1.75} />
+                      )}
+                    </Pressable>
+                  )
+                })}
+              </View>
+            </View>
+          </>
+        ) : null}
 
         <Text style={screen.label}>Muscle</Text>
         <View style={[screen.card, { padding: 0, overflow: 'hidden' }]}>

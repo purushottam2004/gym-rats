@@ -760,35 +760,6 @@ export function createScreenStyles(c: ThemeColors) {
     setNumberCircleTextSelected: {
       color: '#ffffff',
     },
-    /** Compact 2.5 / 5 kg step chips on a lift card. */
-    loadStepRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-    },
-    loadStepChip: {
-      minWidth: 36,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: c.setBorder,
-      backgroundColor: c.surfaceAlt,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    loadStepChipSelected: {
-      backgroundColor: c.setSelectedBg,
-      borderColor: c.setSelectedBg,
-    },
-    loadStepChipText: {
-      fontSize: 12,
-      fontWeight: '700',
-      color: c.textMuted,
-    },
-    loadStepChipTextSelected: {
-      color: '#ffffff',
-    },
     /** Glossy non-editable [- value +] counter for reps / kg. */
     stepper: {
       flexDirection: 'row',

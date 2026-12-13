@@ -34,8 +34,6 @@ import { liftCardsForDay } from '../../lib/liftCards'
 import {
   liftLoadStepFor,
   loadLiftLoadSteps,
-  saveLiftLoadSteps,
-  withLiftLoadStep,
   type LiftLoadStep,
   type LiftLoadSteps,
 } from '../../lib/liftLoadStep'
@@ -48,8 +46,6 @@ import {
   type SimilarDayLinks,
 } from '../../lib/similarDayJump'
 import { weekdayFromDay } from '../../lib/weekday'
-
-const LOAD_STEP_CHOICES = [2.5, 5] as const satisfies readonly LiftLoadStep[]
 
 type AddTarget = {
   liftId: string
@@ -108,14 +104,6 @@ export default function LiftsScreen() {
       void load()
     }, [load]),
   )
-
-  function setLiftLoadStep(liftId: string, step: LiftLoadStep) {
-    setLoadSteps((current) => {
-      const next = withLiftLoadStep(current, liftId, step)
-      saveLiftLoadSteps(next)
-      return next
-    })
-  }
 
   async function toggleVoice() {
     if (voiceBusy) return
@@ -267,50 +255,22 @@ export default function LiftsScreen() {
                     {lift.name}
                   </Text>
                 </View>
-                <View style={screen.loadStepRow}>
-                  {LOAD_STEP_CHOICES.map((step) => {
-                    const selected = liftLoadStepFor(loadSteps, lift.id) === step
-                    return (
-                      <Pressable
-                        accessibilityLabel={`${step} kilogram step for ${lift.name}`}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected }}
-                        key={step}
-                        onPress={() => setLiftLoadStep(lift.id, step)}
-                        style={({ pressed }) => [
-                          screen.loadStepChip,
-                          selected && screen.loadStepChipSelected,
-                          pressed && !selected && screen.rowPressed,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            screen.loadStepChipText,
-                            selected && screen.loadStepChipTextSelected,
-                          ]}
-                        >
-                          {step}
-                        </Text>
-                      </Pressable>
-                    )
-                  })}
-                  <Pressable
-                    accessibilityLabel={`Add set for ${lift.name}`}
-                    accessibilityRole="button"
-                    hitSlop={8}
-                    onPress={() =>
-                      setAddTarget({
-                        liftId: lift.id,
-                        liftName: lift.name,
-                        initialAttempt: nextSetAttempt(liftRows.map((row) => row.attempt)),
-                        todaySets: liftRows,
-                        loadStep: liftLoadStepFor(loadSteps, lift.id),
-                      })
-                    }
-                  >
-                    <Plus color={colors.accent} size={22} strokeWidth={2.25} />
-                  </Pressable>
-                </View>
+                <Pressable
+                  accessibilityLabel={`Add set for ${lift.name}`}
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() =>
+                    setAddTarget({
+                      liftId: lift.id,
+                      liftName: lift.name,
+                      initialAttempt: nextSetAttempt(liftRows.map((row) => row.attempt)),
+                      todaySets: liftRows,
+                      loadStep: liftLoadStepFor(loadSteps, lift.id),
+                    })
+                  }
+                >
+                  <Plus color={colors.accent} size={22} strokeWidth={2.25} />
+                </Pressable>
               </View>
               {liftRows.map((row) => (
                 <View key={row.id} style={screen.row}>
