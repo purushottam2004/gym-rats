@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from '@rn/auth'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 
 function Navigation() {
-  const { ready, session, configError } = useAuth()
+  const { ready, session, passwordRecovery, configError } = useAuth()
   const { colors } = useTheme()
   const segments = useSegments()
   const router = useRouter()
@@ -13,9 +13,14 @@ function Navigation() {
   useEffect(() => {
     if (!ready || configError) return
     const onLogin = segments[0] === 'login'
-    if (!session && !onLogin) router.replace('/login')
-    if (session && onLogin) router.replace('/')
-  }, [ready, session, configError, segments, router])
+    const onReset = segments[0] === 'reset-password'
+    if (passwordRecovery) {
+      if (!onReset) router.replace('/reset-password')
+      return
+    }
+    if (!session && !onLogin && !onReset) router.replace('/login')
+    if (session && (onLogin || onReset)) router.replace('/')
+  }, [ready, session, passwordRecovery, configError, segments, router])
 
   if (!ready) {
     return (
@@ -46,6 +51,7 @@ function Navigation() {
       }}
     >
       <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="reset-password" options={{ headerShown: false }} />
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
     </Stack>

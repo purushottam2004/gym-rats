@@ -1,12 +1,20 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Linking, Platform } from 'react-native'
+import { consumeAuthRedirectUrl } from './authRedirect'
 import { getSupabaseClient } from './supabase'
 
 export type AuthContextValue = {
   ready: boolean
   session: Session | null
+  /** True after a password-recovery email link establishes a session. */
+  passwordRecovery: boolean
   configError: string | null
   signIn: (email: string, password: string) => Promise<string | null>
+  /** Sends Supabase's reset email. `redirectTo` must be allowlisted in Auth settings. */
+  requestPasswordReset: (email: string, redirectTo: string) => Promise<string | null>
+  /** Sets a new password while a recovery (or normal) session is active. */
+  updatePassword: (password: string) => Promise<string | null>
   signOut: () => Promise<void>
 }
 
@@ -25,12 +33,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [configError] = useState(readConfigError)
   const [ready, setReady] = useState(configError !== null)
   const [session, setSession] = useState<Session | null>(null)
+  const [passwordRecovery, setPasswordRecovery] = useState(false)
 
   useEffect(() => {
     if (configError) return
 
     const supabase = getSupabaseClient()
     let active = true
+
+    async function applyRedirect(url: string | null) {
+      if (!url || !active) return
+      const result = await consumeAuthRedirectUrl(supabase, url)
+      if (!active) return
+      if (result.recovery) setPasswordRecovery(true)
+      if (Platform.OS === 'web' && result.handled && typeof window !== 'undefined') {
+        const clean = `${window.location.origin}${window.location.pathname}`
+        window.history.replaceState({}, '', clean)
+      }
+    }
+
     void supabase.auth
       .getSession()
       .then(({ data }) => {
@@ -43,14 +64,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(null)
         setReady(true)
       })
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
+      if (event === 'SIGNED_OUT') setPasswordRecovery(false)
       setSession(next)
       setReady(true)
     })
 
+    void Linking.getInitialURL().then((url) => void applyRedirect(url ?? null))
+    const linking = Linking.addEventListener('url', ({ url }) => {
+      void applyRedirect(url)
+    })
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      void applyRedirect(window.location.href)
+    }
+
     return () => {
       active = false
       data.subscription.unsubscribe()
+      linking.remove()
     }
   }, [configError])
 
@@ -58,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       ready,
       session,
+      passwordRecovery,
       configError,
       async signIn(email, password) {
         const { error } = await getSupabaseClient().auth.signInWithPassword({
@@ -66,11 +101,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
         return error?.message ?? null
       },
+      async requestPasswordReset(email, redirectTo) {
+        const { error } = await getSupabaseClient().auth.resetPasswordForEmail(email, {
+          redirectTo,
+        })
+        return error?.message ?? null
+      },
+      async updatePassword(password) {
+        const { error } = await getSupabaseClient().auth.updateUser({ password })
+        if (!error) setPasswordRecovery(false)
+        return error?.message ?? null
+      },
       async signOut() {
+        setPasswordRecovery(false)
         await getSupabaseClient().auth.signOut()
       },
     }),
-    [ready, session, configError],
+    [ready, session, passwordRecovery, configError],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

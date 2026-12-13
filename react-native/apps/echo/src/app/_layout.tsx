@@ -11,18 +11,25 @@ import { ThemeProvider, useScreenStyles } from '../theme/ThemeProvider'
 
 function Navigation() {
   const screen = useScreenStyles()
-  const { ready, session, configError } = useAuth()
+  const { ready, session, passwordRecovery, configError } = useAuth()
   const segments = useSegments()
   const router = useRouter()
 
   useEffect(() => {
     if (!ready || configError) return
     const onLogin = segments[0] === 'login'
+    const onReset = segments[0] === 'reset-password'
     const onScrollSmoke = __DEV__ && segments[0] === 'scroll-smoke'
     const onChromePreview = __DEV__ && segments[0] === 'chrome-preview'
-    if (!session && !onLogin && !onScrollSmoke && !onChromePreview) router.replace('/login')
-    if (session && onLogin) router.replace('/diet')
-  }, [ready, session, configError, segments, router])
+    if (passwordRecovery) {
+      if (!onReset) router.replace('/reset-password')
+      return
+    }
+    if (!session && !onLogin && !onReset && !onScrollSmoke && !onChromePreview) {
+      router.replace('/login')
+    }
+    if (session && (onLogin || onReset)) router.replace('/diet')
+  }, [ready, session, passwordRecovery, configError, segments, router])
 
   if (!ready) {
     return (
@@ -50,6 +57,7 @@ function Navigation() {
       }}
     >
       <Stack.Screen name="login" />
+      <Stack.Screen name="reset-password" />
       <Stack.Screen name="scroll-smoke" />
       <Stack.Screen name="chrome-preview" />
       <Stack.Screen name="index" />

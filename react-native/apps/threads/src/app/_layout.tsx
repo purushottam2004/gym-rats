@@ -6,7 +6,7 @@ import { ThreadsProvider } from '../data/ThreadsProvider'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 
 function Navigation() {
-  const { ready, session, configError } = useAuth()
+  const { ready, session, passwordRecovery, configError } = useAuth()
   const { colors } = useTheme()
   const segments = useSegments()
   const router = useRouter()
@@ -14,10 +14,15 @@ function Navigation() {
   useEffect(() => {
     if (!ready || configError) return
     const onLogin = segments[0] === 'login'
+    const onReset = segments[0] === 'reset-password'
     const atRoot = segments[0] == null || segments[0] === 'index'
-    if (!session && !onLogin) router.replace('/login')
-    if (session && (onLogin || atRoot)) router.replace('/threads')
-  }, [ready, session, configError, segments, router])
+    if (passwordRecovery) {
+      if (!onReset) router.replace('/reset-password')
+      return
+    }
+    if (!session && !onLogin && !onReset) router.replace('/login')
+    if (session && (onLogin || onReset || atRoot)) router.replace('/threads')
+  }, [ready, session, passwordRecovery, configError, segments, router])
 
   if (!ready) {
     return (
@@ -48,6 +53,7 @@ function Navigation() {
       }}
     >
       <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="reset-password" options={{ headerShown: false }} />
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />

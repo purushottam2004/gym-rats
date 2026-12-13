@@ -50,9 +50,13 @@ const DANGER = '#f87171'
 
 type Props = {
   onSignIn: (email: string, password: string) => Promise<string | null>
+  /** Sends a Supabase password-reset email. Return an error message or null. */
+  onRequestPasswordReset: (email: string) => Promise<string | null>
 }
 
-export function ForgeLogin({ onSignIn }: Props) {
+type FormMode = 'signIn' | 'forgot'
+
+export function ForgeLogin({ onSignIn, onRequestPasswordReset }: Props) {
   const { width } = useWindowDimensions()
   const compact = width < WIDE_MIN
   const [reduceMotion, setReduceMotion] = useState(false)
@@ -64,10 +68,12 @@ export function ForgeLogin({ onSignIn }: Props) {
   }, [compact, frame])
   const [hovered, setHovered] = useState(false)
   const [fieldFocused, setFieldFocused] = useState(false)
+  const [mode, setMode] = useState<FormMode>('signIn')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [resetSent, setResetSent] = useState(false)
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null)
   const focusCount = useRef(0)
   const paused = reduceMotion || hovered || fieldFocused
@@ -116,6 +122,19 @@ export function ForgeLogin({ onSignIn }: Props) {
     setFrame(frameForBeat(beat, compact, reduceMotion))
   }
 
+  function showForgot() {
+    setMode('forgot')
+    setError(null)
+    setResetSent(false)
+    setPassword('')
+  }
+
+  function showSignIn() {
+    setMode('signIn')
+    setError(null)
+    setResetSent(false)
+  }
+
   async function handleSignIn() {
     setLoading(true)
     setError(null)
@@ -134,8 +153,36 @@ export function ForgeLogin({ onSignIn }: Props) {
     }
   }
 
+  async function handleRequestReset() {
+    setLoading(true)
+    setError(null)
+    setResetSent(false)
+    if (!email.trim()) {
+      setError('Enter the email for your Forge account.')
+      setLoading(false)
+      return
+    }
+    try {
+      const message = await onRequestPasswordReset(email.trim())
+      if (message) {
+        setError(message)
+      } else {
+        setResetSent(true)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send reset email.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const form = (
     <View style={styles.form}>
+      {mode === 'forgot' ? (
+        <Text style={styles.formLead}>
+          Enter your email and we will send a link to choose a new password.
+        </Text>
+      ) : null}
       <Text style={styles.label}>Email</Text>
       <TextInput
         autoCapitalize="none"
@@ -145,41 +192,77 @@ export function ForgeLogin({ onSignIn }: Props) {
         onBlur={blurField}
         onChangeText={setEmail}
         onFocus={focusField}
-        onSubmitEditing={() => passwordRef.current?.focus()}
+        onSubmitEditing={() => {
+          if (mode === 'forgot') void handleRequestReset()
+          else passwordRef.current?.focus()
+        }}
         placeholder="you@email.com"
         placeholderTextColor={QUIET}
-        returnKeyType="next"
+        returnKeyType={mode === 'forgot' ? 'send' : 'next'}
         style={styles.input}
         textContentType="username"
         value={email}
       />
-      <Text style={styles.label}>Password</Text>
-      <TextInput
-        autoCapitalize="none"
-        autoCorrect={false}
-        onBlur={blurField}
-        onChangeText={setPassword}
-        onFocus={focusField}
-        onSubmitEditing={() => void handleSignIn()}
-        placeholder="Password"
-        placeholderTextColor={QUIET}
-        ref={passwordRef}
-        returnKeyType="go"
-        secureTextEntry
-        style={styles.input}
-        textContentType="password"
-        value={password}
-      />
+      {mode === 'signIn' ? (
+        <>
+          <Text style={styles.label}>Password</Text>
+          <TextInput
+            autoCapitalize="none"
+            autoCorrect={false}
+            onBlur={blurField}
+            onChangeText={setPassword}
+            onFocus={focusField}
+            onSubmitEditing={() => void handleSignIn()}
+            placeholder="Password"
+            placeholderTextColor={QUIET}
+            ref={passwordRef}
+            returnKeyType="go"
+            secureTextEntry
+            style={styles.input}
+            textContentType="password"
+            value={password}
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={showForgot}
+            style={styles.forgotLink}
+          >
+            <Text style={styles.forgotLinkText}>Forgot password?</Text>
+          </Pressable>
+        </>
+      ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: loading }}
-        disabled={loading}
-        onPress={() => void handleSignIn()}
-        style={[styles.button, loading && styles.buttonDisabled]}
-      >
-        <Text style={styles.buttonText}>{loading ? 'Signing in…' : 'Sign in'}</Text>
-      </Pressable>
+      {resetSent ? (
+        <Text style={styles.success}>Check your email for a reset link.</Text>
+      ) : null}
+      {mode === 'signIn' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: loading }}
+          disabled={loading}
+          onPress={() => void handleSignIn()}
+          style={[styles.button, loading && styles.buttonDisabled]}
+        >
+          <Text style={styles.buttonText}>{loading ? 'Signing in…' : 'Sign in'}</Text>
+        </Pressable>
+      ) : (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: loading }}
+            disabled={loading}
+            onPress={() => void handleRequestReset()}
+            style={[styles.button, loading && styles.buttonDisabled]}
+          >
+            <Text style={styles.buttonText}>
+              {loading ? 'Sending…' : resetSent ? 'Send again' : 'Send reset link'}
+            </Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={showSignIn} style={styles.secondaryLink}>
+            <Text style={styles.forgotLinkText}>Back to sign in</Text>
+          </Pressable>
+        </>
+      )}
     </View>
   )
 
@@ -685,6 +768,12 @@ const styles = StyleSheet.create({
   form: {
     marginTop: 28,
   },
+  formLead: {
+    marginBottom: 12,
+    color: MUTED,
+    fontSize: 15,
+    lineHeight: 21,
+  },
   label: {
     marginTop: 4,
     color: MUTED,
@@ -703,8 +792,28 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: INK,
   },
+  forgotLink: {
+    alignSelf: 'flex-start',
+    marginTop: -4,
+    marginBottom: 12,
+  },
+  secondaryLink: {
+    alignSelf: 'center',
+    marginTop: 16,
+  },
+  forgotLinkText: {
+    color: ACCENT,
+    fontSize: 14,
+    fontWeight: '600',
+  },
   error: {
     color: DANGER,
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 8,
+  },
+  success: {
+    color: DONE_TEXT,
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 8,

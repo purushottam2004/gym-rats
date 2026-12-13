@@ -1,4 +1,5 @@
 export { ForgeLogin } from './ForgeLogin'
+export { ForgeSetPassword } from './ForgeSetPassword'
 export { FORGE_PAGE } from './forgeLoginModel'
 export { ProfileAccount, ProfileName } from './ProfileAccount'
 export {

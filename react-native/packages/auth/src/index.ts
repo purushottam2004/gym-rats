@@ -1,3 +1,5 @@
 export { AuthProvider, useAuth } from './AuthProvider'
 export type { AuthContextValue } from './AuthProvider'
+export { authParamsFromUrl, consumeAuthRedirectUrl } from './authRedirect'
+export type { ConsumeAuthRedirectResult } from './authRedirect'
 export { getSupabaseClient } from './supabase'

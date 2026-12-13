@@ -167,7 +167,19 @@ site_url = "http://127.0.0.1:5173"
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
 # Include every app origin used for Google OAuth (web + web2 locally).
-additional_redirect_urls = ["http://127.0.0.1:5173", "http://127.0.0.1:5174"]
+# Web Vite origins, Expo web, and native Forge schemes for password-reset / OAuth returns.
+additional_redirect_urls = [
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:5174",
+  "http://127.0.0.1:8081",
+  "http://127.0.0.1:8081/reset-password",
+  "http://localhost:8081",
+  "http://localhost:8081/reset-password",
+  "blankslate://**",
+  "threads://**",
+  "assets://**",
+  "exp://**",
+]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
