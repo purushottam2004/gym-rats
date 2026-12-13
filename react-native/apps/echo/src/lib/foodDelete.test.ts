@@ -5,6 +5,10 @@ import { isFoodInUseError } from './foodDelete.ts'
 describe('isFoodInUseError', () => {
   it('detects the delete_food in-use message', () => {
     assert.equal(isFoodInUseError(new Error('a food that has been logged cannot be deleted')), true)
+    assert.equal(
+      isFoodInUseError(new Error('a food that is part of a composition cannot be deleted')),
+      true,
+    )
   })
 
   it('detects foreign-key restrict wording', () => {

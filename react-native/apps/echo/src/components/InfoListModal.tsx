@@ -17,11 +17,45 @@ type Props = {
   subtitle?: string
   rows: InfoListRow[]
   emptyMessage: string
+  /** Second list, shown only when it has rows. Used for composition parts. */
+  followTitle?: string
+  followRows?: InfoListRow[]
   onClose: () => void
 }
 
-export function InfoListModal({ visible, title, subtitle, rows, emptyMessage, onClose }: Props) {
+function InfoRows({ rows }: { rows: InfoListRow[] }) {
   const screen = useScreenStyles()
+  return (
+    <View style={screen.card}>
+      {rows.map((row, index) => (
+        <View key={row.key} style={[screen.row, index === 0 && screen.rowFirst]}>
+          <Text style={[screen.rowTitle, screen.rowMain]}>{row.label}</Text>
+          {row.onInfo ? (
+            <View style={screen.choiceTrail}>
+              {row.value ? <Text style={screen.rowMeta}>{row.value}</Text> : null}
+              <InfoButton onPress={row.onInfo} />
+            </View>
+          ) : (
+            <Text style={screen.rowMeta}>{row.value}</Text>
+          )}
+        </View>
+      ))}
+    </View>
+  )
+}
+
+export function InfoListModal({
+  visible,
+  title,
+  subtitle,
+  rows,
+  emptyMessage,
+  followTitle,
+  followRows,
+  onClose,
+}: Props) {
+  const screen = useScreenStyles()
+  const follow = followRows ?? []
   return (
     <Modal animationType="fade" transparent visible={visible} onRequestClose={onClose}>
       <View style={screen.modalBackdrop}>
@@ -41,26 +75,22 @@ export function InfoListModal({ visible, title, subtitle, rows, emptyMessage, on
             </Pressable>
           </View>
           <ScrollView style={screen.modalScroll}>
-            <View style={screen.card}>
+            <View style={{ gap: 12 }}>
               {rows.length > 0 ? (
-                rows.map((row, index) => (
-                  <View key={row.key} style={[screen.row, index === 0 && screen.rowFirst]}>
-                    <Text style={[screen.rowTitle, screen.rowMain]}>{row.label}</Text>
-                    {row.onInfo ? (
-                      <View style={screen.choiceTrail}>
-                        {row.value ? <Text style={screen.rowMeta}>{row.value}</Text> : null}
-                        <InfoButton onPress={row.onInfo} />
-                      </View>
-                    ) : (
-                      <Text style={screen.rowMeta}>{row.value}</Text>
-                    )}
-                  </View>
-                ))
+                <InfoRows rows={rows} />
               ) : (
-                <View style={[screen.row, screen.rowFirst]}>
-                  <Text style={screen.muted}>{emptyMessage}</Text>
+                <View style={screen.card}>
+                  <View style={[screen.row, screen.rowFirst]}>
+                    <Text style={screen.muted}>{emptyMessage}</Text>
+                  </View>
                 </View>
               )}
+              {follow.length > 0 ? (
+                <View style={{ gap: 8 }}>
+                  <Text style={screen.label}>{followTitle}</Text>
+                  <InfoRows rows={follow} />
+                </View>
+              ) : null}
             </View>
           </ScrollView>
           <Pressable

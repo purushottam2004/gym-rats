@@ -38,7 +38,10 @@ export type NutrientGoalBounds = {
   unit: string
 }
 
-/** How many measure units the food's nutrient amounts are defined for. */
+/**
+ * How many measure units the food's nutrient amounts are defined for.
+ * Compositions in the database use these same sizes when combining parts.
+ */
 export function nutrientBasisSize(measure: Measure, basis: Basis): number {
   if (measure === 'unit') return 1
   if (basis === 'per_kg') return 1000

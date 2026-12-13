@@ -48,9 +48,8 @@ import { habitSectionCardsForDay } from '../../lib/habitSchedule'
 import { liftCardsForDay } from '../../lib/liftCards'
 import { localDate } from '../../lib/localDate'
 import { weekdayFromDay } from '../../lib/weekday'
+import { foodDetail } from '../../lib/composition'
 import {
-  foodBasisLabel,
-  foodTypeNutrition,
   formatNutrientTotal,
   nutrientContributions,
   nutritionProgressLines,
@@ -62,6 +61,8 @@ type InfoModalState = {
   subtitle?: string
   rows: InfoListRow[]
   emptyMessage: string
+  followTitle?: string
+  followRows?: InfoListRow[]
 }
 
 export default function MemberScreen() {
@@ -168,15 +169,13 @@ export default function MemberScreen() {
   }
 
   function showFoodTypeInfo(food: Food) {
-    const lines = foodTypeNutrition(food)
+    const detail = foodDetail(food)
     setInfoModal({
       title: food.name,
-      subtitle: foodBasisLabel(food.measure, food.basis, { isOther: food.is_other }),
-      rows: lines.map((line) => ({
-        key: line.id,
-        label: line.name,
-        value: `${formatNutrientTotal(line.total)} ${line.unit}`,
-      })),
+      subtitle: detail.subtitle,
+      rows: detail.nutrientRows,
+      followTitle: 'Made from',
+      followRows: detail.partRows,
       emptyMessage: 'No nutrients defined for this food.',
     })
   }
@@ -399,6 +398,8 @@ export default function MemberScreen() {
         title={infoModal?.title ?? ''}
         subtitle={infoModal?.subtitle}
         rows={infoModal?.rows ?? []}
+        followTitle={infoModal?.followTitle}
+        followRows={infoModal?.followRows}
         emptyMessage={infoModal?.emptyMessage ?? ''}
         onClose={() => setInfoModal(null)}
       />

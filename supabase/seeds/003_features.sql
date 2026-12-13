@@ -119,5 +119,14 @@ values
     'Enable reminders on a book to get notified at each chapter’s due time (with optional repeats while incomplete). Share a book with Profile or specific Groups so friends can see your reading progress in member view — private by default.',
     20,
     '2026-11-27T12:00:00Z'
+  ),
+  (
+    'a1000001-0001-4000-8000-000000000004',
+    'diet',
+    'Food compositions',
+    'Build a catalog food from other foods.',
+    'In the food catalog, add a composition: pick foods you already have and how much of each makes up one base (one unit, 100 g, 100 ml, or 1 kg). Echo combines their nutrients into a normal catalog food you can log. The parts stay on it, and the info button shows what went in. You cannot delete a food that is still a part of a composition.',
+    40,
+    '2026-12-13T00:00:00Z'
   )
 on conflict (id) do nothing;

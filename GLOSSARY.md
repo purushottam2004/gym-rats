@@ -41,8 +41,12 @@ An optional daily band for one Nutrient that a User sets for themselves, in that
 _Avoid_: target, allowance, RDA
 
 **Food**:
-A nutritional definition created by one User. It has a name, one measure (grams or millilitres), and a base of 100 of that measure, or of 1 kilogram when the measure is grams. The creator may pick any subset of Nutrients, including none, and sets one amount of each, in that Nutrient's unit, for the base. The creator may change the name, measure, base, and nutrient amounts later. The same Nutrient appears at most once on a Food. A User cannot log an Intake of a Food they have not created. Another User who shares a Group with the creator can see that User's full Food catalog. The User may delete a Food only when no Intake uses it; the nutrient amounts on it are removed with the Food.
+A nutritional definition created by one User. It has a name and one measure: grams, millilitres, or a unit. Nutrient amounts are for a base of 100 of that measure, of 1 kilogram when the measure is grams, or of 1 when the measure is a unit. The creator sets those amounts, or defines the Food as a Composition. The same Nutrient appears at most once. A User cannot log an Intake of a Food they have not created. Another User who shares a Group with the creator can see that User's full Food catalog. The User may delete a Food only when no Intake uses it and no Composition includes it as a part.
 _Avoid_: diet entry, ingredient, item, product
+
+**Composition**:
+A Food defined by parts: other Foods in the same catalog, each once, with an amount in that Food's measure. Those amounts together are one base of this Food and stay on it. Its nutrient amounts for that base are the parts combined, and they change when a part Food's nutrient amounts change. Its measure and base stay as they were created.
+_Avoid_: recipe, mix, proportion, blend
 
 **Intake**:
 One recorded consumption by a User of one of their Foods on a Day: which Food, and how much, as a number greater than zero in the Food's measure. A User may have many Intakes on the same Day, and may change or delete their own. Any User who shares a Group with them can see the Intake.

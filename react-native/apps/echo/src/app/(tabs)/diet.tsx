@@ -43,9 +43,8 @@ import {
   type NutrientReminderMuteByDay,
 } from '../../lib/nutrientReminderMute'
 import { syncNutrientRemindersForUser } from '../../lib/nutrientReminderSync'
+import { foodDetail } from '../../lib/composition'
 import {
-  foodBasisLabel,
-  foodTypeNutrition,
   formatNutrientTotal,
   nutrientContributions,
   nutritionProgressLines,
@@ -59,6 +58,8 @@ type InfoModalState = {
   subtitle?: string
   rows: InfoListRow[]
   emptyMessage: string
+  followTitle?: string
+  followRows?: InfoListRow[]
 }
 
 function recordingMimeType(): string {
@@ -142,17 +143,13 @@ export default function DietScreen() {
   )
 
   function showFoodInfo(row: Intake) {
-    const lines = foodTypeNutrition(row.food)
+    const detail = foodDetail(row.food)
     setInfoModal({
       title: row.food.name,
-      subtitle: foodBasisLabel(row.food.measure, row.food.basis, {
-        isOther: row.food.is_other,
-      }),
-      rows: lines.map((line) => ({
-        key: line.id,
-        label: line.name,
-        value: `${formatNutrientTotal(line.total)} ${line.unit}`,
-      })),
+      subtitle: detail.subtitle,
+      rows: detail.nutrientRows,
+      followTitle: 'Made from',
+      followRows: detail.partRows,
       emptyMessage: 'No nutrients defined for this food.',
     })
   }
@@ -413,6 +410,8 @@ export default function DietScreen() {
         title={infoModal?.title ?? ''}
         subtitle={infoModal?.subtitle}
         rows={infoModal?.rows ?? []}
+        followTitle={infoModal?.followTitle}
+        followRows={infoModal?.followRows}
         emptyMessage={infoModal?.emptyMessage ?? ''}
         onClose={() => setInfoModal(null)}
       />

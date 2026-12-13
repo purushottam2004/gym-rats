@@ -59,6 +59,7 @@ function Navigation() {
       <Stack.Screen name="food-catalog" />
       <Stack.Screen name="nutrient-goals" />
       <Stack.Screen name="new-food" />
+      <Stack.Screen name="new-composition" />
       <Stack.Screen name="add-set" />
       <Stack.Screen name="lift-catalog" />
       <Stack.Screen name="weekday-lifts" />

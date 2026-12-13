@@ -9,13 +9,9 @@ import { Screen } from '../components/Screen'
 import { Toast, type ToastKind } from '../components/Toast'
 import { TrashButton } from '../components/TrashButton'
 import { useScreenStyles } from '../theme/ThemeProvider'
+import { foodDetail } from '../lib/composition'
 import { isFoodInUseError } from '../lib/foodDelete'
 import { deleteFood, loadFoods, measureLabel, type Food } from '../lib/gym'
-import {
-  foodBasisLabel,
-  foodTypeNutrition,
-  formatNutrientTotal,
-} from '../lib/nutrition'
 
 export default function FoodCatalogScreen() {
   const screen = useScreenStyles()
@@ -27,6 +23,8 @@ export default function FoodCatalogScreen() {
     title: string
     subtitle?: string
     rows: InfoListRow[]
+    followTitle?: string
+    followRows?: InfoListRow[]
   } | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Food | null>(null)
   const [toast, setToast] = useState<{ kind: ToastKind; message: string } | null>(null)
@@ -49,15 +47,13 @@ export default function FoodCatalogScreen() {
   )
 
   function showFoodInfo(food: Food) {
-    const lines = foodTypeNutrition(food)
+    const detail = foodDetail(food)
     setInfoModal({
       title: food.name,
-      subtitle: foodBasisLabel(food.measure, food.basis, { isOther: food.is_other }),
-      rows: lines.map((line) => ({
-        key: line.id,
-        label: line.name,
-        value: `${formatNutrientTotal(line.total)} ${line.unit}`,
-      })),
+      subtitle: detail.subtitle,
+      rows: detail.nutrientRows,
+      followTitle: 'Made from',
+      followRows: detail.partRows,
     })
   }
 
@@ -85,13 +81,22 @@ export default function FoodCatalogScreen() {
     <View style={{ flex: 1 }}>
       <Screen
         footer={
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/new-food')}
-            style={screen.save}
-          >
-            <Text style={screen.buttonText}>Add New Food</Text>
-          </Pressable>
+          <View style={{ gap: 10 }}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/new-food')}
+              style={screen.save}
+            >
+              <Text style={screen.buttonText}>Add New Food</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/new-composition')}
+              style={screen.secondaryButton}
+            >
+              <Text style={screen.secondaryButtonText}>Add composition</Text>
+            </Pressable>
+          </View>
         }
       >
         <Text style={screen.title}>Food Catalog</Text>
@@ -106,6 +111,7 @@ export default function FoodCatalogScreen() {
                   <View style={screen.rowMain}>
                     <Text style={screen.rowTitle}>{food.name}</Text>
                     <Text style={screen.muted}>{measureLabel(food.measure)}</Text>
+                    {food.parts.length > 0 ? <Text style={screen.muted}>Composition</Text> : null}
                   </View>
                   <View style={screen.choiceTrail}>
                     <TrashButton onPress={() => setPendingDelete(food)} />
@@ -126,6 +132,8 @@ export default function FoodCatalogScreen() {
         title={infoModal?.title ?? ''}
         subtitle={infoModal?.subtitle}
         rows={infoModal?.rows ?? []}
+        followTitle={infoModal?.followTitle}
+        followRows={infoModal?.followRows}
         emptyMessage="No nutrients defined for this food."
         onClose={() => setInfoModal(null)}
       />

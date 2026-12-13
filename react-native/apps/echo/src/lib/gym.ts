@@ -72,6 +72,14 @@ export type FoodNutrient = {
   nutrient: Nutrient
 }
 
+/** One catalog food included in a composition, with the amount in that food's measure. */
+export type FoodPart = {
+  id: string
+  name: string
+  measure: Measure
+  amount: number
+}
+
 export type Food = {
   id: string
   name: string
@@ -80,6 +88,8 @@ export type Food = {
   /** One-off log entry; hidden from the food catalog. */
   is_other: boolean
   nutrients: FoodNutrient[]
+  /** Empty when this food's nutrients were entered directly. */
+  parts: FoodPart[]
 }
 
 export type Intake = {
@@ -320,6 +330,56 @@ export async function saveNutrientGoals(
   fail(milestoneError)
 }
 
+type FoodNutrientRow = {
+  amount: number | string
+  nutrient: Nutrient
+}
+
+type FoodPartRow = {
+  amount: number | string
+  component: { id: string; name: string; measure: Measure } | null
+}
+
+type FoodRow = {
+  id: string
+  name: string
+  measure: Measure
+  basis: Basis
+  is_other?: boolean
+  food_nutrients?: FoodNutrientRow[] | null
+  parts?: FoodPartRow[] | null
+}
+
+const FOOD_ROW_SELECT =
+  'id, name, measure, basis, is_other, food_nutrients(amount, nutrient:nutrients(id, name, unit)), parts:food_composition_parts(amount, component:foods!food_composition_parts_component_food_id_fkey(id, name, measure))'
+
+function mapFood(row: FoodRow): Food {
+  const parts = (row.parts ?? []).flatMap((part) => {
+    if (!part.component) return []
+    return [
+      {
+        id: part.component.id,
+        name: part.component.name,
+        measure: part.component.measure,
+        amount: Number(part.amount),
+      },
+    ]
+  })
+  parts.sort((a, b) => a.name.localeCompare(b.name))
+  return {
+    id: row.id,
+    name: row.name,
+    measure: row.measure,
+    basis: row.basis,
+    is_other: Boolean(row.is_other),
+    nutrients: (row.food_nutrients ?? []).map((item) => ({
+      amount: Number(item.amount),
+      nutrient: item.nutrient,
+    })),
+    parts,
+  }
+}
+
 export async function loadFoods(forUserId?: string): Promise<Food[]> {
   let userId = forUserId
   if (!userId) {
@@ -330,30 +390,12 @@ export async function loadFoods(forUserId?: string): Promise<Food[]> {
   if (!userId) throw new Error('Not signed in')
   const { data, error } = await db()
     .from('foods')
-    .select(
-      'id, name, measure, basis, is_other, food_nutrients(amount, nutrient:nutrients(id, name, unit))',
-    )
+    .select(FOOD_ROW_SELECT)
     .eq('user_id', userId)
     .eq('is_other', false)
     .order('name')
   fail(error)
-  return (data ?? []).map((row) => {
-    const nutrients = (row.food_nutrients ?? []) as unknown as {
-      amount: number
-      nutrient: Nutrient
-    }[]
-    return {
-      id: row.id as string,
-      name: row.name as string,
-      measure: row.measure as Measure,
-      basis: row.basis as Basis,
-      is_other: Boolean(row.is_other),
-      nutrients: nutrients.map((item) => ({
-        amount: Number(item.amount),
-        nutrient: item.nutrient,
-      })),
-    }
-  })
+  return (data ?? []).map((row) => mapFood(row as unknown as FoodRow))
 }
 
 export async function deleteFood(foodId: string): Promise<void> {
@@ -379,6 +421,23 @@ export async function createFood(input: {
   return data as string
 }
 
+/** Catalog food whose nutrients are the parts combined. The parts stay on it. */
+export async function createFoodComposition(input: {
+  name: string
+  measure: Measure
+  basis: Basis
+  parts: { food_id: string; amount: number }[]
+}): Promise<string> {
+  const { data, error } = await db().rpc('create_food_composition', {
+    p_name: input.name,
+    p_measure: input.measure,
+    p_basis: input.basis,
+    p_parts: input.parts,
+  })
+  fail(error)
+  return data as string
+}
+
 /** One-off nutrient log: not added to the food catalog. */
 export async function logOtherIntake(input: {
   name: string
@@ -399,21 +458,14 @@ export async function loadIntakes(userId: string, day: string): Promise<Intake[]
   const { data, error } = await db()
     .from('intakes')
     .select(
-      'id, amount, logged_on, source_habit_id, source_habit_frequency_index, food:foods!intakes_food_id_fkey(id, name, measure, basis, is_other, food_nutrients(amount, nutrient:nutrients(id, name, unit))), source_habit:habits!intakes_source_habit_id_fkey(id, name)',
+      `id, amount, logged_on, source_habit_id, source_habit_frequency_index, food:foods!intakes_food_id_fkey(${FOOD_ROW_SELECT}), source_habit:habits!intakes_source_habit_id_fkey(id, name)`,
     )
     .eq('user_id', userId)
     .eq('logged_on', day)
     .order('created_at')
   fail(error)
   return (data ?? []).map((row) => {
-    const food = row.food as unknown as {
-      id: string
-      name: string
-      measure: Measure
-      basis: Basis
-      is_other?: boolean
-      food_nutrients?: { amount: number; nutrient: Nutrient }[]
-    }
+    const food = row.food as unknown as FoodRow
     const sourceHabit = row.source_habit as unknown as { id: string; name: string } | null
     return {
       id: row.id as string,
@@ -425,17 +477,7 @@ export async function loadIntakes(userId: string, day: string): Promise<Intake[]
         row.source_habit_frequency_index == null
           ? null
           : Number(row.source_habit_frequency_index),
-      food: {
-        id: food.id,
-        name: food.name,
-        measure: food.measure,
-        basis: food.basis,
-        is_other: Boolean(food.is_other),
-        nutrients: (food.food_nutrients ?? []).map((item) => ({
-          amount: Number(item.amount),
-          nutrient: item.nutrient,
-        })),
-      },
+      food: mapFood(food),
     }
   })
 }
