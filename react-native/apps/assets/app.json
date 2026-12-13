@@ -93,6 +93,12 @@
           "faceIDPermission": "Assets can use Face ID to protect your account on this device."
         }
       ],
+      [
+        "expo-widgets",
+        {
+          "frequentUpdates": true
+        }
+      ],
       "./plugins/withIosProductName"
     ],
     "experiments": {

@@ -96,6 +96,8 @@ pnpm ios:release-device
 
 If several phones are paired, pass one UDID: `--device <UDID>` or `DEVICE_UDID=<UDID>`. Keep the phone unlocked during install/launch.
 
+The script keeps an existing `apps/<app>/ios` folder. It runs `expo prebuild --no-clean`, which updates Expo.plist (production channel, updates enabled) inside that project. `pod install` then only reconciles changes, and Xcode rebuilds incrementally. Do not delete `ios` before installing. A missing `ios` folder is created on the first run.
+
 **After every Release install (mandatory):** update [`apps/echo/ota-target-runtimes.json`](./apps/echo/ota-target-runtimes.json) with this binary’s runtime fingerprints, then commit that file. Production OTA publishes pin to those hashes; if the JSON lacks the hash of the phone you just installed, new `pnpm update:production` OTAs never reach it.
 
 **Several iPhones (different Macs):** two Macs building the same commit can produce different iOS fingerprints. So `"ios"` in that JSON is a map with **one entry per installed iPhone** (`{"<deviceKey>": {"hash": "…"}}`), and `pnpm update:production` publishes each update once per distinct iOS hash (Android once). Installing on one phone adds or replaces only that phone’s entry; other phones keep theirs and keep receiving OTAs. Delete an entry only when that phone no longer runs this binary (an extra entry just costs one extra publish).

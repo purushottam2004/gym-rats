@@ -17,6 +17,7 @@
     "test": "node --experimental-strip-types --test src/theme/appearancePreference.test.ts"
   },
   "dependencies": {
+    "@expo/ui": "~58.1.2",
     "@react-native-community/datetimepicker": "9.2.1",
     "@react-native-community/netinfo": "12.0.1",
     "@react-native-community/slider": "5.2.1",
@@ -58,6 +59,7 @@
     "expo-updates": "~58.0.23",
     "expo-video": "~58.0.14",
     "expo-web-browser": "~58.1.0",
+    "expo-widgets": "~58.0.33",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

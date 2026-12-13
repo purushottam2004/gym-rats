@@ -56,5 +56,6 @@ Root **[../AGENTS.md](../AGENTS.md)** also requires this. This app uses `runtime
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
+- Do not delete an existing `apps/<app>/ios` folder. `scripts/install-ios-release.sh` runs `expo prebuild --platform ios --no-install --no-clean`, which updates Expo.plist in place and leaves Pods installed. `expo prebuild` without `--no-clean` deletes `ios` and the next Release install reinstalls CocoaPods and recompiles native code from scratch.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

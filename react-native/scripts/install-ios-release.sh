@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build a Release binary wired to the Expo Update *production*
 # channel, and install it on a connected physical iPhone.
+# Keeps an existing ios/ folder (expo prebuild --no-clean). Do not delete it.
 # Default app is Echo. Pass --app threads or --app assets for the others.
 # No Metro — JS is embedded; later `eas update --channel production`
 # (or pnpm update:production) can OTA into this install when the
@@ -204,12 +205,14 @@ DEVICE="$(pick_device)"
 [[ -n "$DEVICE" ]] || die "empty device UDID"
 echo "==> target device: $DEVICE"
 
-# Fresh prebuild so Expo.plist gets updates URL + production channel.
-# A stale ios/ tree can leave EXUpdatesEnabled=false and block all OTAs.
-echo "==> expo prebuild (ios, refresh Expo.plist)"
+# Keep an existing ios/ project. `expo prebuild` without --no-clean deletes it
+# ("Clearing ios"), which throws away Pods and forces a full native rebuild.
+# --no-clean still applies app.json and config plugins, including Expo.plist
+# (updates URL + production channel). A missing ios/ directory is created.
+echo "==> expo prebuild (ios, keep existing native project)"
 (
   cd "$RN_DIR"
-  pnpm exec expo prebuild --platform ios --no-install
+  pnpm exec expo prebuild --platform ios --no-install --no-clean
 )
 PLIST_PRE="$RN_DIR/ios/$NATIVE_PROJECT/Supporting/Expo.plist"
 if [[ ! -f "$PLIST_PRE" ]]; then
@@ -224,6 +227,20 @@ if [[ -f "$PLIST_PRE" ]]; then
   [[ "$enabled" == "true" ]] || die "Expo.plist EXUpdatesEnabled is not true after prebuild"
   [[ "$channel" == "production" ]] || die "Expo.plist channel is '$channel' (want production)"
   echo "    Expo.plist OK (enabled=$enabled, channel=$channel)"
+fi
+
+echo "==> pod install"
+(
+  cd "$RN_DIR/ios"
+  pod install
+)
+# Precompiled Expo frameworks link the prebuilt React.framework. If pod install
+# fell back to compiling React Native from source (its artifact probe on
+# repo.reactnative.dev failed or was intercepted), the app either dies at launch
+# or loads two React copies and every Expo view (expo-image, expo-video) is
+# "not registered". Do not wrap or stub curl to skip downloads.
+if ! grep -q "React-Core-prebuilt" "$RN_DIR/ios/Podfile.lock"; then
+  die "pod install chose to build React Native from source (no React-Core-prebuilt in Podfile.lock). Expo views would break. Check network access to repo.reactnative.dev and re-run."
 fi
 
 echo "==> expo run:ios (Release, production channel, no Metro)"

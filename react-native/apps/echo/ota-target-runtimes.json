@@ -9,9 +9,14 @@
       "hash": "1d1a219f00df4d84028faef86e045dbd2ef12eef",
       "updatedAt": "2026-12-05",
       "updatedBy": "Release install on the connected iPhone 15; launch needs Trust"
+    },
+    "iphone-5d748f39d2": {
+      "hash": "32fd65808f649c4b0853d420714f43b5d1c804b2",
+      "updatedAt": "2026-12-13",
+      "updatedBy": "install-ios-release.sh on Unknown_fa:da:47:c8:48:b1 2026-12-13"
     }
   },
   "android": "168b190409eddc078683632a1688f03a720545fe",
-  "updatedAt": "2026-12-05",
-  "updatedBy": "Release install on the connected iPhone 15; launch needs Trust"
+  "updatedAt": "2026-12-13",
+  "updatedBy": "install-ios-release.sh on Unknown_fa:da:47:c8:48:b1 2026-12-13"
 }
