@@ -85,45 +85,48 @@ export default function MemberScreen() {
 
   const load = useCallback(async () => {
     if (!id) return
-    try {
-      const [
-        nextProfile,
-        nextIntakes,
-        nextSets,
-        nextPlanned,
-        nextGoals,
-        nextHabits,
-        nextHabitSections,
-        nextHabitCounts,
-        nextBooks,
-      ] = await Promise.all([
-        loadProfile(id),
-        loadIntakes(id, day),
-        loadSets(id, day),
-        loadWeekdayLifts(id, weekdayFromDay(day)),
-        loadNutrientGoals(id),
-        loadHabits(id),
-        loadHabitSections(id),
-        loadHabitDayCounts(id, day),
-        loadBooks(id),
-      ])
-      const nextChapters = await loadBookChapters(nextBooks.map((book) => book.id))
-      setProfile(nextProfile)
-      setIntakes(nextIntakes)
-      setSets(nextSets)
-      setPlannedLifts(nextPlanned)
-      setGoals(nextGoals)
-      setHabits(nextHabits)
-      setHabitSections(nextHabitSections)
-      setHabitCounts(nextHabitCounts)
-      setBooks(nextBooks)
-      setBookChapters(nextChapters)
-      setError(null)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not open this person')
-    } finally {
-      setHydrated(true)
+    // Load sections independently. One failing query (e.g. diet embed) must not
+    // wipe lifts / habits / books that already succeeded.
+    const settled = await Promise.allSettled([
+      loadProfile(id),
+      loadIntakes(id, day),
+      loadSets(id, day),
+      loadWeekdayLifts(id, weekdayFromDay(day)),
+      loadNutrientGoals(id),
+      loadHabits(id),
+      loadHabitSections(id),
+      loadHabitDayCounts(id, day),
+      loadBooks(id),
+    ])
+    const value = <T,>(index: number, fallback: T): T => {
+      const result = settled[index]
+      return result?.status === 'fulfilled' ? (result.value as T) : fallback
     }
+    const firstError = settled.find((result) => result.status === 'rejected')
+    const nextBooks = value<Book[]>(8, [])
+    let nextChapters: BookChapter[] = []
+    try {
+      nextChapters = await loadBookChapters(nextBooks.map((book) => book.id))
+    } catch {
+      nextChapters = []
+    }
+    setProfile(value<Profile | null>(0, null))
+    setIntakes(value<Intake[]>(1, []))
+    setSets(value<SetLog[]>(2, []))
+    setPlannedLifts(value<Lift[]>(3, []))
+    setGoals(value<NutrientGoal[]>(4, []))
+    setHabits(value<Habit[]>(5, []))
+    setHabitSections(value<HabitSection[]>(6, []))
+    setHabitCounts(value<HabitDayCount[]>(7, []))
+    setBooks(nextBooks)
+    setBookChapters(nextChapters)
+    if (firstError && firstError.status === 'rejected') {
+      const reason = firstError.reason
+      setError(reason instanceof Error ? reason.message : 'Could not open this person')
+    } else {
+      setError(null)
+    }
+    setHydrated(true)
   }, [id, day])
 
   useFocusEffect(
