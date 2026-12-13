@@ -1,6 +1,6 @@
 # Assets
 
-Expo app. The home-screen name is Assets. Sign-in is the same email and password screen as Echo and Threads. After sign-in the screen is empty, with Sign out.
+Expo app. The home-screen name is Assets. Sign-in is the shared Forge screen (`@rn/ui`), the same email and password as Echo and Threads. After sign-in the screen is empty, with Sign out.
 
 The iOS binary’s product name is `AssetsApp`, not `Assets`. A product named Assets collides with the bundled `assets` directory on a case-insensitive disk, and the Release bundle step fails. `plugins/withIosProductName.js` renames the binary during prebuild. `CFBundleDisplayName` stays Assets.
 

@@ -10,7 +10,7 @@
   "scripts": {
     "lint": "eslint .",
     "type-check": "tsc --noEmit -p tsconfig.json",
-    "test": "node --experimental-strip-types --test src/chrome.test.ts"
+    "test": "node --experimental-strip-types --test src/chrome.test.ts src/forgeLoginModel.test.ts"
   },
   "peerDependencies": {
     "react": "*",
