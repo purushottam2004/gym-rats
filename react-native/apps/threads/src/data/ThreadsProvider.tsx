@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { AppState } from 'react-native'
 import { useAuth } from '@rn/auth'
 import { loadWorkspace } from '../lib/db'
 import type { Role, Thread } from '../lib/model'
@@ -64,6 +65,15 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
       cancelled = true
     }
   }, [userId])
+
+  // iOS ends Live Activities after hours and users can swipe them away.
+  useEffect(() => {
+    if (!userId || loadedFor !== userId) return
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void syncPrimaryRoleLiveActivity(roles)
+    })
+    return () => subscription.remove()
+  }, [userId, loadedFor, roles])
 
   const value = useMemo<ThreadsContextValue>(() => {
     if (!userId) {

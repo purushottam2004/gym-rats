@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { parseLiveActivityEnabled } from './liveActivityPreference.ts'
 import {
   activeRoles,
   directChildren,
@@ -245,5 +246,18 @@ describe('threadsEmptyMessage', () => {
       }),
       null,
     )
+  })
+})
+
+describe('parseLiveActivityEnabled', () => {
+  it('is on by default', () => {
+    assert.equal(parseLiveActivityEnabled(null), true)
+    assert.equal(parseLiveActivityEnabled(undefined), true)
+    assert.equal(parseLiveActivityEnabled(''), true)
+  })
+
+  it('reads the saved choice', () => {
+    assert.equal(parseLiveActivityEnabled('on'), true)
+    assert.equal(parseLiveActivityEnabled('off'), false)
   })
 })

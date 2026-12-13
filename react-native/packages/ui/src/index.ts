@@ -7,6 +7,7 @@ export {
   darkChrome,
   lightChrome,
   type AccountRow,
+  type AccountSwitch,
   type AppearanceValue,
   type ChromeColors,
   type ChromeScheme,

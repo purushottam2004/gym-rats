@@ -58,3 +58,10 @@ export type AccountRow = {
   trail?: string
   onPress: () => void
 }
+
+export type AccountSwitch = {
+  key: string
+  label: string
+  value: boolean
+  onValueChange: (next: boolean) => void
+}

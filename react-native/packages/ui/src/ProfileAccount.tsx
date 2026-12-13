@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native'
 import {
   APPEARANCE_OPTIONS,
   chromeColors,
   type AccountRow,
+  type AccountSwitch,
   type AppearanceValue,
   type ChromeScheme,
 } from './chrome'
@@ -14,6 +15,7 @@ type Props = {
   email?: string | null
   onSignOut: () => void
   rows?: AccountRow[]
+  switches?: AccountSwitch[]
 }
 
 /** Profile settings block shared by Echo, Threads, and Assets. */
@@ -24,6 +26,7 @@ export function ProfileAccount({
   email,
   onSignOut,
   rows = [],
+  switches = [],
 }: Props) {
   const colors = chromeColors(scheme)
   const styles = createStyles(colors)
@@ -53,6 +56,20 @@ export function ProfileAccount({
           )
         })}
       </View>
+      {switches.length > 0 ? (
+        <View style={styles.card}>
+          {switches.map((item, index) => (
+            <View key={item.key} style={[styles.row, index === 0 && styles.rowFirst]}>
+              <Text style={styles.rowTitle}>{item.label}</Text>
+              <Switch
+                accessibilityLabel={item.label}
+                onValueChange={item.onValueChange}
+                value={item.value}
+              />
+            </View>
+          ))}
+        </View>
+      ) : null}
       <View style={styles.card}>
         {rows.map((row, index) => (
           <Pressable

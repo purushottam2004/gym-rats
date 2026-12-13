@@ -1,10 +1,13 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 import { useAuth } from '@rn/auth'
-import { ProfileAccount, ProfileName } from '@rn/ui'
+import { ProfileAccount, ProfileName, type AccountSwitch } from '@rn/ui'
 import { RoleAvatar } from '../components/RoleAvatar'
+import { useThreads } from '../data/ThreadsProvider'
 import { loadAccountProfile } from '../lib/db'
+import { loadLiveActivityEnabled, saveLiveActivityEnabled } from '../lib/liveActivityPreference'
+import { syncPrimaryRoleLiveActivity } from '../lib/primaryRoleLiveActivity'
 import { useTheme } from '../theme/ThemeProvider'
 import { Banner, Screen } from '../ui/chrome'
 
@@ -14,6 +17,24 @@ export default function ProfileScreen() {
   const [name, setName] = useState<string | null>(null)
   const [path, setPath] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const { roles } = useThreads()
+  const [liveActivity, setLiveActivity] = useState(loadLiveActivityEnabled)
+
+  const switches: AccountSwitch[] =
+    Platform.OS === 'ios'
+      ? [
+          {
+            key: 'live-activity',
+            label: 'Show role in Dynamic Island',
+            value: liveActivity,
+            onValueChange: (next) => {
+              setLiveActivity(next)
+              saveLiveActivityEnabled(next)
+              void syncPrimaryRoleLiveActivity(roles)
+            },
+          },
+        ]
+      : []
 
   useFocusEffect(
     useCallback(() => {
@@ -44,6 +65,7 @@ export default function ProfileScreen() {
         onSignOut={() => void signOut()}
         preference={preference}
         scheme={resolved}
+        switches={switches}
       />
     </Screen>
   )
