@@ -21,6 +21,10 @@ Metro for Threads defaults to port **8082** so it can run beside Echo on **8081*
 
 Threads can show the **primary** active role on the Lock Screen and Dynamic Island via `expo-widgets` Live Activities. That needs the `expo-widgets` native target — a **new Release binary** after the plugin lands. JS-only OTAs cannot enable it on an older install. After `install-ios-release.sh --app threads`, commit the updated `ota-target-runtimes.json`.
 
+## Web on Vercel
+
+Set the project Root Directory to `react-native/apps/threads`. [`vercel.json`](./vercel.json) matches Echo: `expo export -p web`, output `dist`, and a rewrite of `/:path*` to `/`.
+
 ## Install a Release build on an iPhone
 
 Same path as Echo: a production-mode binary with JS embedded, wired to the Expo Update `production` channel. Needs Xcode signing, Developer Mode, and `apps/threads/.env` pointed at hosted Supabase (not `127.0.0.1`).

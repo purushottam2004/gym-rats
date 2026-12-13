@@ -41,6 +41,8 @@ A file inside an app's `src/app/` becomes a route. Clients and helpers stay outs
 | Auth storage | expo-sqlite `localStorage` | Expo's Supabase session store. The import is a no-op on web |
 | Styling | React Native `StyleSheet` | Login and home are small screens. Add NativeWind later if you want Tailwind `className`s |
 
+Vercel web deploys use the app directory as Root Directory. Each app has the same [`vercel.json`](./apps/echo/vercel.json): `expo export -p web`, output `dist`, framework unset, and a rewrite of `/:path*` to `/` so a refresh on a client route does not 404. Copies: [`apps/echo/vercel.json`](./apps/echo/vercel.json), [`apps/threads/vercel.json`](./apps/threads/vercel.json), [`apps/assets/vercel.json`](./apps/assets/vercel.json).
+
 Setup: [SETUP_GUIDE.md](./SETUP_GUIDE.md). Contribution rules: [CONTRIBUTING.md](./CONTRIBUTING.md). Tests: [TESTING.md](./TESTING.md).
 
 ## Over-the-air updates

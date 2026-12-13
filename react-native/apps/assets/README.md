@@ -19,6 +19,10 @@ pnpm --filter assets start
 
 Metro for Assets defaults to port **8083** so it can run beside Echo on **8081** and Threads on **8082**.
 
+## Web on Vercel
+
+Set the project Root Directory to `react-native/apps/assets`. [`vercel.json`](./vercel.json) matches Echo: `expo export -p web`, output `dist`, and a rewrite of `/:path*` to `/`.
+
 ## Install a Release build on an iPhone
 
 Same path as Echo and Threads: a production-mode binary with JS embedded, wired to the Expo Update `production` channel. Needs Xcode signing, Developer Mode, and `apps/assets/.env` pointed at hosted Supabase (not `127.0.0.1`).
