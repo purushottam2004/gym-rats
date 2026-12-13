@@ -71,6 +71,7 @@ function Navigation() {
       <Stack.Screen name="add-set" />
       <Stack.Screen name="lift-catalog" />
       <Stack.Screen name="weekday-lifts" />
+      <Stack.Screen name="import-schedule" />
       <Stack.Screen name="new-lift" />
       <Stack.Screen name="manage-muscles" />
       <Stack.Screen name="edit-muscle" />

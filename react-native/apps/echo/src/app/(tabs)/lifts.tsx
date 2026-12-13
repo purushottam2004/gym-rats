@@ -6,7 +6,7 @@ import {
   useAudioRecorderState,
 } from 'expo-audio'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { BookOpen, CalendarDays, Dumbbell, Mic, Plus } from 'lucide-react-native'
+import { BookOpen, CalendarDays, Download, Dumbbell, Mic, Plus } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { useAuth } from '../../auth/AuthProvider'
@@ -24,8 +24,8 @@ import { Toast, type ToastKind } from '../../components/Toast'
 import { useScreenStyles, useTheme } from '../../theme/ThemeProvider'
 import {
   deleteSet,
+  loadPlannedLiftsForDay,
   loadSets,
-  loadWeekdayLifts,
   logSetFromVoice,
   type Lift,
   type SetLog,
@@ -85,7 +85,7 @@ export default function LiftsScreen() {
     try {
       const [loadedSets, planRows] = await Promise.all([
         loadSets(userId, day),
-        loadWeekdayLifts(userId, weekdayFromDay(day)),
+        loadPlannedLiftsForDay(userId, day),
       ])
       setRows(loadedSets)
       setPlanned(planRows)
@@ -216,6 +216,14 @@ export default function LiftsScreen() {
                   ]}
                 >
                   <Mic color={recording ? colors.accentText : ACTION_ICON} size={20} strokeWidth={2.25} />
+                </Pressable>
+                <Pressable
+                  accessibilityLabel="Import schedule"
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/import-schedule', params: { day } })}
+                  style={({ pressed }) => [screen.iconActionButton, pressed && screen.rowPressed]}
+                >
+                  <Download color={ACTION_ICON} size={20} strokeWidth={2.25} />
                 </Pressable>
               </View>
             </View>

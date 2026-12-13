@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router'
 import {
   BookOpen,
   CalendarDays,
+  Download,
   Dumbbell,
   Image as ImageIcon,
   MessageCircle,
@@ -88,6 +89,9 @@ function IconActionRow({
         </View>
         <View style={screen.iconActionButton}>
           <Mic color={colors.accent} size={20} strokeWidth={2.25} />
+        </View>
+        <View style={screen.iconActionButton}>
+          <Download color={colors.accent} size={20} strokeWidth={2.25} />
         </View>
       </View>
     </View>

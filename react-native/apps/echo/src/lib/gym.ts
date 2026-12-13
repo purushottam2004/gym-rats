@@ -19,6 +19,8 @@ import type { NutrientGoalMilestone } from './nutrientTargetReminders'
 import type { ReactionRow } from './postSocial'
 import type { Book, BookChapter } from './bookSchedule'
 import { invokeEdgeFunctionWithRetry } from './edgeFunctionRetry'
+import { mergeLiftLists, liftIdsToMerge } from './importSchedule'
+import { weekdayFromDay } from './weekday'
 import {
   bytesToBase64,
   parseBookPhotoEstimateResponse,
@@ -666,6 +668,135 @@ export async function loadWeekdayLifts(userId: string, weekday: number): Promise
     .order('created_at', { ascending: true })
   fail(error)
   return (data ?? []).map((row) => mapLiftRow(row.lift as unknown as Record<string, unknown>))
+}
+
+/** One-day overlay lifts (import without writing weekday_lifts). */
+export async function loadDayLifts(userId: string, day: string): Promise<Lift[]> {
+  const { data, error } = await db()
+    .from('day_lifts')
+    .select(`position, lift:lifts!day_lifts_lift_id_fkey(${LIFT_SELECT})`)
+    .eq('user_id', userId)
+    .eq('logged_on', day)
+    .order('position', { ascending: true })
+    .order('created_at', { ascending: true })
+  fail(error)
+  return (data ?? []).map((row) => mapLiftRow(row.lift as unknown as Record<string, unknown>))
+}
+
+/**
+ * Planned cards for a calendar day: recurring weekday plan, then one-day overlays
+ * not already on that plan.
+ */
+export async function loadPlannedLiftsForDay(userId: string, day: string): Promise<Lift[]> {
+  const [weekdayRows, dayRows] = await Promise.all([
+    loadWeekdayLifts(userId, weekdayFromDay(day)),
+    loadDayLifts(userId, day),
+  ])
+  return mergeLiftLists(weekdayRows, dayRows)
+}
+
+/** People you share at least one group with (excluding yourself). */
+export async function loadGroupFriends(excludeUserId: string): Promise<Profile[]> {
+  const groups = await loadGroups()
+  const byId = new Map<string, Profile>()
+  await Promise.all(
+    groups.map(async (group) => {
+      const members = await loadMembers(group.id)
+      for (const member of members) {
+        if (member.id === excludeUserId) continue
+        byId.set(member.id, {
+          id: member.id,
+          display_name: member.display_name,
+          avatar_path: member.avatar_path,
+        })
+      }
+    }),
+  )
+  return [...byId.values()].sort((a, b) =>
+    (a.display_name ?? '').localeCompare(b.display_name ?? '', undefined, { sensitivity: 'base' }),
+  )
+}
+
+/**
+ * Merge source user's weekday plan into the destination user's recurring plan for
+ * `targetWeekday`. Existing lifts stay; only missing lifts are appended.
+ */
+export async function mergeWeekdaySchedule(input: {
+  sourceUserId: string
+  sourceWeekday: number
+  targetUserId: string
+  targetWeekday: number
+}): Promise<number> {
+  const [source, existing] = await Promise.all([
+    loadWeekdayLifts(input.sourceUserId, input.sourceWeekday),
+    loadWeekdayLifts(input.targetUserId, input.targetWeekday),
+  ])
+  const toAdd = liftIdsToMerge(
+    existing.map((lift) => lift.id),
+    source.map((lift) => lift.id),
+  )
+  if (toAdd.length === 0) return 0
+  const { data: positionRows, error: positionError } = await db()
+    .from('weekday_lifts')
+    .select('position')
+    .eq('user_id', input.targetUserId)
+    .eq('weekday', input.targetWeekday)
+  fail(positionError)
+  let position =
+    (positionRows ?? []).reduce((max, row) => Math.max(max, row.position as number), -1) + 1
+  for (const liftId of toAdd) {
+    const { error } = await db().from('weekday_lifts').insert({
+      user_id: input.targetUserId,
+      weekday: input.targetWeekday,
+      lift_id: liftId,
+      position,
+    })
+    if (error && !/duplicate|unique/i.test(error.message)) fail(error)
+    position += 1
+  }
+  return toAdd.length
+}
+
+/**
+ * Merge source user's weekday plan into one-day overlays for `targetDay`.
+ * Does not change weekday_lifts. Existing day/plan lifts are skipped.
+ */
+export async function mergeDayScheduleOverlay(input: {
+  sourceUserId: string
+  sourceWeekday: number
+  targetUserId: string
+  targetDay: string
+}): Promise<number> {
+  const [source, weekdayPlan, dayPlan] = await Promise.all([
+    loadWeekdayLifts(input.sourceUserId, input.sourceWeekday),
+    loadWeekdayLifts(input.targetUserId, weekdayFromDay(input.targetDay)),
+    loadDayLifts(input.targetUserId, input.targetDay),
+  ])
+  const already = new Set([
+    ...weekdayPlan.map((lift) => lift.id),
+    ...dayPlan.map((lift) => lift.id),
+  ])
+  const toAdd = liftIdsToMerge(already, source.map((lift) => lift.id))
+  if (toAdd.length === 0) return 0
+  const { data: positionRows, error: positionError } = await db()
+    .from('day_lifts')
+    .select('position')
+    .eq('user_id', input.targetUserId)
+    .eq('logged_on', input.targetDay)
+  fail(positionError)
+  let position =
+    (positionRows ?? []).reduce((max, row) => Math.max(max, row.position as number), -1) + 1
+  for (const liftId of toAdd) {
+    const { error } = await db().from('day_lifts').insert({
+      user_id: input.targetUserId,
+      logged_on: input.targetDay,
+      lift_id: liftId,
+      position,
+    })
+    if (error && !/duplicate|unique/i.test(error.message)) fail(error)
+    position += 1
+  }
+  return toAdd.length
 }
 
 export async function addWeekdayLift(input: {

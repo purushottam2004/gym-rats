@@ -29,9 +29,9 @@ import {
   loadIntakes,
   loadLifts,
   loadNutrientGoals,
+  loadPlannedLiftsForDay,
   loadProfile,
   loadSets,
-  loadWeekdayLifts,
   measureLabel,
   type Food,
   type Habit,
@@ -47,7 +47,6 @@ import { formatHabitCompletedAt } from '../../lib/habitReminders'
 import { habitSectionCardsForDay } from '../../lib/habitSchedule'
 import { liftCardsForDay } from '../../lib/liftCards'
 import { localDate } from '../../lib/localDate'
-import { weekdayFromDay } from '../../lib/weekday'
 import { foodDetail } from '../../lib/composition'
 import {
   formatNutrientTotal,
@@ -89,10 +88,10 @@ export default function MemberScreen() {
     // wipe lifts / habits / books that already succeeded.
     const settled = await Promise.allSettled([
       loadProfile(id),
-      loadIntakes(id, day),
-      loadSets(id, day),
-      loadWeekdayLifts(id, weekdayFromDay(day)),
-      loadNutrientGoals(id),
+        loadIntakes(id, day),
+        loadSets(id, day),
+        loadPlannedLiftsForDay(id, day),
+        loadNutrientGoals(id),
       loadHabits(id),
       loadHabitSections(id),
       loadHabitDayCounts(id, day),
