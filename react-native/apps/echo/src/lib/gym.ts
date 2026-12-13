@@ -351,7 +351,7 @@ type FoodRow = {
 }
 
 const FOOD_ROW_SELECT =
-  'id, name, measure, basis, is_other, food_nutrients(amount, nutrient:nutrients(id, name, unit)), parts:food_composition_parts(amount, component:foods!food_composition_parts_component_food_id_fkey(id, name, measure))'
+  'id, name, measure, basis, is_other, food_nutrients(amount, nutrient:nutrients(id, name, unit)), parts:food_composition_parts!food_composition_parts_food_id_fkey(amount, component:foods!food_composition_parts_component_food_id_fkey(id, name, measure))'
 
 function mapFood(row: FoodRow): Food {
   const parts = (row.parts ?? []).flatMap((part) => {
