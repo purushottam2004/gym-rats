@@ -6,7 +6,7 @@ pnpm workspace with Expo apps under `apps/` and shared packages under `packages/
 | --- | --- | --- |
 | [`apps/echo`](./apps/echo/) | `echo` | Echo (life logging). Production EAS / OTA target |
 | [`apps/threads`](./apps/threads/) | `threads` | Threads. Personal roles and work threads. Own production install + OTA target |
-| [`apps/assets`](./apps/assets/) | `assets` | Assets. Login, then an empty screen. Own production install + OTA target |
+| [`apps/assets`](./apps/assets/) | `assets` | Assets. Condition board of accounts (quantity + what they are doing) and transactions. Own production install + OTA target |
 
 Shared TypeScript: [`packages/auth`](./packages/auth/) (`@rn/auth`), [`packages/api`](./packages/api/) (`@rn/api`), [`packages/ui`](./packages/ui/) (`@rn/ui`, one profile chrome and the Forge login for every app).
 
@@ -20,7 +20,7 @@ The folder is `react-native/`. The workspace package name is `blankslate-react-n
 | `apps/echo/src/auth/` | Echo-only providers + re-exports of `@rn/auth` |
 | `apps/echo/src/lib/` | Echo product helpers; Supabase / FastAPI re-export `@rn/*` |
 | `apps/threads/src/app/` | Threads screens |
-| `apps/assets/src/app/` | Assets screens (login, then an empty home) |
+| `apps/assets/src/app/` | Assets screens (condition board, account, transaction) |
 | `packages/auth` | Shared Supabase session (`AuthProvider`, `useAuth`, `getSupabaseClient`) |
 | `packages/api` | Shared FastAPI client + Android emulator host rewrite |
 | `packages/ui` | Shared profile chrome (`ProfileAccount`) and the Forge login (`ForgeLogin`). One implementation for Echo, Threads, and Assets |

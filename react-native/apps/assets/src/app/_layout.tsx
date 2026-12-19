@@ -2,6 +2,7 @@ import { Stack, useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
+import { AssetsProvider } from '../data/AssetsProvider'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 
 function Navigation() {
@@ -39,7 +40,7 @@ function Navigation() {
     )
   }
 
-  return (
+  const stack = (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.page },
@@ -54,8 +55,14 @@ function Navigation() {
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
+      <Stack.Screen name="new-account" options={{ title: 'Add account' }} />
+      <Stack.Screen name="account/[id]" options={{ title: 'Account' }} />
+      <Stack.Screen name="edit-account" options={{ title: 'Edit account' }} />
+      <Stack.Screen name="new-transaction" options={{ title: 'Add transaction' }} />
     </Stack>
   )
+
+  return <AssetsProvider>{stack}</AssetsProvider>
 }
 
 export default function RootLayout() {

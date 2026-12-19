@@ -14,7 +14,7 @@
     "update:production": "bash ../../scripts/publish-production-ota.sh --app assets",
     "lint": "eslint .",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "test": "node --experimental-strip-types --test src/theme/appearancePreference.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/model.test.ts src/theme/appearancePreference.test.ts"
   },
   "dependencies": {
     "@expo/ui": "~58.1.2",

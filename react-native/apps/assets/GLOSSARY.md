@@ -1,0 +1,33 @@
+# Assets
+
+A personal board of what you have and what it is doing, so you can put it to better use. Quantity and a doing-status sit on every Account. Transactions change the quantity.
+
+## Language
+
+**Account**:
+One holding you log: a bank balance, a fund, API credits, a laptop, a phone, or any other entity. It has a name, a kind, a quantity in a unit, a doing-status, an optional description of why it sits there, and an optional location.
+_Avoid_: asset (as a second type), holding, wallet, item
+
+**Kind**:
+A label on an Account: Bank, Fund, Credits, Device, or Other. Kind does not split Accounts into different objects.
+_Avoid_: type, class, category (for this field)
+
+**Quantity**:
+How much is on the Account, in that Account's unit. The number on the Account is current. Creating the Account sets the opening quantity; later changes go through Transactions.
+_Avoid_: balance (when the unit is not money), amount (for the Account itself)
+
+**Unit**:
+The measure of the Quantity: INR, fund units, credits, count, or any short label you type.
+_Avoid_: currency (when the Account is not money)
+
+**Status**:
+What the Account is doing right now: Idle (sitting unused), Reserved (kept for a purpose), In use (under load or deployed), or Yielding (generating returns by itself).
+_Avoid_: state, condition, activity (for this field)
+
+**Transaction**:
+A plus or minus on one Account, with a description and a classification. It changes that Account's Quantity. Transactions are not deleted; a later Transaction reverses one.
+_Avoid_: entry, movement, posting, transfer (as the object — Transfer is a classification)
+
+**Classification**:
+The typed reason on a Transaction: Inflow, Outflow, Yield, Transfer, or Adjustment.
+_Avoid_: category, type (for this field)

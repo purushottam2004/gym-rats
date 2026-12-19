@@ -1,17 +1,66 @@
-import { Text, View } from 'react-native'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { AccountRow } from '../components/AccountRow'
+import { HeaderAddButton } from '../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../components/ProfileAvatarButton'
+import { useAssets } from '../data/AssetsProvider'
+import { accountsByStatus, accountsEmptyMessage, STATUS_LABEL } from '../lib/model'
 import { useChrome } from '../ui/chrome'
 
 export default function HomeScreen() {
   const { styles } = useChrome()
+  const router = useRouter()
+  const { ready, error, accounts, refresh } = useAssets()
+  const [refreshing, setRefreshing] = useState(false)
+
+  useFocusEffect(
+    useCallback(() => {
+      void refresh()
+    }, [refresh]),
+  )
+
+  const groups = accountsByStatus(accounts)
+  const empty = accountsEmptyMessage(accounts.length)
+
+  async function pull() {
+    setRefreshing(true)
+    await refresh()
+    setRefreshing(false)
+  }
 
   return (
     <SafeAreaView style={styles.page}>
-      <View style={header.row}>
-        <Text style={styles.title}>Assets</Text>
-        <ProfileAvatarButton />
+      <View style={styles.header}>
+        <View style={header.row}>
+          <Text style={styles.title}>Assets</Text>
+          <View style={header.trailing}>
+            <HeaderAddButton label="Add account" onPress={() => router.push('/new-account')} />
+            <ProfileAvatarButton />
+          </View>
+        </View>
       </View>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl onRefresh={() => void pull()} refreshing={refreshing} />}
+      >
+        {!ready ? <Text style={styles.muted}>Loading</Text> : null}
+        {ready && error ? <Text style={styles.error}>{error}</Text> : null}
+        {ready && !error && empty ? <Text style={styles.muted}>{empty}</Text> : null}
+        {groups.map((group) => (
+          <View key={group.status} style={header.section}>
+            <Text style={styles.label}>{STATUS_LABEL[group.status]}</Text>
+            {group.accounts.map((account) => (
+              <AccountRow
+                account={account}
+                key={account.id}
+                onPress={() => router.push(`/account/${account.id}`)}
+              />
+            ))}
+          </View>
+        ))}
+      </ScrollView>
     </SafeAreaView>
   )
 }
@@ -21,7 +70,7 @@ const header = {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    paddingHorizontal: 20,
-    paddingTop: 8,
   },
+  trailing: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4 },
+  section: { gap: 8 },
 }
