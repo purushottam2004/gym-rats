@@ -42,6 +42,25 @@ Embedded IDE browsers often cannot reach local apps (`localhost` / `127.0.0.1`).
 
 If the work reveals missing or wrong docs, update the relevant README / SETUP_GUIDE / CONTRIBUTING (or note it for the human), per [CONTRIBUTING.md](../../../CONTRIBUTING.md).
 
+## Problem first, then code
+
+The user sometimes goes **code first**: jumping into implementation, refactors, architecture, extra features, or polish before the real-world problem is named. They asked agents to **flag them** when that happens. Full text lives in root **[AGENTS.md](../../../AGENTS.md)**.
+
+On every request, check whether the ask is **problem first** or **code first**.
+
+**Problem first** names a person, a workflow, a bug they hit, a decision they need, or a result they want in the real world. A technical approach can sit next to that outcome.
+
+**Code first** is when the ask is mainly about files, APIs, tables, refactors, architecture, extra features, or “just implement this,” and the user outcome is missing, vague, or secondary.
+
+When you think the user is going code first:
+
+1. Flag it before you start coding. Say you think the request is heading code-first.
+2. Restate, in one or two sentences, the real-world problem you think they are actually trying to solve.
+3. Ask whether that is the goal, or whether they still want the code change as specified.
+4. Do **not** start coding until they confirm. If they confirm the code change, do it.
+
+Do **not** flag when the user already named a concrete problem, bug, or outcome, or when they explicitly say to skip this check and just implement.
+
 ## User Side Tips
 
 - If the user says you something related to changed in codebase, and you haven't done them, then without doing any further change just report that to the user.
