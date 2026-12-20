@@ -3,11 +3,11 @@
   "ios": {
     "iphone-5d748f39d2": {
       "hash": "a49ab80d2508e6c9efdb34735f0682833fd6cc93",
-      "updatedAt": "2026-12-13",
-      "updatedBy": "install-ios-release.sh on Unknown_fa:da:47:c8:48:b1 2026-12-13"
+      "updatedAt": "2026-12-20",
+      "updatedBy": "Release reinstall on Purushottams-MacBook-Pro 2026-12-20"
     }
   },
   "android": "",
-  "updatedAt": "2026-12-13",
-  "updatedBy": "install-ios-release.sh on Unknown_fa:da:47:c8:48:b1 2026-12-13"
+  "updatedAt": "2026-12-20",
+  "updatedBy": "threads Release reinstall on Purushottams-MacBook-Pro 2026-12-20"
 }
