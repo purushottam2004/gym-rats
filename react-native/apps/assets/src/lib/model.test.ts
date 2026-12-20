@@ -9,6 +9,8 @@ import {
   kindLabel,
   kindNameError,
   optionalTextError,
+  totalInInr,
+  unitNameError,
   parseQuantity,
   signedAmount,
   textError,
@@ -131,6 +133,55 @@ describe('kindNameError', () => {
     assert.equal(kindNameError('bank', kinds), 'That kind already exists')
     assert.equal(kindNameError('crypto', kinds), 'That kind already exists')
     assert.equal(kindNameError('Property', kinds), null)
+  })
+})
+
+describe('unitNameError', () => {
+  it('rejects blanks and duplicates', () => {
+    const units = [{ id: 'inr', name: 'INR' }]
+    assert.equal(unitNameError('  ', units), 'A unit must contain text')
+    assert.equal(unitNameError('inr', units), 'That unit already exists')
+    assert.equal(unitNameError('USD', units), null)
+  })
+})
+
+describe('totalInInr', () => {
+  const units = [
+    { id: 'inr', name: 'INR' },
+    { id: 'usd', name: 'USD' },
+    { id: 'eur', name: 'EUR' },
+  ]
+
+  it('sums INR and converts through a direct or inverse rate', () => {
+    const result = totalInInr(
+      [
+        account({ id: '1', name: 'Cash', status: 'idle', unit: 'INR', quantity: '100' }),
+        account({ id: '2', name: 'Dollars', status: 'idle', unit: 'USD', quantity: '2' }),
+      ],
+      units,
+      [{ fromUnitId: 'usd', toUnitId: 'inr', rate: '80' }],
+    )
+    assert.equal(result.total, 260)
+    assert.deepEqual(result.missingUnits, [])
+  })
+
+  it('follows a chain and names units with no path', () => {
+    const chained = totalInInr(
+      [account({ id: '3', name: 'Euros', status: 'idle', unit: 'EUR', quantity: '1' })],
+      units,
+      [
+        { fromUnitId: 'eur', toUnitId: 'usd', rate: '2' },
+        { fromUnitId: 'inr', toUnitId: 'usd', rate: '0.0125' },
+      ],
+    )
+    assert.equal(chained.total, 160)
+    const missing = totalInInr(
+      [account({ id: '4', name: 'Credits', status: 'idle', unit: 'credits', quantity: '5' })],
+      units,
+      [],
+    )
+    assert.equal(missing.total, 0)
+    assert.deepEqual(missing.missingUnits, ['credits'])
   })
 })
 

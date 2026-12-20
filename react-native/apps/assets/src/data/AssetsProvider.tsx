@@ -1,13 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '@rn/auth'
-import { loadAccounts, loadKinds } from '../lib/db'
-import type { Account, CustomKind } from '../lib/model'
+import { ensureUnits, loadAccounts, loadKinds, loadRates, loadUnits } from '../lib/db'
+import type { Account, AssetUnit, CustomKind, UnitRate } from '../lib/model'
 
 type AssetsContextValue = {
   ready: boolean
   error: string | null
   accounts: Account[]
   kinds: CustomKind[]
+  units: AssetUnit[]
+  rates: UnitRate[]
   refresh: () => Promise<void>
 }
 
@@ -20,55 +22,74 @@ export function AssetsProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [accounts, setAccounts] = useState<Account[]>([])
   const [kinds, setKinds] = useState<CustomKind[]>([])
+  const [units, setUnits] = useState<AssetUnit[]>([])
+  const [rates, setRates] = useState<UnitRate[]>([])
 
-  const applyLoad = useCallback(
-    (
-      accountsResult: Awaited<ReturnType<typeof loadAccounts>>,
-      kindsResult: Awaited<ReturnType<typeof loadKinds>>,
-    ) => {
-      if ('error' in accountsResult) {
-        setError(accountsResult.error)
-      } else if ('error' in kindsResult) {
-        setError(kindsResult.error)
-        setAccounts(accountsResult.accounts)
-      } else {
-        setError(null)
-        setAccounts(accountsResult.accounts)
-        setKinds(kindsResult.kinds)
-      }
-    },
-    [],
-  )
+  const loadRest = useCallback(async () => {
+    const [accountsResult, kindsResult, unitsResult, ratesResult] = await Promise.all([
+      loadAccounts(),
+      loadKinds(),
+      loadUnits(),
+      loadRates(),
+    ])
+    if ('error' in accountsResult) return { error: accountsResult.error }
+    if ('error' in kindsResult) return { error: kindsResult.error }
+    if ('error' in unitsResult) return { error: unitsResult.error }
+    if ('error' in ratesResult) return { error: ratesResult.error }
+    return {
+      accounts: accountsResult.accounts,
+      kinds: kindsResult.kinds,
+      units: unitsResult.units,
+      rates: ratesResult.rates,
+    }
+  }, [])
+
+  const loadAll = useCallback(async () => {
+    const ensureError = await ensureUnits()
+    if (ensureError) return { error: ensureError }
+    return loadRest()
+  }, [loadRest])
+
+  const apply = useCallback((result: Awaited<ReturnType<typeof loadAll>>) => {
+    if ('error' in result) {
+      setError(result.error ?? 'Could not load assets')
+      return
+    }
+    setError(null)
+    setAccounts(result.accounts)
+    setKinds(result.kinds)
+    setUnits(result.units)
+    setRates(result.rates)
+  }, [])
 
   const refresh = useCallback(async () => {
     if (!userId) return
-    const [accountsResult, kindsResult] = await Promise.all([loadAccounts(), loadKinds()])
-    applyLoad(accountsResult, kindsResult)
+    apply(await loadAll())
     setLoadedFor(userId)
-  }, [userId, applyLoad])
+  }, [userId, apply, loadAll])
 
   useEffect(() => {
     if (!userId) return
     let cancelled = false
-    void Promise.all([loadAccounts(), loadKinds()]).then(([accountsResult, kindsResult]) => {
+    void loadAll().then((result) => {
       if (cancelled) return
-      applyLoad(accountsResult, kindsResult)
+      apply(result)
       setLoadedFor(userId)
     })
     return () => {
       cancelled = true
     }
-  }, [userId, applyLoad])
+  }, [userId, apply, loadAll])
 
   const value = useMemo<AssetsContextValue>(() => {
     if (!userId) {
-      return { ready: true, error: null, accounts: [], kinds: [], refresh }
+      return { ready: true, error: null, accounts: [], kinds: [], units: [], rates: [], refresh }
     }
     if (loadedFor !== userId) {
-      return { ready: false, error: null, accounts: [], kinds: [], refresh }
+      return { ready: false, error: null, accounts: [], kinds: [], units: [], rates: [], refresh }
     }
-    return { ready: true, error, accounts, kinds, refresh }
-  }, [userId, loadedFor, error, accounts, kinds, refresh])
+    return { ready: true, error, accounts, kinds, units, rates, refresh }
+  }, [userId, loadedFor, error, accounts, kinds, units, rates, refresh])
 
   return <AssetsContext.Provider value={value}>{children}</AssetsContext.Provider>
 }

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Text } from 'react-native'
 import { ChoiceRow } from '../components/ChoiceRow'
 import { KindPicker } from '../components/KindPicker'
+import { UnitPicker } from '../components/UnitPicker'
 import { useAssets } from '../data/AssetsProvider'
 import { createAccount } from '../lib/db'
 import {
@@ -11,7 +12,7 @@ import {
   LOCATION_MAX,
   NAME_MAX,
   STATUS_LABEL,
-  UNIT_MAX,
+  findUnitByName,
   optionalTextError,
   parseQuantity,
   textError,
@@ -23,10 +24,10 @@ import { Banner, Field, PrimaryButton, Screen, useChrome } from '../ui/chrome'
 export default function NewAccountScreen() {
   const { styles } = useChrome()
   const router = useRouter()
-  const { kinds, refresh } = useAssets()
+  const { kinds, units, refresh } = useAssets()
   const [name, setName] = useState('')
   const [kind, setKind] = useState<AccountKind>('bank')
-  const [unit, setUnit] = useState('INR')
+  const [unitId, setUnitId] = useState('')
   const [quantity, setQuantity] = useState('0')
   const [status, setStatus] = useState<AccountStatus>('idle')
   const [description, setDescription] = useState('')
@@ -40,9 +41,9 @@ export default function NewAccountScreen() {
       setError(nameInvalid)
       return
     }
-    const unitInvalid = textError(unit, 'A unit', UNIT_MAX)
-    if (unitInvalid) {
-      setError(unitInvalid)
+    const unit = units.find((item) => item.id === unitId) ?? findUnitByName(units, 'INR')
+    if (!unit) {
+      setError('Pick a unit')
       return
     }
     const parsed = parseQuantity(quantity)
@@ -64,7 +65,7 @@ export default function NewAccountScreen() {
     const result = await createAccount({
       name,
       kind,
-      unit,
+      unit: unit.name,
       quantity: parsed,
       status,
       description,
@@ -85,7 +86,13 @@ export default function NewAccountScreen() {
       <Field label="Name" onChangeText={setName} value={name} />
       <Text style={styles.label}>Kind</Text>
       <KindPicker kinds={kinds} onChange={setKind} onCreated={refresh} value={kind} />
-      <Field autoCapitalize="characters" label="Unit" onChangeText={setUnit} placeholder="INR" value={unit} />
+      <Text style={styles.label}>Unit</Text>
+      <UnitPicker
+        onChange={setUnitId}
+        onCreated={refresh}
+        units={units}
+        value={unitId || findUnitByName(units, 'INR')?.id || ''}
+      />
       <Field
         keyboardType="decimal-pad"
         label="Quantity"

@@ -6,13 +6,19 @@ import { AccountRow } from '../../components/AccountRow'
 import { HeaderAddButton } from '../../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { useAssets } from '../../data/AssetsProvider'
-import { accountsByStatus, accountsEmptyMessage, STATUS_LABEL } from '../../lib/model'
+import {
+  accountsByStatus,
+  accountsEmptyMessage,
+  formatInrTotal,
+  STATUS_LABEL,
+  totalInInr,
+} from '../../lib/model'
 import { useChrome } from '../../ui/chrome'
 
 export default function HomeScreen() {
   const { styles } = useChrome()
   const router = useRouter()
-  const { ready, error, accounts, kinds, refresh } = useAssets()
+  const { ready, error, accounts, kinds, units, rates, refresh } = useAssets()
   const [refreshing, setRefreshing] = useState(false)
 
   useFocusEffect(
@@ -23,6 +29,7 @@ export default function HomeScreen() {
 
   const groups = accountsByStatus(accounts)
   const empty = accountsEmptyMessage(accounts.length)
+  const inr = totalInInr(accounts, units, rates)
 
   async function pull() {
     setRefreshing(true)
@@ -48,6 +55,17 @@ export default function HomeScreen() {
         {!ready ? <Text style={styles.muted}>Loading</Text> : null}
         {ready && error ? <Text style={styles.error}>{error}</Text> : null}
         {ready && !error && empty ? <Text style={styles.muted}>{empty}</Text> : null}
+        {ready && !error && accounts.length > 0 ? (
+          <View style={header.section}>
+            <Text style={styles.label}>Total</Text>
+            <Text style={styles.title}>{formatInrTotal(inr.total)}</Text>
+            {inr.missingUnits.length > 0 ? (
+              <Text style={styles.muted}>
+                No rate to INR for {inr.missingUnits.join(', ')}. Those accounts are not in the total.
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
         {groups.map((group) => (
           <View key={group.status} style={header.section}>
             <Text style={styles.label}>{STATUS_LABEL[group.status]}</Text>

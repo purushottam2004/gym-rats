@@ -15,6 +15,20 @@ function AccountsIcon({ color, size }: { color: string; size: number }) {
   )
 }
 
+function RatesIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M7 7h11M15 4l3 3-3 3M17 17H6M9 14l-3 3 3 3"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  )
+}
+
 export default function TabLayout() {
   const { colors } = useTheme()
 
@@ -36,6 +50,15 @@ export default function TabLayout() {
           title: 'Accounts',
           tabBarIcon: ({ color, size }) => (
             <AccountsIcon color={typeof color === 'string' ? color : colors.ink} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="rates"
+        options={{
+          title: 'Rates',
+          tabBarIcon: ({ color, size }) => (
+            <RatesIcon color={typeof color === 'string' ? color : colors.ink} size={size} />
           ),
         }}
       />

@@ -7,8 +7,10 @@ import {
   type AccountKind,
   type AccountStatus,
   type AccountTransaction,
+  type AssetUnit,
   type CustomKind,
   type TransactionClassification,
+  type UnitRate,
 } from './model'
 
 type AccountRow = {
@@ -75,6 +77,55 @@ export async function createKind(name: string): Promise<{ id: string } | { error
   if (error) return { error: error.message }
   if (typeof data !== 'string') return { error: 'Could not add the kind' }
   return { id: data }
+}
+
+export async function ensureUnits(): Promise<string | null> {
+  return call('assets_ensure_units', {}, 'Could not load units')
+}
+
+export async function loadUnits(): Promise<{ units: AssetUnit[] } | { error: string }> {
+  const { data, error } = await getSupabaseClient()
+    .from('assets_units')
+    .select('id, name')
+    .order('created_at', { ascending: true })
+  if (error) return { error: error.message }
+  const units = ((data ?? []) as { id: string; name: string }[]).flatMap((row) => {
+    const name = row.name?.trim()
+    if (!row.id || !name) return []
+    return [{ id: row.id, name }]
+  })
+  return { units }
+}
+
+export async function createUnit(name: string): Promise<{ id: string } | { error: string }> {
+  const { data, error } = await getSupabaseClient().rpc('assets_create_unit', { p_name: name })
+  if (error) return { error: error.message }
+  if (typeof data !== 'string') return { error: 'Could not add the unit' }
+  return { id: data }
+}
+
+export async function loadRates(): Promise<{ rates: UnitRate[] } | { error: string }> {
+  const { data, error } = await getSupabaseClient()
+    .from('assets_unit_rates')
+    .select('from_unit_id, to_unit_id, rate')
+    .order('updated_at', { ascending: false })
+  if (error) return { error: error.message }
+  const rates = ((data ?? []) as { from_unit_id: string; to_unit_id: string; rate: string | number }[]).map(
+    (row) => ({
+      fromUnitId: row.from_unit_id,
+      toUnitId: row.to_unit_id,
+      rate: asQuantity(row.rate),
+    }),
+  )
+  return { rates }
+}
+
+export function saveRate(fromUnitId: string, toUnitId: string, rate: string) {
+  return call(
+    'assets_save_rate',
+    { p_from_unit_id: fromUnitId, p_to_unit_id: toUnitId, p_rate: rate },
+    'Could not save the rate',
+  )
 }
 
 export async function loadAccounts(): Promise<{ accounts: Account[] } | { error: string }> {

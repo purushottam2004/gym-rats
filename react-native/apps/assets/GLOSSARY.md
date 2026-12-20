@@ -17,8 +17,12 @@ How much is on the Account, in that Account's unit. The number on the Account is
 _Avoid_: balance (when the unit is not money), amount (for the Account itself)
 
 **Unit**:
-The measure of the Quantity: INR, fund units, credits, count, or any short label you type.
+The measure of the Quantity: INR, or another name you add. You pick a Unit; you do not type a one-off label on the Account.
 _Avoid_: currency (when the Account is not money)
+
+**Rate**:
+How many of one Unit equal one of another Unit. A Rate and its reverse both convert. The Accounts tab totals every Account in INR when a path of Rates reaches INR.
+_Avoid_: exchange, conversion (as the object)
 
 **Status**:
 What the Account is doing right now: Idle (sitting unused), Reserved (kept for a purpose), In use (under load or deployed), or Yielding (generating returns by itself).

@@ -19,6 +19,17 @@ export type CustomKind = {
   id: string
   name: string
 }
+
+export type AssetUnit = {
+  id: string
+  name: string
+}
+
+export type UnitRate = {
+  fromUnitId: string
+  toUnitId: string
+  rate: string
+}
 export type TransactionClassification = (typeof TRANSACTION_CLASSIFICATIONS)[number]
 export type AmountDirection = (typeof AMOUNT_DIRECTIONS)[number]
 
@@ -202,4 +213,110 @@ export function accountsByStatus(accounts: Account[]): StatusGroup[] {
 export function accountsEmptyMessage(count: number): string {
   if (count > 0) return ''
   return 'Add an account to see what you have and what it is doing.'
+}
+
+export function unitNameError(value: string, units: AssetUnit[]): string | null {
+  const invalid = textError(value, 'A unit', UNIT_MAX)
+  if (invalid) return invalid
+  const lower = value.trim().toLowerCase()
+  if (units.some((unit) => unit.name.toLowerCase() === lower)) return 'That unit already exists'
+  return null
+}
+
+export function unitChoices(units: AssetUnit[]): {
+  options: string[]
+  labels: Record<string, string>
+} {
+  const options = units.map((unit) => unit.id)
+  const labels: Record<string, string> = {}
+  for (const unit of units) labels[unit.id] = unit.name
+  return { options, labels }
+}
+
+export function findUnitByName(units: AssetUnit[], name: string): AssetUnit | undefined {
+  const lower = name.trim().toLowerCase()
+  return units.find((unit) => unit.name.toLowerCase() === lower)
+}
+
+export function isInrUnit(name: string): boolean {
+  return name.trim().toLowerCase() === 'inr'
+}
+
+function rateNumber(rate: string): number | null {
+  const n = Number(rate)
+  if (!Number.isFinite(n) || n <= 0) return null
+  return n
+}
+
+/** How many `to` units equal one `from` unit, following saved rates and their inverses. */
+export function conversionFactor(
+  fromUnitId: string,
+  toUnitId: string,
+  rates: UnitRate[],
+): number | null {
+  if (fromUnitId === toUnitId) return 1
+  const edges = new Map<string, { to: string; factor: number }[]>()
+  const add = (from: string, to: string, factor: number) => {
+    const list = edges.get(from) ?? []
+    list.push({ to, factor })
+    edges.set(from, list)
+  }
+  for (const rate of rates) {
+    const n = rateNumber(rate.rate)
+    if (n === null) continue
+    add(rate.fromUnitId, rate.toUnitId, n)
+    add(rate.toUnitId, rate.fromUnitId, 1 / n)
+  }
+
+  const seen = new Set<string>([fromUnitId])
+  const queue: { id: string; factor: number }[] = [{ id: fromUnitId, factor: 1 }]
+  while (queue.length > 0) {
+    const current = queue.shift()
+    if (!current) break
+    for (const edge of edges.get(current.id) ?? []) {
+      if (seen.has(edge.to)) continue
+      const factor = current.factor * edge.factor
+      if (edge.to === toUnitId) return factor
+      seen.add(edge.to)
+      queue.push({ id: edge.to, factor })
+    }
+  }
+  return null
+}
+
+export type InrTotal = {
+  total: number
+  missingUnits: string[]
+}
+
+export function totalInInr(accounts: Account[], units: AssetUnit[], rates: UnitRate[]): InrTotal {
+  const inr = units.find((unit) => isInrUnit(unit.name))
+  let total = 0
+  const missing = new Set<string>()
+
+  for (const account of accounts) {
+    const quantity = Number(account.quantity)
+    if (!Number.isFinite(quantity)) continue
+    if (isInrUnit(account.unit)) {
+      total += quantity
+      continue
+    }
+    const unit = findUnitByName(units, account.unit)
+    if (!unit || !inr) {
+      missing.add(account.unit)
+      continue
+    }
+    const factor = conversionFactor(unit.id, inr.id, rates)
+    if (factor === null) {
+      missing.add(unit.name)
+      continue
+    }
+    total += quantity * factor
+  }
+
+  return { total, missingUnits: [...missing].sort((a, b) => a.localeCompare(b)) }
+}
+
+export function formatInrTotal(total: number): string {
+  return formatQuantity(String(total), 'INR')
 }

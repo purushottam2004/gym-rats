@@ -2,13 +2,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Text } from 'react-native'
 import { KindPicker } from '../components/KindPicker'
+import { UnitPicker } from '../components/UnitPicker'
 import { useAssets } from '../data/AssetsProvider'
 import { saveAccount } from '../lib/db'
 import {
   DESCRIPTION_MAX,
   LOCATION_MAX,
   NAME_MAX,
-  UNIT_MAX,
+  findUnitByName,
   optionalTextError,
   textError,
   type AccountKind,
@@ -19,11 +20,11 @@ export default function EditAccountScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { styles } = useChrome()
   const router = useRouter()
-  const { accounts, kinds, refresh } = useAssets()
+  const { accounts, kinds, units, refresh } = useAssets()
   const account = accounts.find((item) => item.id === id)
   const [name, setName] = useState(account?.name ?? '')
   const [kind, setKind] = useState<AccountKind>(account?.kind ?? 'bank')
-  const [unit, setUnit] = useState(account?.unit ?? 'INR')
+  const [unitId, setUnitId] = useState('')
   const [description, setDescription] = useState(account?.description ?? '')
   const [location, setLocation] = useState(account?.location ?? '')
   const [error, setError] = useState<string | null>(account ? null : 'Account not found')
@@ -39,9 +40,11 @@ export default function EditAccountScreen() {
       setError(nameInvalid)
       return
     }
-    const unitInvalid = textError(unit, 'A unit', UNIT_MAX)
-    if (unitInvalid) {
-      setError(unitInvalid)
+    const unit =
+      units.find((item) => item.id === unitId) ??
+      (account ? findUnitByName(units, account.unit) : undefined)
+    if (!unit) {
+      setError('Pick a unit')
       return
     }
     const descriptionInvalid = optionalTextError(description, 'A description', DESCRIPTION_MAX)
@@ -59,7 +62,7 @@ export default function EditAccountScreen() {
       id,
       name,
       kind,
-      unit,
+      unit: unit.name,
       description,
       location,
     })
@@ -80,7 +83,13 @@ export default function EditAccountScreen() {
           <Field label="Name" onChangeText={setName} value={name} />
           <Text style={styles.label}>Kind</Text>
           <KindPicker kinds={kinds} onChange={setKind} onCreated={refresh} value={kind} />
-          <Field autoCapitalize="characters" label="Unit" onChangeText={setUnit} value={unit} />
+          <Text style={styles.label}>Unit</Text>
+          <UnitPicker
+            onChange={setUnitId}
+            onCreated={refresh}
+            units={units}
+            value={unitId || (account ? findUnitByName(units, account.unit)?.id ?? '' : '')}
+          />
           <Field
             label="What it is doing / why it sits there (optional)"
             multiline
