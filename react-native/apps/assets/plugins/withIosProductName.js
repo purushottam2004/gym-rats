@@ -1,4 +1,10 @@
-const { withXcodeProject } = require('@expo/config-plugins')
+// The Expo Widgets bundle loads this plugin outside the Expo CLI, where pnpm
+// does not hoist @expo/config-plugins next to the app. Resolve it through expo.
+const { withXcodeProject } = require(
+  require.resolve('@expo/config-plugins', {
+    paths: [require.resolve('expo/package.json')],
+  }),
+)
 
 // The home-screen name stays "Assets" (CFBundleDisplayName). The iOS binary
 // cannot also be named Assets: on a case-insensitive disk the executable
