@@ -9,7 +9,7 @@ One holding you log: a bank balance, a fund, API credits, a laptop, a phone, or 
 _Avoid_: asset (as a second type), holding, wallet, item
 
 **Kind**:
-A label on an Account: Bank, Fund, Credits, Device, or Other. Kind does not split Accounts into different objects.
+A label on an Account: Bank, Fund, Credits, Device, Other, or a name you add. Kind does not split Accounts into different objects.
 _Avoid_: type, class, category (for this field)
 
 **Quantity**:

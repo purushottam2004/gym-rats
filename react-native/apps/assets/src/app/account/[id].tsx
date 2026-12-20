@@ -11,7 +11,7 @@ import {
   formatLocalDateTime,
   formatQuantity,
   formatSignedAmount,
-  KIND_LABEL,
+  kindLabel,
   STATUS_LABEL,
   type AccountStatus,
   type AccountTransaction,
@@ -23,7 +23,7 @@ export default function AccountScreen() {
   const { colors, styles } = useChrome()
   const router = useRouter()
   const navigation = useNavigation()
-  const { ready, accounts, refresh } = useAssets()
+  const { ready, accounts, kinds, refresh } = useAssets()
   const account = accounts.find((item) => item.id === id)
   const [transactions, setTransactions] = useState<AccountTransaction[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -94,7 +94,7 @@ export default function AccountScreen() {
     <Screen>
       <Banner text={error} />
       <Text style={styles.title}>{formatQuantity(account.quantity, account.unit)}</Text>
-      <Text style={styles.muted}>{KIND_LABEL[account.kind]}</Text>
+      <Text style={styles.muted}>{kindLabel(account.kind, kinds)}</Text>
       <Text style={styles.label}>Doing</Text>
       <ChoiceRow
         labels={STATUS_LABEL}

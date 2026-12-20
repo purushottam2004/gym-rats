@@ -1,8 +1,16 @@
 import { Pressable, Text, StyleSheet } from 'react-native'
-import { formatQuantity, KIND_LABEL, STATUS_LABEL, type Account } from '../lib/model'
+import { formatQuantity, kindLabel, STATUS_LABEL, type Account, type CustomKind } from '../lib/model'
 import { useChrome } from '../ui/chrome'
 
-export function AccountRow({ account, onPress }: { account: Account; onPress: () => void }) {
+export function AccountRow({
+  account,
+  kinds,
+  onPress,
+}: {
+  account: Account
+  kinds: CustomKind[]
+  onPress: () => void
+}) {
   const { colors } = useChrome()
   const where = account.location.trim()
   return (
@@ -16,7 +24,7 @@ export function AccountRow({ account, onPress }: { account: Account; onPress: ()
         {formatQuantity(account.quantity, account.unit)}
       </Text>
       <Text style={{ color: colors.muted }}>
-        {STATUS_LABEL[account.status]} · {KIND_LABEL[account.kind]}
+        {STATUS_LABEL[account.status]} · {kindLabel(account.kind, kinds)}
         {where ? ` · ${where}` : ''}
       </Text>
     </Pressable>

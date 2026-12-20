@@ -2,7 +2,7 @@
 
 Expo app. The home-screen name is Assets. Sign-in is the shared Forge screen (`@rn/ui`), the same email and password as Echo and Threads.
 
-After sign-in the home screen is a condition board: every Account (bank, fund, credits, device, or other) with its quantity and what it is doing (Idle, Reserved, In use, Yielding). Tap an Account to change that status, edit details, and log plus/minus Transactions. Domain language: [GLOSSARY.md](./GLOSSARY.md).
+After sign-in the only tab is Accounts: a condition board of every Account (a built-in kind, or a kind you add) with its quantity and what it is doing (Idle, Reserved, In use, Yielding). On Add account or Edit account, the plus under Kind creates a new kind. Tap an Account to change that status, edit details, and log plus/minus Transactions. Domain language: [GLOSSARY.md](./GLOSSARY.md).
 
 The iOS binary’s product name is `AssetsApp`, not `Assets`. A product named Assets collides with the bundled `assets` directory on a case-insensitive disk, and the Release bundle step fails. `plugins/withIosProductName.js` renames the binary during prebuild. `CFBundleDisplayName` stays Assets.
 

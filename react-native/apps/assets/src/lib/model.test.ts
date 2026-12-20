@@ -5,6 +5,9 @@ import {
   accountsEmptyMessage,
   formatQuantity,
   formatSignedAmount,
+  isAccountKind,
+  kindLabel,
+  kindNameError,
   optionalTextError,
   parseQuantity,
   signedAmount,
@@ -101,6 +104,33 @@ describe('accountsByStatus', () => {
         ['yielding', ['Nifty']],
       ],
     )
+  })
+})
+
+describe('kindLabel', () => {
+  it('uses the built-in label or the custom name', () => {
+    const kinds = [{ id: '11111111-1111-4111-8111-111111111111', name: 'Crypto' }]
+    assert.equal(kindLabel('bank', kinds), 'Bank')
+    assert.equal(kindLabel(kinds[0].id, kinds), 'Crypto')
+    assert.equal(kindLabel('missing', kinds), 'Kind')
+  })
+})
+
+describe('isAccountKind', () => {
+  it('accepts built-in slugs and custom kind ids', () => {
+    assert.equal(isAccountKind('device'), true)
+    assert.equal(isAccountKind('11111111-1111-4111-8111-111111111111'), true)
+    assert.equal(isAccountKind('Crypto'), false)
+  })
+})
+
+describe('kindNameError', () => {
+  it('rejects blanks, built-in names, and duplicates', () => {
+    const kinds = [{ id: '11111111-1111-4111-8111-111111111111', name: 'Crypto' }]
+    assert.equal(kindNameError('  ', kinds), 'A kind name must contain text')
+    assert.equal(kindNameError('bank', kinds), 'That kind already exists')
+    assert.equal(kindNameError('crypto', kinds), 'That kind already exists')
+    assert.equal(kindNameError('Property', kinds), null)
   })
 })
 

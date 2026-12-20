@@ -1,5 +1,6 @@
 export const ACCOUNT_KINDS = ['bank', 'fund', 'credits', 'device', 'other'] as const
 export const ACCOUNT_STATUSES = ['idle', 'reserved', 'in_use', 'yielding'] as const
+export const KIND_MAX = 40
 export const TRANSACTION_CLASSIFICATIONS = [
   'inflow',
   'outflow',
@@ -9,12 +10,19 @@ export const TRANSACTION_CLASSIFICATIONS = [
 ] as const
 export const AMOUNT_DIRECTIONS = ['plus', 'minus'] as const
 
-export type AccountKind = (typeof ACCOUNT_KINDS)[number]
+export type BuiltinAccountKind = (typeof ACCOUNT_KINDS)[number]
+/** Built-in slug, or the id of a kind this person added. */
+export type AccountKind = string
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number]
+
+export type CustomKind = {
+  id: string
+  name: string
+}
 export type TransactionClassification = (typeof TRANSACTION_CLASSIFICATIONS)[number]
 export type AmountDirection = (typeof AMOUNT_DIRECTIONS)[number]
 
-export const KIND_LABEL: Record<AccountKind, string> = {
+export const KIND_LABEL: Record<BuiltinAccountKind, string> = {
   bank: 'Bank',
   fund: 'Fund',
   credits: 'Credits',
@@ -69,8 +77,41 @@ export type AccountTransaction = {
   createdAt: string
 }
 
-export function isAccountKind(value: string): value is AccountKind {
+const CUSTOM_KIND_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function isBuiltinKind(value: string): value is BuiltinAccountKind {
   return (ACCOUNT_KINDS as readonly string[]).includes(value)
+}
+
+export function isAccountKind(value: string): value is AccountKind {
+  return isBuiltinKind(value) || CUSTOM_KIND_ID.test(value)
+}
+
+export function kindLabel(kind: string, customKinds: CustomKind[]): string {
+  if (isBuiltinKind(kind)) return KIND_LABEL[kind]
+  return customKinds.find((item) => item.id === kind)?.name ?? 'Kind'
+}
+
+export function kindChoices(customKinds: CustomKind[]): {
+  options: AccountKind[]
+  labels: Record<string, string>
+} {
+  const options: AccountKind[] = [...ACCOUNT_KINDS, ...customKinds.map((item) => item.id)]
+  const labels: Record<string, string> = { ...KIND_LABEL }
+  for (const item of customKinds) labels[item.id] = item.name
+  return { options, labels }
+}
+
+export function kindNameError(value: string, customKinds: CustomKind[]): string | null {
+  const invalid = textError(value, 'A kind name', KIND_MAX)
+  if (invalid) return invalid
+  const lower = value.trim().toLowerCase()
+  const taken =
+    Object.values(KIND_LABEL).some((label) => label.toLowerCase() === lower) ||
+    customKinds.some((item) => item.name.toLowerCase() === lower)
+  if (taken) return 'That kind already exists'
+  return null
 }
 
 export function isAccountStatus(value: string): value is AccountStatus {

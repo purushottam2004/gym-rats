@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '@rn/auth'
-import { loadAccounts } from '../lib/db'
-import type { Account } from '../lib/model'
+import { loadAccounts, loadKinds } from '../lib/db'
+import type { Account, CustomKind } from '../lib/model'
 
 type AssetsContextValue = {
   ready: boolean
   error: string | null
   accounts: Account[]
+  kinds: CustomKind[]
   refresh: () => Promise<void>
 }
 
@@ -18,46 +19,56 @@ export function AssetsProvider({ children }: { children: ReactNode }) {
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [accounts, setAccounts] = useState<Account[]>([])
+  const [kinds, setKinds] = useState<CustomKind[]>([])
+
+  const applyLoad = useCallback(
+    (
+      accountsResult: Awaited<ReturnType<typeof loadAccounts>>,
+      kindsResult: Awaited<ReturnType<typeof loadKinds>>,
+    ) => {
+      if ('error' in accountsResult) {
+        setError(accountsResult.error)
+      } else if ('error' in kindsResult) {
+        setError(kindsResult.error)
+        setAccounts(accountsResult.accounts)
+      } else {
+        setError(null)
+        setAccounts(accountsResult.accounts)
+        setKinds(kindsResult.kinds)
+      }
+    },
+    [],
+  )
 
   const refresh = useCallback(async () => {
     if (!userId) return
-    const result = await loadAccounts()
-    if ('error' in result) {
-      setError(result.error)
-    } else {
-      setError(null)
-      setAccounts(result.accounts)
-    }
+    const [accountsResult, kindsResult] = await Promise.all([loadAccounts(), loadKinds()])
+    applyLoad(accountsResult, kindsResult)
     setLoadedFor(userId)
-  }, [userId])
+  }, [userId, applyLoad])
 
   useEffect(() => {
     if (!userId) return
     let cancelled = false
-    void loadAccounts().then((result) => {
+    void Promise.all([loadAccounts(), loadKinds()]).then(([accountsResult, kindsResult]) => {
       if (cancelled) return
-      if ('error' in result) {
-        setError(result.error)
-      } else {
-        setError(null)
-        setAccounts(result.accounts)
-      }
+      applyLoad(accountsResult, kindsResult)
       setLoadedFor(userId)
     })
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, applyLoad])
 
   const value = useMemo<AssetsContextValue>(() => {
     if (!userId) {
-      return { ready: true, error: null, accounts: [], refresh }
+      return { ready: true, error: null, accounts: [], kinds: [], refresh }
     }
     if (loadedFor !== userId) {
-      return { ready: false, error: null, accounts: [], refresh }
+      return { ready: false, error: null, accounts: [], kinds: [], refresh }
     }
-    return { ready: true, error, accounts, refresh }
-  }, [userId, loadedFor, error, accounts, refresh])
+    return { ready: true, error, accounts, kinds, refresh }
+  }, [userId, loadedFor, error, accounts, kinds, refresh])
 
   return <AssetsContext.Provider value={value}>{children}</AssetsContext.Provider>
 }

@@ -1,13 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Text } from 'react-native'
-import { ChoiceRow } from '../components/ChoiceRow'
+import { KindPicker } from '../components/KindPicker'
 import { useAssets } from '../data/AssetsProvider'
 import { saveAccount } from '../lib/db'
 import {
-  ACCOUNT_KINDS,
   DESCRIPTION_MAX,
-  KIND_LABEL,
   LOCATION_MAX,
   NAME_MAX,
   UNIT_MAX,
@@ -21,7 +19,7 @@ export default function EditAccountScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { styles } = useChrome()
   const router = useRouter()
-  const { accounts, refresh } = useAssets()
+  const { accounts, kinds, refresh } = useAssets()
   const account = accounts.find((item) => item.id === id)
   const [name, setName] = useState(account?.name ?? '')
   const [kind, setKind] = useState<AccountKind>(account?.kind ?? 'bank')
@@ -81,7 +79,7 @@ export default function EditAccountScreen() {
         <>
           <Field label="Name" onChangeText={setName} value={name} />
           <Text style={styles.label}>Kind</Text>
-          <ChoiceRow labels={KIND_LABEL} onChange={setKind} options={ACCOUNT_KINDS} value={kind} />
+          <KindPicker kinds={kinds} onChange={setKind} onCreated={refresh} value={kind} />
           <Field autoCapitalize="characters" label="Unit" onChangeText={setUnit} value={unit} />
           <Field
             label="What it is doing / why it sits there (optional)"

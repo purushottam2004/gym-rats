@@ -2,13 +2,12 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Text } from 'react-native'
 import { ChoiceRow } from '../components/ChoiceRow'
+import { KindPicker } from '../components/KindPicker'
 import { useAssets } from '../data/AssetsProvider'
 import { createAccount } from '../lib/db'
 import {
-  ACCOUNT_KINDS,
   ACCOUNT_STATUSES,
   DESCRIPTION_MAX,
-  KIND_LABEL,
   LOCATION_MAX,
   NAME_MAX,
   STATUS_LABEL,
@@ -24,7 +23,7 @@ import { Banner, Field, PrimaryButton, Screen, useChrome } from '../ui/chrome'
 export default function NewAccountScreen() {
   const { styles } = useChrome()
   const router = useRouter()
-  const { refresh } = useAssets()
+  const { kinds, refresh } = useAssets()
   const [name, setName] = useState('')
   const [kind, setKind] = useState<AccountKind>('bank')
   const [unit, setUnit] = useState('INR')
@@ -85,7 +84,7 @@ export default function NewAccountScreen() {
       <Banner text={error} />
       <Field label="Name" onChangeText={setName} value={name} />
       <Text style={styles.label}>Kind</Text>
-      <ChoiceRow labels={KIND_LABEL} onChange={setKind} options={ACCOUNT_KINDS} value={kind} />
+      <KindPicker kinds={kinds} onChange={setKind} onCreated={refresh} value={kind} />
       <Field autoCapitalize="characters" label="Unit" onChangeText={setUnit} placeholder="INR" value={unit} />
       <Field
         keyboardType="decimal-pad"

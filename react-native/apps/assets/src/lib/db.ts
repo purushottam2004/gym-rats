@@ -7,6 +7,7 @@ import {
   type AccountKind,
   type AccountStatus,
   type AccountTransaction,
+  type CustomKind,
   type TransactionClassification,
 } from './model'
 
@@ -53,6 +54,27 @@ function toAccount(row: AccountRow): Account | null {
     location: row.location ?? '',
     updatedAt: row.updated_at,
   }
+}
+
+export async function loadKinds(): Promise<{ kinds: CustomKind[] } | { error: string }> {
+  const { data, error } = await getSupabaseClient()
+    .from('assets_kinds')
+    .select('id, name')
+    .order('created_at', { ascending: true })
+  if (error) return { error: error.message }
+  const kinds = ((data ?? []) as { id: string; name: string }[]).flatMap((row) => {
+    const name = row.name?.trim()
+    if (!row.id || !name) return []
+    return [{ id: row.id, name }]
+  })
+  return { kinds }
+}
+
+export async function createKind(name: string): Promise<{ id: string } | { error: string }> {
+  const { data, error } = await getSupabaseClient().rpc('assets_create_kind', { p_name: name })
+  if (error) return { error: error.message }
+  if (typeof data !== 'string') return { error: 'Could not add the kind' }
+  return { id: data }
 }
 
 export async function loadAccounts(): Promise<{ accounts: Account[] } | { error: string }> {

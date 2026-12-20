@@ -2,17 +2,17 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { AccountRow } from '../components/AccountRow'
-import { HeaderAddButton } from '../components/HeaderAddButton'
-import { ProfileAvatarButton } from '../components/ProfileAvatarButton'
-import { useAssets } from '../data/AssetsProvider'
-import { accountsByStatus, accountsEmptyMessage, STATUS_LABEL } from '../lib/model'
-import { useChrome } from '../ui/chrome'
+import { AccountRow } from '../../components/AccountRow'
+import { HeaderAddButton } from '../../components/HeaderAddButton'
+import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
+import { useAssets } from '../../data/AssetsProvider'
+import { accountsByStatus, accountsEmptyMessage, STATUS_LABEL } from '../../lib/model'
+import { useChrome } from '../../ui/chrome'
 
 export default function HomeScreen() {
   const { styles } = useChrome()
   const router = useRouter()
-  const { ready, error, accounts, refresh } = useAssets()
+  const { ready, error, accounts, kinds, refresh } = useAssets()
   const [refreshing, setRefreshing] = useState(false)
 
   useFocusEffect(
@@ -31,10 +31,10 @@ export default function HomeScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.page}>
+    <SafeAreaView edges={['top']} style={styles.page}>
       <View style={styles.header}>
         <View style={header.row}>
-          <Text style={styles.title}>Assets</Text>
+          <Text style={styles.title}>Accounts</Text>
           <View style={header.trailing}>
             <HeaderAddButton label="Add account" onPress={() => router.push('/new-account')} />
             <ProfileAvatarButton />
@@ -55,6 +55,7 @@ export default function HomeScreen() {
               <AccountRow
                 account={account}
                 key={account.id}
+                kinds={kinds}
                 onPress={() => router.push(`/account/${account.id}`)}
               />
             ))}

@@ -53,7 +53,7 @@ function Navigation() {
     >
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
-      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="new-account" options={{ title: 'Add account' }} />
       <Stack.Screen name="account/[id]" options={{ title: 'Account' }} />
