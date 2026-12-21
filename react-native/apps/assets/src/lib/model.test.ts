@@ -10,6 +10,7 @@ import {
   kindNameError,
   optionalTextError,
   totalInInr,
+  transferCredit,
   unitNameError,
   parseQuantity,
   signedAmount,
@@ -182,6 +183,27 @@ describe('totalInInr', () => {
     )
     assert.equal(missing.total, 0)
     assert.deepEqual(missing.missingUnits, ['credits'])
+  })
+})
+
+describe('transferCredit', () => {
+  const units = [
+    { id: 'inr', name: 'INR' },
+    { id: 'usdt', name: 'USDT' },
+  ]
+
+  it('keeps the amount when both accounts use the same unit', () => {
+    assert.deepEqual(transferCredit('50', 'INR', 'inr', units, []), { credit: '50' })
+  })
+
+  it('converts with a saved rate and refuses a missing path', () => {
+    assert.deepEqual(
+      transferCredit('2', 'USDT', 'INR', units, [{ fromUnitId: 'usdt', toUnitId: 'inr', rate: '80' }]),
+      { credit: '160' },
+    )
+    assert.deepEqual(transferCredit('2', 'USDT', 'INR', units, []), {
+      error: 'No rate from USDT to INR',
+    })
   })
 })
 

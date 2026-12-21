@@ -241,3 +241,21 @@ export async function addTransaction(input: {
 export function deleteAccount(id: string) {
   return call('assets_delete_account', { p_id: id }, 'Could not delete the account')
 }
+
+export function transferBetweenAccounts(input: {
+  fromId: string
+  toId: string
+  amount: string
+  description: string
+}) {
+  return call(
+    'assets_transfer',
+    {
+      p_from_id: input.fromId,
+      p_to_id: input.toId,
+      p_amount: input.amount,
+      p_description: input.description,
+    },
+    'Could not transfer',
+  )
+}

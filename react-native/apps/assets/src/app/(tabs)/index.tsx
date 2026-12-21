@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AccountRow } from '../../components/AccountRow'
-import { HeaderAddButton } from '../../components/HeaderAddButton'
+import { HeaderAddButton, HeaderTransferButton } from '../../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { useAssets } from '../../data/AssetsProvider'
 import {
@@ -43,6 +43,11 @@ export default function HomeScreen() {
         <View style={header.row}>
           <Text style={styles.title}>Accounts</Text>
           <View style={header.trailing}>
+            <HeaderTransferButton
+              disabled={accounts.length < 2}
+              label="Transfer"
+              onPress={() => router.push('/transfer')}
+            />
             <HeaderAddButton label="Add account" onPress={() => router.push('/new-account')} />
             <ProfileAvatarButton />
           </View>

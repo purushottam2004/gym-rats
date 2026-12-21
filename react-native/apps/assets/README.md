@@ -2,7 +2,7 @@
 
 Expo app. The home-screen name is Assets. Sign-in is the shared Forge screen (`@rn/ui`), the same email and password as Echo and Threads.
 
-After sign-in there are two tabs. Accounts is the condition board: every Account (a built-in kind, or a kind you add) with its quantity and what it is doing (Idle, Reserved, In use, Yielding). The top of Accounts shows the total in INR, using Rates to convert other units. Rates is where you add a conversion rate between two units. On Add account or Edit account, the plus under Kind creates a new kind, and the plus under Unit creates a new unit. Tap an Account to change that status, edit details, and log plus/minus Transactions. Domain language: [GLOSSARY.md](./GLOSSARY.md).
+After sign-in there are two tabs. Accounts is the condition board: every Account (a built-in kind, or a kind you add) with its quantity and what it is doing (Idle, Reserved, In use, Yielding). The top of Accounts shows the total in INR, using Rates to convert other units. Rates is where you add a conversion rate between two units. On Add account or Edit account, the plus under Kind creates a new kind, and the plus under Unit creates a new unit. The exchange icon before Add account moves quantity from one Account to another, converting with Rates when the units differ. Tap an Account to change that status, edit details, and log plus/minus Transactions. Domain language: [GLOSSARY.md](./GLOSSARY.md).
 
 The iOS binary’s product name is `AssetsApp`, not `Assets`. A product named Assets collides with the bundled `assets` directory on a case-insensitive disk, and the Release bundle step fails. `plugins/withIosProductName.js` renames the binary during prebuild. `CFBundleDisplayName` stays Assets.
 

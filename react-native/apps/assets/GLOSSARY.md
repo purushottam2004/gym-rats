@@ -30,7 +30,11 @@ _Avoid_: state, condition, activity (for this field)
 
 **Transaction**:
 A plus or minus on one Account, with a description and a classification. It changes that Account's Quantity. Transactions are not deleted; a later Transaction reverses one.
-_Avoid_: entry, movement, posting, transfer (as the object — Transfer is a classification)
+_Avoid_: entry, movement, posting
+
+**Transfer**:
+A move of Quantity from one Account to another. The amount is in the source Account's unit. If the units differ, Rates convert what arrives. Both Accounts get a Transfer Transaction.
+_Avoid_: exchange (as the object)
 
 **Classification**:
 The typed reason on a Transaction: Inflow, Outflow, Yield, Transfer, or Adjustment.

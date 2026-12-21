@@ -320,3 +320,27 @@ export function totalInInr(accounts: Account[], units: AssetUnit[], rates: UnitR
 export function formatInrTotal(total: number): string {
   return formatQuantity(String(total), 'INR')
 }
+
+export function transferCredit(
+  amount: string,
+  fromUnit: string,
+  toUnit: string,
+  units: AssetUnit[],
+  rates: UnitRate[],
+): { credit: string } | { error: string } {
+  const parsed = parseQuantity(amount, 'Amount')
+  if (typeof parsed !== 'string') return parsed
+  const n = Number(parsed)
+  if (!(n > 0)) return { error: 'Amount must be greater than zero' }
+  if (fromUnit.trim().toLowerCase() === toUnit.trim().toLowerCase()) {
+    return { credit: parsed }
+  }
+  const from = findUnitByName(units, fromUnit)
+  const to = findUnitByName(units, toUnit)
+  if (!from || !to) return { error: `No rate from ${fromUnit} to ${toUnit}` }
+  const factor = conversionFactor(from.id, to.id, rates)
+  if (factor === null) return { error: `No rate from ${fromUnit} to ${toUnit}` }
+  const credit = n * factor
+  if (!Number.isFinite(credit) || credit === 0) return { error: 'Converted amount cannot be zero' }
+  return { credit: String(credit) }
+}
