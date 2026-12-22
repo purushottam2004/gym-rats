@@ -134,4 +134,17 @@ describe('uploadExport', () => {
     assert.equal(second.kept, 5)
     assert.equal(db.uploads.length, 1)
   })
+
+  it('puts a new child beside its existing parent, whatever that workspace is called', async () => {
+    const db = fakeDb()
+    const plan = readExport(dir)
+    const parent = plan.notes.find((note) => note.parent).parent
+    // The parent was copied earlier into a workspace with another name.
+    db.notes.push({ id: 'old', source_id: parent.sourceId, workspace_id: 'mine', parent_id: 'top' })
+    db.notes.push({ id: 'top', workspace_id: 'mine', parent_id: null })
+    await uploadExport(db, 'me', plan)
+    const children = db.notes.filter((note) => note.parent_id === 'old')
+    assert.ok(children.length > 0)
+    assert.ok(children.every((note) => note.workspace_id === 'mine'))
+  })
 })

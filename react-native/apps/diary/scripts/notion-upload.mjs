@@ -36,13 +36,13 @@ async function existingNotes(db) {
     const rows = check(
       await db
         .from('diary_notes')
-        .select('id, source_id')
+        .select('id, source_id, workspace_id')
         .not('source_id', 'is', null)
         .order('id')
         .range(from, from + PAGE - 1),
       'Reading notes',
     )
-    for (const row of rows) found.set(row.source_id, row.id)
+    for (const row of rows) found.set(row.source_id, { id: row.id, workspaceId: row.workspace_id })
     if (rows.length < PAGE) return found
   }
 }
@@ -62,10 +62,20 @@ async function workspaceRoot(db, name) {
 
 export async function uploadExport(db, userId, plan, { overwrite = false, log = () => {} } = {}) {
   const already = await existingNotes(db)
-  for (const note of plan.notes) note.id = already.get(note.sourceId) ?? note.id
+  for (const note of plan.notes) note.id = already.get(note.sourceId)?.id ?? note.id
 
+  // A new page goes into its parent's workspace, which may not be the one the
+  // export names, so an export workspace is only created once a page needs it.
   const roots = new Map()
-  for (const name of plan.workspaces) roots.set(name, await workspaceRoot(db, name))
+  const rootOf = async (name) => {
+    if (!roots.has(name)) roots.set(name, await workspaceRoot(db, name))
+    return roots.get(name)
+  }
+  const workspaceOf = new Map()
+  for (const note of plan.notes) {
+    const found = already.get(note.sourceId)
+    if (found) workspaceOf.set(note, found.workspaceId)
+  }
 
   const depth = (note) => (note.parent ? depth(note.parent) + 1 : 0)
   // Parents first. Rendering a parent also records the order of its children.
@@ -98,7 +108,6 @@ export async function uploadExport(db, userId, plan, { overwrite = false, log = 
       html = ''
     }
 
-    const root = roots.get(note.workspace)
     const row = {
       title: note.title,
       html,
@@ -108,13 +117,16 @@ export async function uploadExport(db, userId, plan, { overwrite = false, log = 
       check(await db.from('diary_notes').update(row).eq('id', note.id), `Updating ${note.title}`)
       summary.updated++
     } else {
+      const root = note.parent ? null : await rootOf(note.workspace)
+      const workspaceId = root ? root.workspaceId : workspaceOf.get(note.parent)
+      workspaceOf.set(note, workspaceId)
       check(
         await db.from('diary_notes').insert({
           ...row,
           id: note.id,
           user_id: userId,
-          workspace_id: root.workspaceId,
-          parent_id: note.parent ? note.parent.id : root.noteId,
+          workspace_id: workspaceId,
+          parent_id: root ? root.noteId : note.parent.id,
           source_id: note.sourceId,
         }),
         `Adding ${note.title}`,
