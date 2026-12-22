@@ -23,6 +23,8 @@ type Props = {
   value: string
   onChange: (nextHhMm: string) => void
   placeholder?: string
+  /** Read by screen readers. */
+  label?: string
 }
 
 type HtmlTimeInput = HTMLInputElement & {
@@ -34,6 +36,7 @@ export function TimePickerField({
   value,
   onChange,
   placeholder = '08:00',
+  label: accessibilityName = 'Due time',
 }: Props) {
   const { colors, styles: chrome } = useChrome()
   const [open, setOpen] = useState(false)
@@ -75,7 +78,7 @@ export function TimePickerField({
     return (
       <View style={fieldStyles.webWrap}>
         <Pressable
-          accessibilityLabel="Due time"
+          accessibilityLabel={accessibilityName}
           accessibilityRole="button"
           accessibilityHint="Opens the time picker"
           onPress={openWebPicker}
@@ -101,7 +104,7 @@ export function TimePickerField({
   return (
     <View>
       <Pressable
-        accessibilityLabel="Due time"
+        accessibilityLabel={accessibilityName}
         accessibilityRole="button"
         accessibilityHint="Opens the system time picker"
         onPress={() => setOpen(true)}

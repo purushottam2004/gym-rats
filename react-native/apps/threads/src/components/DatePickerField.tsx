@@ -18,6 +18,8 @@ type Props = {
   value: string
   onChange: (nextYyyyMmDd: string) => void
   placeholder?: string
+  /** Read by screen readers. */
+  label?: string
 }
 
 type HtmlDateInput = HTMLInputElement & {
@@ -35,6 +37,7 @@ export function DatePickerField({
   value,
   onChange,
   placeholder = 'YYYY-MM-DD',
+  label: accessibilityName = 'Deadline day',
 }: Props) {
   const { colors, styles: chrome } = useChrome()
   const [open, setOpen] = useState(false)
@@ -75,7 +78,7 @@ export function DatePickerField({
     return (
       <View style={fieldStyles.webWrap}>
         <Pressable
-          accessibilityLabel="Deadline day"
+          accessibilityLabel={accessibilityName}
           accessibilityRole="button"
           accessibilityHint="Opens the date picker"
           onPress={openWebPicker}
@@ -101,7 +104,7 @@ export function DatePickerField({
   return (
     <View>
       <Pressable
-        accessibilityLabel="Deadline day"
+        accessibilityLabel={accessibilityName}
         accessibilityRole="button"
         accessibilityHint="Opens the system date picker"
         onPress={() => setOpen(true)}

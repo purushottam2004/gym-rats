@@ -2,6 +2,7 @@ import { Stack, useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
+import { CalendarProvider } from '../data/CalendarProvider'
 import { ThreadsProvider } from '../data/ThreadsProvider'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 
@@ -68,10 +69,15 @@ function Navigation() {
       <Stack.Screen name="new-entry" options={{ title: 'Add log entry' }} />
       <Stack.Screen name="edit-entry" options={{ title: 'Edit log entry' }} />
       <Stack.Screen name="thread/[id]" options={{ title: 'Thread' }} />
+      <Stack.Screen name="event" options={{ title: 'Event' }} />
     </Stack>
   )
 
-  return <ThreadsProvider>{stack}</ThreadsProvider>
+  return (
+    <ThreadsProvider>
+      <CalendarProvider>{stack}</CalendarProvider>
+    </ThreadsProvider>
+  )
 }
 
 export default function RootLayout() {

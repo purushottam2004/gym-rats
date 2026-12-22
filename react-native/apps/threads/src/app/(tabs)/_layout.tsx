@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router'
-import { RolesTabIcon, ThreadsTabIcon } from '../../components/TabIcons'
+import { CalendarTabIcon, RolesTabIcon, ThreadsTabIcon } from '../../components/TabIcons'
 import { useChrome } from '../../ui/chrome'
 
 export default function TabLayout() {
@@ -28,6 +28,15 @@ export default function TabLayout() {
           title: 'Roles',
           tabBarIcon: ({ color, size }) => (
             <RolesTabIcon color={typeof color === 'string' ? color : colors.ink} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="calendar"
+        options={{
+          title: 'Calendar',
+          tabBarIcon: ({ color, size }) => (
+            <CalendarTabIcon color={typeof color === 'string' ? color : colors.ink} size={size} />
           ),
         }}
       />
