@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useCallback, useLayoutEffect, useState } from 'react'
-import { Text, View } from 'react-native'
+import { Pressable, Text } from 'react-native'
 import { ChoiceRow } from '../../components/ChoiceRow'
 import { useAssets } from '../../data/AssetsProvider'
 import { confirmDelete } from '../../lib/confirm'
@@ -114,13 +114,23 @@ export default function AccountScreen() {
         <Text style={styles.muted}>No transactions yet. Quantity is the opening number.</Text>
       ) : null}
       {transactions.map((item) => (
-        <View key={item.id} style={styles.card}>
+        <Pressable
+          accessibilityRole="button"
+          key={item.id}
+          onPress={() =>
+            router.push({
+              pathname: '/edit-transaction',
+              params: { id: item.id, accountId: account.id },
+            })
+          }
+          style={styles.card}
+        >
           <Text style={{ color: colors.ink, fontWeight: '600' }}>
             {formatSignedAmount(item.amount, account.unit)} · {CLASSIFICATION_LABEL[item.classification]}
           </Text>
           <Text style={{ color: colors.ink }}>{item.description}</Text>
           <Text style={styles.muted}>{formatLocalDateTime(item.createdAt)}</Text>
-        </View>
+        </Pressable>
       ))}
       <PrimaryButton
         label="Add transaction"

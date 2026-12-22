@@ -29,7 +29,7 @@ What the Account is doing right now: Idle (sitting unused), Reserved (kept for a
 _Avoid_: state, condition, activity (for this field)
 
 **Transaction**:
-A plus or minus on one Account, with a description and a classification. It changes that Account's Quantity. Transactions are not deleted; a later Transaction reverses one.
+A plus or minus on one Account, with a description and a classification. It changes that Account's Quantity. The description can be edited. Deleting a Transaction reverses its amount on the Account. Deleting one side of a Transfer undoes both Accounts.
 _Avoid_: entry, movement, posting
 
 **Transfer**:

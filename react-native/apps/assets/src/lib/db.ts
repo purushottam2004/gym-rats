@@ -242,6 +242,18 @@ export function deleteAccount(id: string) {
   return call('assets_delete_account', { p_id: id }, 'Could not delete the account')
 }
 
+export function saveTransactionDescription(id: string, description: string) {
+  return call(
+    'assets_save_transaction_description',
+    { p_id: id, p_description: description },
+    'Could not save the description',
+  )
+}
+
+export function deleteTransaction(id: string) {
+  return call('assets_delete_transaction', { p_id: id }, 'Could not delete the transaction')
+}
+
 export function transferBetweenAccounts(input: {
   fromId: string
   toId: string

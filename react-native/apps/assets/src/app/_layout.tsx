@@ -59,6 +59,7 @@ function Navigation() {
       <Stack.Screen name="account/[id]" options={{ title: 'Account' }} />
       <Stack.Screen name="edit-account" options={{ title: 'Edit account' }} />
       <Stack.Screen name="new-transaction" options={{ title: 'Add transaction' }} />
+      <Stack.Screen name="edit-transaction" options={{ title: 'Edit transaction' }} />
       <Stack.Screen name="transfer" options={{ title: 'Transfer' }} />
     </Stack>
   )
