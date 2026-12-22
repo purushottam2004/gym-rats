@@ -4,7 +4,20 @@ Expo app. HTML notes in workspaces, meant to take over from Notion. Sign-in is t
 
 One tab, Notes. Each workspace has one root note, shown on the tab; notes nest under it. A link inside a note to another note is `<a href="diary-note:<note id>">`.
 
-Note bodies are HTML in `public.diary_notes`, owned per account by row level security. On a phone they render in the system web view inside the app (`react-native-webview`); on web, in a sandboxed frame. Scripts are off in both.
+Note bodies are HTML in `public.diary_notes`, owned per account by row level security. On a phone they render in the system web view inside the app (`react-native-webview`); on web, in a sandboxed frame. Scripts in a note never run, in either one.
+
+**Edit** changes a note in place and saves as you type; existing HTML is kept. **HTML** in the editor shows the source. Images and files live in the private `diary-files` bucket and appear in the HTML as `data-diary-file="<path>"`.
+
+## Import from Notion
+
+In Notion (desktop or web): Settings > General > Export all workspace content, format **HTML**. Then, from `react-native/apps/diary` with `.env` pointing at the hosted project:
+
+```bash
+pnpm import:notion ~/Downloads/Export-….zip --dry-run            # prints the tree, writes nothing
+pnpm import:notion ~/Downloads/Export-….zip --skip "Page title"  # asks for your Diary sign-in
+```
+
+A second run adds only new pages, so edits made in Diary survive. `--overwrite` replaces them with Notion's version. Top-level sections of the export become workspaces.
 
 ## Run
 

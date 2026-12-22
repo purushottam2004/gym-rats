@@ -2,13 +2,14 @@ import { createElement, type SyntheticEvent } from 'react'
 import type { HtmlViewProps } from './HtmlView.types'
 
 /**
- * react-native-webview has no web build. A sandboxed frame without
- * `allow-scripts` renders the note; the app reads link clicks from outside.
+ * react-native-webview has no web build. A frame renders the note, its policy
+ * blocks scripts, and the app reads link clicks from outside. `allow-scripts`
+ * is there because Safari otherwise ignores the click listener.
  */
 export function HtmlView({ document, onLink, backgroundColor }: HtmlViewProps) {
   return createElement('iframe', {
     title: 'Note',
-    sandbox: 'allow-same-origin',
+    sandbox: 'allow-same-origin allow-scripts',
     srcDoc: document,
     style: { flex: 1, width: '100%', border: 0, background: backgroundColor },
     onLoad: (loaded: SyntheticEvent<HTMLIFrameElement>) => {

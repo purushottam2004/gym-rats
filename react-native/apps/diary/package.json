@@ -14,7 +14,8 @@
     "update:production": "bash ../../scripts/publish-production-ota.sh --app diary",
     "lint": "eslint .",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "test": "node --experimental-strip-types --test src/lib/model.test.ts src/theme/appearancePreference.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/model.test.ts src/lib/files.test.ts src/theme/appearancePreference.test.ts scripts/notion-export.test.mjs",
+    "import:notion": "node --env-file-if-exists=.env scripts/import-notion.mjs"
   },
   "dependencies": {
     "@rn/auth": "workspace:*",
@@ -38,6 +39,7 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "@types/node": "^26.6.6",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
