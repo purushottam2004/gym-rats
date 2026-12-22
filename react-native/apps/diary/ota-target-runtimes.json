@@ -1,0 +1,7 @@
+{
+  "_comment": "Runtime versions embedded in installed Release binaries (scripts/publish-production-ota.sh --app diary). Written by install-ios-release.sh. Do not invent hashes.",
+  "ios": {},
+  "android": "",
+  "updatedAt": "",
+  "updatedBy": ""
+}

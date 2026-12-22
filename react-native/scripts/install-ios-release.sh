@@ -33,7 +33,7 @@ while [[ $# -gt 0 ]]; do
     --app)
       APP="${2:-}"
       if [[ -z "$APP" ]]; then
-        echo "error: --app needs echo, threads, or assets" >&2
+        echo "error: --app needs echo, threads, assets, or diary" >&2
         exit 1
       fi
       shift 2
@@ -69,8 +69,8 @@ fi
 die() { echo "error: $*" >&2; exit 1; }
 
 # Default echo so existing `pnpm ios:release-device` installs stay on Echo.
-if [[ "$APP" != "echo" && "$APP" != "threads" && "$APP" != "assets" ]]; then
-  die "--app must be echo, threads, or assets (got '$APP')"
+if [[ "$APP" != "echo" && "$APP" != "threads" && "$APP" != "assets" && "$APP" != "diary" ]]; then
+  die "--app must be echo, threads, assets, or diary (got '$APP')"
 fi
 if [[ ! -d "$RN_DIR" ]]; then
   die "missing app directory: $RN_DIR"

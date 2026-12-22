@@ -24,10 +24,10 @@ USE_CURRENT_FINGERPRINT=0
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/publish-production-ota.sh --message "short description" [--app echo|threads|assets] [--current-fingerprint]
+Usage: ./scripts/publish-production-ota.sh --message "short description" [--app echo|threads|assets|diary] [--current-fingerprint]
 
   --message TEXT            Required. Shown on the Expo dashboard / OTA notifier.
-  --app echo|threads|assets Which Expo app to publish. Default: echo.
+  --app echo|threads|assets|diary Which Expo app to publish. Default: echo.
                             `pnpm update:production` stays Echo.
   --current-fingerprint     Publish under this machine's fingerprint. Only after a
                             new Release binary was installed from this same tree,
@@ -61,8 +61,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ "$APP" != "echo" && "$APP" != "threads" && "$APP" != "assets" ]]; then
-  echo "error: --app must be echo, threads, or assets (got '$APP')" >&2
+if [[ "$APP" != "echo" && "$APP" != "threads" && "$APP" != "assets" && "$APP" != "diary" ]]; then
+  echo "error: --app must be echo, threads, assets, or diary (got '$APP')" >&2
   exit 2
 fi
 
