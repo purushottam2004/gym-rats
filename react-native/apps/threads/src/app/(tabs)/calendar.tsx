@@ -1,13 +1,15 @@
 import { getCalendars } from 'expo-localization'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { HeaderAddButton } from '../../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { useCalendar } from '../../data/CalendarProvider'
+import { useDeviceEvents } from '../../data/useDeviceEvents'
 import {
   addDays,
+  isDeviceEvent,
   monthGrid,
   occurrencesBetween,
   occursOn,
@@ -40,7 +42,11 @@ export default function CalendarScreen() {
 
   const month = selected.slice(0, 7)
   const days = useMemo(() => monthGrid(`${month}-01`, weekStart), [month, weekStart])
-  const items = useMemo(() => occurrencesBetween(events, days[0], days[days.length - 1]), [events, days])
+  const phone = useDeviceEvents(days[0], days[days.length - 1])
+  const items = useMemo(
+    () => occurrencesBetween([...events, ...phone.events], days[0], days[days.length - 1]),
+    [events, phone.events, days],
+  )
   const dayItems = items.filter((item) => occursOn(item, selected))
   const monthTitle = new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1).toLocaleDateString(
     undefined,
@@ -49,7 +55,7 @@ export default function CalendarScreen() {
 
   async function pull() {
     setRefreshing(true)
-    await refresh()
+    await Promise.all([refresh(), phone.reload()])
     setRefreshing(false)
   }
 
@@ -139,26 +145,42 @@ export default function CalendarScreen() {
         {dayItems.length === 0 && !error ? (
           <Text style={styles.muted}>{ready ? 'Nothing on this day.' : 'Loading'}</Text>
         ) : null}
-        {dayItems.map((item) => (
-          <Pressable
-            accessibilityRole="button"
-            key={`${item.event.id}:${item.startsOn}`}
-            onPress={() => router.push({ pathname: '/event', params: { id: item.event.id } })}
-            style={styles.card}
-          >
-            <Text style={[local.name, { color: colors.ink }]}>{item.event.title}</Text>
-            <Text style={styles.muted}>
-              {timeLabel(item, selected)}
-              {item.event.repeat === 'never' ? '' : ' · Repeats'}
-              {item.event.remindMinutes == null ? '' : ' · Notify'}
-            </Text>
-            {item.event.notes ? (
-              <Text numberOfLines={2} style={{ color: colors.ink }}>
-                {item.event.notes}
+        {dayItems.map((item) => {
+          const event = item.event
+          const external = isDeviceEvent(event)
+          return (
+            <Pressable
+              accessibilityRole={external ? undefined : 'button'}
+              disabled={external}
+              key={`${event.id}:${item.startsOn}`}
+              onPress={() => router.push({ pathname: '/event', params: { id: event.id } })}
+              style={[
+                styles.card,
+                external && { borderLeftWidth: 4, borderLeftColor: event.color ?? colors.lineStrong },
+              ]}
+            >
+              <Text style={[local.name, { color: colors.ink }]}>{event.title}</Text>
+              <Text style={styles.muted}>
+                {timeLabel(item, selected)}
+                {external ? ` · ${event.calendarName}` : ''}
+                {event.repeat === 'never' ? '' : ' · Repeats'}
+                {event.remindMinutes == null ? '' : ' · Notify'}
               </Text>
-            ) : null}
+              {(external ? event.location : event.notes) ? (
+                <Text numberOfLines={2} style={{ color: colors.ink }}>
+                  {external ? event.location : event.notes}
+                </Text>
+              ) : null}
+            </Pressable>
+          )
+        })}
+        {phone.access === 'denied' ? (
+          <Pressable accessibilityRole="button" onPress={() => void Linking.openSettings()} style={styles.card}>
+            <Text style={{ color: colors.ink, fontWeight: '600' }}>iPhone calendars are hidden</Text>
+            <Text style={styles.muted}>Tap to open Settings and allow full calendar access.</Text>
           </Pressable>
-        ))}
+        ) : null}
+        {phone.access === 'failed' ? <Text style={styles.error}>Could not read iPhone calendars.</Text> : null}
       </ScrollView>
     </SafeAreaView>
   )

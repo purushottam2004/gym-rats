@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  fromDeviceEvent,
+  isDeviceEvent,
   monthGrid,
   moveStart,
   normalizeEventDraft,
@@ -150,5 +152,36 @@ describe('the form', () => {
     const moved = moveStart(draft, '2027-01-02', '09:00')
     assert.equal(moved.endsOn, '2027-01-02')
     assert.equal(moved.endTime, '10:30')
+  })
+})
+
+describe('phone events', () => {
+  const calendar = { name: 'Work', color: '#4285f4' }
+  const read = (startDate: Date, endDate: Date, allDay: boolean, utcDays = false) =>
+    fromDeviceEvent({ id: 'x', title: ' Review ', startDate, endDate, allDay }, calendar, utcDays)
+
+  it('reads timed events in local time', () => {
+    const found = read(new Date(2026, 11, 23, 14, 5), new Date(2026, 11, 23, 15, 0), false)
+    assert.deepEqual(
+      [found.title, found.startsOn, found.endsOn, found.startTime, found.endTime],
+      ['Review', '2026-12-23', '2026-12-23', '14:05', '15:00'],
+    )
+    assert.equal(isDeviceEvent(found), true)
+    assert.equal(isDeviceEvent(event()), false)
+  })
+
+  it('keeps an all-day event on its own days', () => {
+    const lastSecond = read(new Date(2026, 11, 25), new Date(2026, 11, 25, 23, 59, 59), true)
+    assert.deepEqual([lastSecond.startsOn, lastSecond.endsOn, lastSecond.startTime], ['2026-12-25', '2026-12-25', null])
+    const nextMidnight = read(new Date(2026, 11, 25), new Date(2026, 11, 27), true)
+    assert.equal(nextMidnight.endsOn, '2026-12-26')
+    const android = read(new Date(Date.UTC(2026, 11, 25)), new Date(Date.UTC(2026, 11, 26)), true, true)
+    assert.deepEqual([android.startsOn, android.endsOn], ['2026-12-25', '2026-12-25'])
+  })
+
+  it('gives each date of a repeating phone event its own id', () => {
+    const first = read(new Date(2026, 11, 23, 9), new Date(2026, 11, 23, 10), false)
+    const second = read(new Date(2026, 11, 30, 9), new Date(2026, 11, 30, 10), false)
+    assert.notEqual(first.id, second.id)
   })
 })

@@ -283,3 +283,58 @@ export function moveStart(draft: EventDraft, startsOn: string, startTime: string
   const end = new Date((minutes(startsOn, startTime) + length) * 60_000).toISOString()
   return { ...draft, startsOn, startTime, endsOn: end.slice(0, 10), endTime: end.slice(11, 16) }
 }
+
+/** An event read from the phone's own calendars. Shown, never edited. */
+export type DeviceEvent = CalendarEvent & {
+  calendarName: string
+  color: string | null
+  location: string
+}
+
+export type DeviceEventInput = {
+  id: string
+  title: string | null
+  startDate: string | Date
+  endDate: string | Date
+  allDay: boolean
+  location?: string | null
+}
+
+export function isDeviceEvent(event: CalendarEvent): event is DeviceEvent {
+  return 'calendarName' in event
+}
+
+const two = (value: number) => String(value).padStart(2, '0')
+const localDay = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
+const localTime = (date: Date) => `${two(date.getHours())}:${two(date.getMinutes())}`
+
+/**
+ * The phone lists every date of a repeating event separately, so each becomes a one-off here.
+ * Android stores all-day events as UTC midnights (utcDays); iOS uses local ones.
+ */
+export function fromDeviceEvent(
+  input: DeviceEventInput,
+  calendar: { name: string; color: string | null },
+  utcDays = false,
+): DeviceEvent {
+  const start = new Date(input.startDate)
+  const end = new Date(input.endDate)
+  const day = (date: Date) => (utcDays && input.allDay ? date.toISOString().slice(0, 10) : localDay(date))
+  // An all-day end can be the next midnight, so step back before reading its day.
+  const last = input.allDay ? new Date(Math.max(start.getTime(), end.getTime() - 1)) : end
+  return {
+    id: `device:${input.id}:${start.getTime()}`,
+    title: input.title?.trim() || '(No title)',
+    notes: '',
+    startsOn: day(start),
+    endsOn: day(last),
+    startTime: input.allDay ? null : localTime(start),
+    endTime: input.allDay ? null : localTime(end),
+    repeat: 'never',
+    repeatUntil: null,
+    remindMinutes: null,
+    calendarName: calendar.name,
+    color: calendar.color,
+    location: input.location?.trim() ?? '',
+  }
+}

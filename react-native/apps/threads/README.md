@@ -2,7 +2,7 @@
 
 Expo app for keeping track of parallel work. A role is a hat you turn on or off. A thread is a piece of work with a status and a plain-text log. Threads can contain child threads.
 
-The Calendar tab holds your own events: month view, timed or all-day, daily to yearly repeats, and reminders on the phone. It does not sync with Google or Outlook. Editing or deleting a repeating event changes every date.
+The Calendar tab holds your own events: month view, timed or all-day, daily to yearly repeats, and reminders on the phone. On the phone it also shows, read-only, the events from the calendars added in the phone's settings (Google, Outlook, iCloud). Nothing is written back, and web shows only your own events. Editing or deleting a repeating event changes every date.
 
 Sign-in is the shared Forge screen (`@rn/ui`), the same email and password as Echo and Assets. Each account sees only its own roles, threads, and events, stored in the shared Supabase project.
 
