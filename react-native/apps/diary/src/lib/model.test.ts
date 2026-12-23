@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { parseEditorMessage } from './editor.ts'
 import {
   editorDocument,
+  imageHtml,
   isWebLink,
-  noteDocument,
   noteIdFromHref,
+  noteLinkHtml,
   unlinkedChildren,
 } from './model.ts'
 
@@ -25,24 +27,41 @@ describe('note links', () => {
     assert.equal(isWebLink('https://example.com'), true)
     assert.equal(isWebLink('javascript:alert(1)'), false)
   })
-})
 
-describe('noteDocument', () => {
-  it('wraps the body and blocks scripts by policy', () => {
-    const page = noteDocument('<h1>Hi</h1>', colors)
-    assert.ok(page.includes('<body><h1>Hi</h1></body>'))
-    assert.ok(page.includes("default-src 'none'"))
-    assert.ok(!page.includes('script-src'))
+  it('writes a link and an image with their text escaped', () => {
+    assert.equal(noteLinkHtml({ id, title: 'A <b> & "c"' }), `<a href="diary-note:${id}">A &lt;b&gt; &amp; &quot;c&quot;</a>&nbsp;`)
+    assert.equal(imageHtml('u/a.jpg', 'https://x/a?t=1&u=2'), '<img data-diary-file="u/a.jpg" src="https://x/a?t=1&amp;u=2">')
   })
 })
 
 describe('editorDocument', () => {
+  const content = {
+    title: 'T',
+    body: '</script><script>alert(1)</script></div>',
+    subpages: [],
+    canRename: true,
+    focusTitle: false,
+  }
+
   it('lets only the marked script run', () => {
-    const page = editorDocument('<p>x</p>', colors, 'go()', 'abc')
+    const page = editorDocument(content, colors, 'go()', 'abc')
     assert.ok(page.includes("script-src 'nonce-abc'"))
-    assert.ok(page.includes('<script nonce="abc">go()</script>'))
-    assert.ok(page.includes('<body contenteditable="true"><p>x</p></body>'))
-    assert.ok(page.indexOf('<script') < page.indexOf('<body'))
+    assert.ok(page.includes('<script nonce="abc">'))
+  })
+
+  it('keeps note text from closing the script or the editable box', () => {
+    const page = editorDocument(content, colors, 'go()', 'abc')
+    assert.equal(page.match(/<\/script>/g)?.length, 1)
+    assert.ok(!page.includes('<script>alert'))
+  })
+})
+
+describe('parseEditorMessage', () => {
+  it('accepts only the messages the page sends', () => {
+    assert.deepEqual(parseEditorMessage('{"type":"body","html":"<p>x</p>"}'), { type: 'body', html: '<p>x</p>' })
+    assert.equal(parseEditorMessage('{"type":"body"}'), null)
+    assert.equal(parseEditorMessage('<p>x</p>'), null)
+    assert.equal(parseEditorMessage({ type: 'body' }), null)
   })
 })
 

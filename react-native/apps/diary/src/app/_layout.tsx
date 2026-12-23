@@ -1,14 +1,20 @@
 import { Stack, useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
+import { Sidebar } from '../components/Sidebar'
+import { NotesProvider } from '../lib/notes'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
+
+/** Narrowest browser window that fits the page tree beside a note. */
+const SIDEBAR_FROM = 900
 
 function Navigation() {
   const { ready, session, passwordRecovery, configError } = useAuth()
   const { colors } = useTheme()
   const segments = useSegments()
   const router = useRouter()
+  const { width } = useWindowDimensions()
 
   useEffect(() => {
     if (!ready || configError) return
@@ -54,11 +60,23 @@ function Navigation() {
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
-      <Stack.Screen name="note/[id]" options={{ title: 'Note' }} />
+      <Stack.Screen name="note/[id]" options={{ title: '' }} />
+      <Stack.Screen name="search" options={{ title: 'Search' }} />
     </Stack>
   )
 
-  return stack
+  const signedIn = session && !passwordRecovery && segments[0] !== 'login' && segments[0] !== 'reset-password'
+  const sidebar = Platform.OS === 'web' && width >= SIDEBAR_FROM && signedIn
+
+  // The stack keeps its place in the tree, so resizing never remounts it.
+  return (
+    <NotesProvider>
+      <View style={[styles.shell, { backgroundColor: colors.page }]}>
+        {sidebar ? <Sidebar /> : null}
+        <View style={styles.main}>{stack}</View>
+      </View>
+    </NotesProvider>
+  )
 }
 
 export default function RootLayout() {
@@ -72,6 +90,8 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  shell: { flex: 1, flexDirection: 'row' },
+  main: { flex: 1 },
   centered: {
     flex: 1,
     alignItems: 'center',

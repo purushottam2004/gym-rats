@@ -1,32 +1,37 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
 import { StyleSheet } from 'react-native'
 import { WebView } from 'react-native-webview'
-import { EDITOR_SCRIPT } from '../lib/editor'
+import { EDITOR_SCRIPT, parseEditorMessage } from '../lib/editor'
 import { editorDocument } from '../lib/model'
 import type { HtmlEditorHandle, HtmlEditorProps } from './HtmlEditor.types'
 
-/** The note itself, editable in place. */
+/** The note itself, editable in place, in the system web view. */
 export const HtmlEditor = forwardRef<HtmlEditorHandle, HtmlEditorProps>(function HtmlEditor(
-  { initialBody, colors, onChange },
+  { page, colors, onMessage },
   ref,
 ) {
   const webView = useRef<WebView<object>>(null)
+  const [focusTitle] = useState(page.focusTitle)
   const [document] = useState(() =>
-    editorDocument(initialBody, colors, EDITOR_SCRIPT, Math.random().toString(36).slice(2)),
+    editorDocument(page, colors, EDITOR_SCRIPT, Math.random().toString(36).slice(2)),
   )
 
   useImperativeHandle(ref, () => ({
-    run(command, value) {
-      webView.current?.injectJavaScript(
-        `window.diaryRun(${JSON.stringify(command)}, ${JSON.stringify(value ?? null)}); true;`,
-      )
+    call(name, ...args) {
+      const values = args.map((arg) => JSON.stringify(arg ?? null)).join(',')
+      webView.current?.injectJavaScript(`window.${name} && window.${name}(${values}); true;`)
     },
   }))
 
   return (
     <WebView
       hideKeyboardAccessoryView
-      onMessage={(event) => onChange(event.nativeEvent.data)}
+      // A new note opens with the keyboard on its title.
+      keyboardDisplayRequiresUserAction={!focusTitle}
+      onMessage={(event) => {
+        const message = parseEditorMessage(event.nativeEvent.data)
+        if (message) onMessage(message)
+      }}
       onShouldStartLoadWithRequest={(request) => request.url.startsWith('about:blank')}
       originWhitelist={['*']}
       ref={webView}

@@ -4,9 +4,11 @@ Expo app. HTML notes in workspaces, meant to take over from Notion. Sign-in is t
 
 One tab, Notes. Each workspace has one root note, shown on the tab; notes nest under it. A link inside a note to another note is `<a href="diary-note:<note id>">`.
 
-Note bodies are HTML in `public.diary_notes`, owned per account by row level security. On a phone they render in the system web view inside the app (`react-native-webview`); on web, in a sandboxed frame. Scripts in a note never run, in either one.
+Note bodies are HTML in `public.diary_notes`, owned per account by row level security. A note is always editable: title, body and the notes inside it are one scrolling page, in the system web view on a phone (`react-native-webview`) and in a sandboxed frame on web. Only the editor's own script runs there; scripts in a note never do.
 
-**Edit** changes a note in place and saves as you type; existing HTML is kept. **HTML** in the editor shows the source. Images and files live in the private `diary-files` bucket and appear in the HTML as `data-diary-file="<path>"`.
+Changes save as you type. A save lands only if the note has not changed elsewhere since it was read; otherwise the screen offers **Load latest**. **•••** moves, reorders, deletes, renames a workspace and opens the HTML source. **+** adds a note inside the current one. **Search** matches titles and visible text (`diary_search`). On a browser window 900px or wider the page tree sits on the left.
+
+Images and files live in the private `diary-files` bucket and appear in the HTML as `data-diary-file="<path>"`. Adding an image uses `expo-image-picker`, so an iPhone needs a new Release build once.
 
 ## Import from Notion
 

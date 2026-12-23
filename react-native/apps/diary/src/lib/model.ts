@@ -8,6 +8,7 @@ export type Note = {
   parentId: string | null
   title: string
   html: string
+  updatedAt: string
 }
 
 /** Child notes that the body does not already link to; those are listed under it. */
@@ -28,40 +29,52 @@ export function isWebLink(href: string): boolean {
   return /^(https?:|mailto:)/i.test(href)
 }
 
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+export function noteLinkHtml(note: NoteLink): string {
+  return `<a href="${NOTE_LINK_PREFIX}${note.id}">${escapeHtml(note.title || 'Untitled')}</a>&nbsp;`
+}
+
+export function imageHtml(path: string, url: string): string {
+  return `<img data-diary-file="${escapeHtml(path)}" src="${escapeHtml(url)}">`
+}
+
 export type PageColors = { page: string; ink: string; muted: string; line: string; card: string }
 
-/**
- * Wraps a note body in a page. Scripts are off in the viewer, and the policy
- * below also stops a note from loading scripts, frames or plugins.
- */
-export function noteDocument(body: string, colors: PageColors): string {
-  return page(body, colors, '', 'input{pointer-events:none}', '')
+export type EditorPage = {
+  title: string
+  body: string
+  subpages: NoteLink[]
+  canRename: boolean
+  focusTitle: boolean
 }
 
 /**
- * The same page with the body editable. Only the editor's own script, marked
- * with `nonce`, may run; anything inside the note stays blocked.
+ * One scrolling page: title, editable body, then the notes inside. Only the
+ * editor's own script, marked with `nonce`, may run; anything inside the note
+ * stays blocked by the policy.
  */
-export function editorDocument(body: string, colors: PageColors, script: string, nonce: string): string {
-  const head = script ? `<script nonce="${nonce}">${script}</script>` : ''
-  const policy = script ? `; script-src 'nonce-${nonce}'` : ''
-  return page(body, colors, head, 'body{min-height:90vh;outline:0}', policy, ' contenteditable="true"')
-}
-
-function page(
-  body: string,
+export function editorDocument(
+  content: EditorPage,
   colors: PageColors,
-  head: string,
-  extraStyle: string,
-  policy: string,
-  bodyAttributes = '',
+  script: string,
+  nonce: string,
 ): string {
+  // "<" is escaped so that note text can never close the script tag.
+  const data = JSON.stringify(content).replace(/</g, '\\u003c')
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; media-src https: http: data:; style-src 'unsafe-inline'; font-src data:${policy}">
-${head}<style>
-body{margin:0;padding:16px;background:${colors.page};color:${colors.ink};font:16px/1.55 -apple-system,system-ui,sans-serif;overflow-wrap:break-word}
-a{color:inherit}
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; media-src https: http: data:; style-src 'unsafe-inline'; font-src data:; script-src 'nonce-${nonce}'">
+<script nonce="${nonce}">var DIARY=${data};${script}</script>
+<style>
+body{margin:0 auto;max-width:820px;padding:8px 16px 96px;background:${colors.page};color:${colors.ink};font:16px/1.55 -apple-system,system-ui,sans-serif;overflow-wrap:break-word}
+a{color:inherit;cursor:pointer}
 img,video{max-width:100%;height:auto}
 table{border-collapse:collapse;display:block;overflow-x:auto}
 td,th{border:1px solid ${colors.line};padding:6px 10px;text-align:left}
@@ -76,6 +89,10 @@ figure{margin:12px 0}
 .to-do-children-checked{text-decoration:line-through;color:${colors.muted}}
 .icon{margin-right:6px}
 .page-header-icon,.collection-title .icon{display:none}
-${extraStyle}
-</style></head><body${bodyAttributes}>${body}</body></html>`
+#diary-title{margin:4px 0 8px;font-size:26px;line-height:1.3;outline:0}
+#diary-title:empty::before{content:'Untitled';color:${colors.muted}}
+#diary-body{min-height:160px;outline:0}
+#diary-subpages a{display:block;padding:12px 0;border-bottom:1px solid ${colors.line};text-decoration:none}
+#diary-subpages:not(:empty){margin-top:24px;border-top:1px solid ${colors.line}}
+</style></head><body><h1 id="diary-title"${content.canRename ? ' contenteditable="true"' : ''}></h1><div id="diary-body" contenteditable="true"></div><nav id="diary-subpages"></nav></body></html>`
 }

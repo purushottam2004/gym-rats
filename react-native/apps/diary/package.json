@@ -14,7 +14,7 @@
     "update:production": "bash ../../scripts/publish-production-ota.sh --app diary",
     "lint": "eslint .",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "test": "node --experimental-strip-types --test src/lib/model.test.ts src/lib/files.test.ts src/theme/appearancePreference.test.ts scripts/notion-export.test.mjs",
+    "test": "node --experimental-strip-types --test src/lib/model.test.ts src/lib/files.test.ts src/lib/tree.test.ts src/lib/saver.test.ts src/theme/appearancePreference.test.ts scripts/notion-export.test.mjs",
     "import:notion": "node --env-file-if-exists=.env scripts/import-notion.mjs"
   },
   "dependencies": {
@@ -22,6 +22,7 @@
     "@rn/ui": "workspace:*",
     "expo": "~58.1.0",
     "expo-constants": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.33",
     "expo-sqlite": "~58.0.18",

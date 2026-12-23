@@ -1,52 +1,50 @@
-import {
-  createElement,
-  forwardRef,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type SyntheticEvent,
-} from 'react'
+import { createElement, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { EDITOR_SCRIPT, parseEditorMessage } from '../lib/editor'
 import { editorDocument } from '../lib/model'
 import type { HtmlEditorHandle, HtmlEditorProps } from './HtmlEditor.types'
 
 /**
- * Web build of the editor. The frame carries no script of its own, and its
- * policy blocks any script in the note; the app drives it from outside.
- * `allow-scripts` is there because Safari otherwise ignores those listeners.
+ * react-native-webview has no web build, so a sandboxed frame shows the same
+ * page. Its policy runs only the editor's script; anything in the note stays off.
  */
 export const HtmlEditor = forwardRef<HtmlEditorHandle, HtmlEditorProps>(function HtmlEditor(
-  { initialBody, colors, onChange },
+  { page, colors, onMessage },
   ref,
 ) {
-  const frame = useRef<Document | null>(null)
-  const [html] = useState(() => editorDocument(initialBody, colors, '', ''))
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [html] = useState(() =>
+    editorDocument(page, colors, EDITOR_SCRIPT, Math.random().toString(36).slice(2)),
+  )
+  const listener = useRef(onMessage)
+
+  useEffect(() => {
+    listener.current = onMessage
+  })
+
+  useEffect(() => {
+    function receive(event: MessageEvent) {
+      if (event.source !== frame.current?.contentWindow) return
+      const message = parseEditorMessage(event.data)
+      if (message) listener.current(message)
+    }
+    window.addEventListener('message', receive)
+    return () => window.removeEventListener('message', receive)
+  }, [])
 
   useImperativeHandle(ref, () => ({
-    run(command, value) {
-      const page = frame.current
-      if (!page) return
-      page.body.focus()
-      page.execCommand(command, false, value)
-      onChange(page.body.innerHTML)
+    call(name, ...args) {
+      const target = frame.current?.contentWindow as unknown as
+        | Record<string, (...values: unknown[]) => void>
+        | undefined
+      target?.[name]?.(...args)
     },
   }))
 
   return createElement('iframe', {
-    title: 'Note editor',
+    ref: frame,
+    title: 'Note',
     sandbox: 'allow-same-origin allow-scripts',
     srcDoc: html,
     style: { flex: 1, width: '100%', border: 0, background: colors.page },
-    onLoad: (loaded: SyntheticEvent<HTMLIFrameElement>) => {
-      const page = loaded.currentTarget.contentDocument
-      if (!page) return
-      frame.current = page
-      page.body.addEventListener('input', () => onChange(page.body.innerHTML))
-      page.body.addEventListener('change', (event) => {
-        const box = event.target as HTMLInputElement
-        if (box.type !== 'checkbox') return
-        box.toggleAttribute('checked', box.checked)
-        onChange(page.body.innerHTML)
-      })
-    },
   })
 })

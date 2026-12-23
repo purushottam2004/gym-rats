@@ -2,23 +2,27 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useTheme } from '../theme/ThemeProvider'
 
-/** A one-line field with an Add button, for new notes and workspaces. */
+/** A one-line field with a button, for naming workspaces. */
 export function NameEntry({
   placeholder,
-  onAdd,
+  initial = '',
+  action = 'Add',
+  onSubmit,
 }: {
   placeholder: string
-  onAdd: (name: string) => Promise<boolean>
+  initial?: string
+  action?: string
+  onSubmit: (name: string) => Promise<boolean>
 }) {
   const { colors } = useTheme()
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initial)
   const [saving, setSaving] = useState(false)
   const ready = name.trim().length > 0 && !saving
 
-  async function add() {
+  async function submit() {
     if (!ready) return
     setSaving(true)
-    const saved = await onAdd(name.trim())
+    const saved = await onSubmit(name.trim())
     setSaving(false)
     if (saved) setName('')
   }
@@ -26,8 +30,9 @@ export function NameEntry({
   return (
     <View style={styles.row}>
       <TextInput
+        autoFocus
         onChangeText={setName}
-        onSubmitEditing={() => void add()}
+        onSubmitEditing={() => void submit()}
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         returnKeyType="done"
@@ -40,10 +45,10 @@ export function NameEntry({
       <Pressable
         accessibilityRole="button"
         disabled={!ready}
-        onPress={() => void add()}
+        onPress={() => void submit()}
         style={[styles.button, { backgroundColor: colors.button, opacity: ready ? 1 : 0.4 }]}
       >
-        <Text style={{ color: colors.buttonText, fontWeight: '600' }}>Add</Text>
+        <Text style={{ color: colors.buttonText, fontWeight: '600' }}>{action}</Text>
       </Pressable>
     </View>
   )

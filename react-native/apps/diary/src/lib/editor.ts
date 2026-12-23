@@ -10,34 +10,145 @@ export const TOOLBAR: (EditorCommand & { label: string; name: string })[] = [
   { label: 'Text', name: 'Plain text', command: 'formatBlock', value: 'p' },
   { label: '• List', name: 'Bulleted list', command: 'insertUnorderedList' },
   { label: '1. List', name: 'Numbered list', command: 'insertOrderedList' },
-  { label: '☐', name: 'To-do', command: 'insertHTML', value: '<div><input type="checkbox">&nbsp;</div>' },
   { label: 'Undo', name: 'Undo', command: 'undo' },
   { label: 'Redo', name: 'Redo', command: 'redo' },
 ]
 
+/** What the page tells the app. */
+export type EditorMessage =
+  | { type: 'body'; html: string }
+  | { type: 'title'; text: string }
+  | { type: 'link'; href: string }
+  | { type: 'focus'; field: 'title' | 'body' | null }
+
+export function parseEditorMessage(raw: unknown): EditorMessage | null {
+  if (typeof raw !== 'string') return null
+  let message: Record<string, unknown>
+  try {
+    message = JSON.parse(raw) as Record<string, unknown>
+  } catch {
+    return null
+  }
+  if (!message || typeof message !== 'object') return null
+  if (message.type === 'body' && typeof message.html === 'string') {
+    return { type: 'body', html: message.html }
+  }
+  if (message.type === 'title' && typeof message.text === 'string') {
+    return { type: 'title', text: message.text }
+  }
+  if (message.type === 'link' && typeof message.href === 'string') {
+    return { type: 'link', href: message.href }
+  }
+  if (
+    message.type === 'focus' &&
+    (message.field === 'title' || message.field === 'body' || message.field === null)
+  ) {
+    return { type: 'focus', field: message.field }
+  }
+  return null
+}
+
 /**
- * Runs inside the phone's web view. It reports the body after each change.
- * A ticked box is written into the HTML, or it would be lost on save.
+ * Runs inside the note's page, on the phone and on the web. `DIARY` holds the
+ * note. The body is set from a string, so broken markup in a note stays inside
+ * the editable box and is never dropped on save.
  */
 export const EDITOR_SCRIPT = `
 (function () {
-  function send() {
-    window.ReactNativeWebView.postMessage(document.body.innerHTML);
+  var title, body, pages, range = null;
+  function post(message) {
+    var text = JSON.stringify(message);
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(text);
+    else window.parent.postMessage(text, '*');
   }
-  function tick(event) {
-    var box = event.target;
-    if (!box || box.type !== 'checkbox') return;
-    if (box.checked) box.setAttribute('checked', '');
-    else box.removeAttribute('checked');
-    send();
+  function sendBody() { post({ type: 'body', html: body.innerHTML }); }
+  function remember() {
+    var selection = window.getSelection();
+    if (selection.rangeCount && body.contains(selection.anchorNode)) {
+      range = selection.getRangeAt(0).cloneRange();
+    }
+  }
+  function intoBody() {
+    var selection = window.getSelection();
+    var inside = selection.rangeCount && body.contains(selection.anchorNode);
+    body.focus({ preventScroll: true });
+    if (inside) return;
+    var next = range;
+    if (!next || !body.contains(next.startContainer)) {
+      next = document.createRange();
+      next.selectNodeContents(body);
+      next.collapse(false);
+    }
+    selection.removeAllRanges();
+    selection.addRange(next);
+  }
+  function showCaret() {
+    var selection = window.getSelection();
+    if (!selection.rangeCount || !document.activeElement || !document.activeElement.isContentEditable) return;
+    var node = selection.anchorNode;
+    var element = node && (node.nodeType === 1 ? node : node.parentElement);
+    if (element) element.scrollIntoView({ block: 'nearest' });
   }
   window.diaryRun = function (command, value) {
+    intoBody();
     document.execCommand(command, false, value);
-    send();
+    remember();
+    sendBody();
   };
-  document.addEventListener('DOMContentLoaded', function () {
-    document.body.addEventListener('input', send);
-    document.body.addEventListener('change', tick);
-  });
+  window.diaryBlur = function () {
+    if (document.activeElement) document.activeElement.blur();
+  };
+  window.diarySubpages = function (list) {
+    pages.textContent = '';
+    list.forEach(function (page) {
+      var link = document.createElement('a');
+      link.href = 'diary-note:' + page.id;
+      link.textContent = page.title || 'Untitled';
+      pages.appendChild(link);
+    });
+  };
+  function start() {
+    title = document.getElementById('diary-title');
+    body = document.getElementById('diary-body');
+    pages = document.getElementById('diary-subpages');
+    title.textContent = DIARY.title;
+    body.innerHTML = DIARY.body;
+    window.diarySubpages(DIARY.subpages);
+    body.addEventListener('input', sendBody);
+    body.addEventListener('change', function (event) {
+      var box = event.target;
+      if (!box || box.type !== 'checkbox') return;
+      if (box.checked) box.setAttribute('checked', '');
+      else box.removeAttribute('checked');
+      sendBody();
+    });
+    title.addEventListener('input', function () {
+      post({ type: 'title', text: title.textContent.replace(/\\s*\\n\\s*/g, ' ') });
+    });
+    title.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      intoBody();
+    });
+    document.addEventListener('click', function (event) {
+      var link = event.target.closest && event.target.closest('a');
+      if (!link) return;
+      var href = link.getAttribute('href') || '';
+      if (href.charAt(0) === '#') return;
+      event.preventDefault();
+      post({ type: 'link', href: href });
+    });
+    document.addEventListener('selectionchange', remember);
+    document.addEventListener('focusin', function (event) {
+      post({ type: 'focus', field: event.target === title ? 'title' : body.contains(event.target) ? 'body' : null });
+    });
+    document.addEventListener('focusout', function () {
+      post({ type: 'focus', field: null });
+    });
+    window.addEventListener('resize', showCaret);
+    if (DIARY.focusTitle) title.focus();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();
 `
