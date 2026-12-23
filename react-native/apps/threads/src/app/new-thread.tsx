@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useLayoutEffect, useState } from 'react'
-import { Pressable, Text } from 'react-native'
+import { Text } from 'react-native'
+import { RoleChips } from '../components/RoleChips'
 import { useThreads } from '../data/ThreadsProvider'
 import { createThread } from '../lib/db'
 import { ENTRY_MAX, NAME_MAX, assignableRoles, liveRoles, textError } from '../lib/model'
@@ -78,17 +79,10 @@ export default function NewThreadScreen() {
       {!parent && liveRoles(roles).every((role) => !role.active) ? (
         <Text style={{ color: colors.muted }}>Turn a role on before adding a thread.</Text>
       ) : null}
-      <Field label="Name" onChangeText={setName} value={name} />
+      <Field autoFocus label="Name" onChangeText={setName} value={name} />
       <Field label="First note (optional)" multiline onChangeText={setNote} value={note} />
       <Text style={{ color: colors.ink, fontWeight: '600' }}>Roles</Text>
-      {listed.map((role) => {
-        const on = chosen.includes(role.id)
-        return (
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} key={role.id} onPress={() => toggle(role.id)}>
-            <Text style={{ color: colors.ink }}>{on ? '☑' : '☐'} {role.name}</Text>
-          </Pressable>
-        )
-      })}
+      <RoleChips onToggle={toggle} roles={listed} selected={chosen} />
       <PrimaryButton disabled={saving || Boolean(parentId && !parent)} label="Save" onPress={() => void save()} />
     </Screen>
   )

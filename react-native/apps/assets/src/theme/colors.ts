@@ -9,6 +9,7 @@ export type AppColors = {
   lineStrong: string
   card: string
   danger: string
+  gain: string
   button: string
   buttonText: string
   selected: string
@@ -23,6 +24,7 @@ export const lightColors: AppColors = {
   lineStrong: '#d6d3d1',
   card: '#ffffff',
   danger: '#b42318',
+  gain: '#15803d',
   button: '#1c1917',
   buttonText: '#ffffff',
   selected: '#efeae3',
@@ -37,6 +39,7 @@ export const darkColors: AppColors = {
   lineStrong: '#57534e',
   card: '#292524',
   danger: '#f87171',
+  gain: '#86efac',
   button: '#fafaf9',
   buttonText: '#1c1917',
   selected: '#44403c',

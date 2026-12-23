@@ -5,6 +5,8 @@ import {
   accountsEmptyMessage,
   formatQuantity,
   formatSignedAmount,
+  fixedDirection,
+  transactionsByMonth,
   isAccountKind,
   kindLabel,
   kindNameError,
@@ -77,17 +79,55 @@ describe('signedAmount', () => {
   })
 })
 
+describe('fixedDirection', () => {
+  it('lets the type set the sign, except for transfers and adjustments', () => {
+    assert.equal(fixedDirection('inflow'), 'plus')
+    assert.equal(fixedDirection('yield'), 'plus')
+    assert.equal(fixedDirection('outflow'), 'minus')
+    assert.equal(fixedDirection('transfer'), null)
+    assert.equal(fixedDirection('adjustment'), null)
+  })
+})
+
+describe('transactionsByMonth', () => {
+  it('groups by local month and keeps the order', () => {
+    const tx = (id: string, createdAt: string) => ({
+      id,
+      accountId: 'a',
+      amount: '1',
+      classification: 'inflow' as const,
+      description: id,
+      createdAt,
+    })
+    const groups = transactionsByMonth([
+      tx('3', '2026-12-15T12:00:00.000Z'),
+      tx('2', '2026-12-10T12:00:00.000Z'),
+      tx('1', '2026-11-15T12:00:00.000Z'),
+    ])
+    assert.deepEqual(
+      groups.map((group) => [group.key, group.transactions.map((item) => item.id)]),
+      [
+        ['2026-12', ['3', '2']],
+        ['2026-11', ['1']],
+      ],
+    )
+  })
+})
+
 describe('formatQuantity', () => {
   it('groups with the unit', () => {
-    assert.equal(formatQuantity('80000', 'INR'), '80,000 INR')
+    assert.equal(formatQuantity('80000', 'INR'), '₹80,000')
+    assert.equal(formatQuantity('733052.126', 'inr'), '₹7,33,052.13')
+    assert.equal(formatQuantity('812.5', 'INR'), '₹812.50')
+    assert.equal(formatQuantity('-0.001', 'INR'), '₹0')
     assert.equal(formatQuantity('1.5', 'units'), '1.5 units')
   })
 })
 
 describe('formatSignedAmount', () => {
   it('prefixes plus on inflows', () => {
-    assert.equal(formatSignedAmount('1200', 'INR'), '+1,200 INR')
-    assert.equal(formatSignedAmount('-400', 'INR'), '-400 INR')
+    assert.equal(formatSignedAmount('1200', 'INR'), '+₹1,200')
+    assert.equal(formatSignedAmount('-400', 'INR'), '-₹400')
   })
 })
 

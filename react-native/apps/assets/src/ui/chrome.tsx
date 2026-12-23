@@ -45,6 +45,7 @@ export function Field({
   keyboardType,
   autoCapitalize,
   placeholder,
+  autoFocus,
 }: {
   label: string
   value: string
@@ -53,12 +54,14 @@ export function Field({
   keyboardType?: KeyboardTypeOptions
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters'
   placeholder?: string
+  autoFocus?: boolean
 }) {
   const { colors, styles } = useChrome()
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        autoFocus={autoFocus}
         autoCapitalize={autoCapitalize}
         keyboardType={keyboardType}
         multiline={multiline}

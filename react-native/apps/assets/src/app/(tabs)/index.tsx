@@ -18,7 +18,7 @@ import { useChrome } from '../../ui/chrome'
 export default function HomeScreen() {
   const { styles } = useChrome()
   const router = useRouter()
-  const { ready, error, accounts, kinds, units, rates, refresh } = useAssets()
+  const { ready, error, accounts, units, rates, refresh } = useAssets()
   const [refreshing, setRefreshing] = useState(false)
 
   useFocusEffect(
@@ -71,19 +71,26 @@ export default function HomeScreen() {
             ) : null}
           </View>
         ) : null}
-        {groups.map((group) => (
-          <View key={group.status} style={header.section}>
-            <Text style={styles.label}>{STATUS_LABEL[group.status]}</Text>
-            {group.accounts.map((account) => (
-              <AccountRow
-                account={account}
-                key={account.id}
-                kinds={kinds}
-                onPress={() => router.push(`/account/${account.id}`)}
-              />
-            ))}
-          </View>
-        ))}
+        {groups.map((group) => {
+          const subtotal = totalInInr(group.accounts, units, rates)
+          // Nothing to add up when no account in the group has a way to rupees.
+          const known = subtotal.total !== 0 || subtotal.missingUnits.length === 0
+          return (
+            <View key={group.status} style={header.section}>
+              <View style={header.row}>
+                <Text style={styles.label}>{STATUS_LABEL[group.status]}</Text>
+                {known ? <Text style={styles.label}>{formatInrTotal(subtotal.total)}</Text> : null}
+              </View>
+              {group.accounts.map((account) => (
+                <AccountRow
+                  account={account}
+                  key={account.id}
+                  onPress={() => router.push(`/account/${account.id}`)}
+                />
+              ))}
+            </View>
+          )
+        })}
       </ScrollView>
     </SafeAreaView>
   )

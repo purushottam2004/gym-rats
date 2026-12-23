@@ -1,0 +1,75 @@
+import { usePathname } from 'expo-router'
+import { useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useNotes } from '../lib/notes'
+import { pathTo, type IndexedNote } from '../lib/tree'
+import { useTheme } from '../theme/ThemeProvider'
+
+/** Every workspace and the pages in it. The way down to the open note starts expanded. */
+export function PageTree({ onOpen }: { onOpen: (noteId: string) => void }) {
+  const { colors } = useTheme()
+  const { workspaces, tree, activeId } = useNotes()
+  const pathname = usePathname()
+  const [toggled, setToggled] = useState<Record<string, boolean>>({})
+
+  const roots = [...tree.byId.values()].filter((n) => !n.parentId)
+  const noteInPath = pathname.startsWith('/note/') ? pathname.slice('/note/'.length) : null
+  const activeRoot = roots.find((n) => n.workspaceId === activeId)
+  const current = noteInPath ?? (pathname === '/' ? (activeRoot?.id ?? null) : null)
+  const onPath = new Set(current ? pathTo(tree, current).map((n) => n.id) : [])
+
+  function rows(note: IndexedNote, depth: number, label: string) {
+    const children = tree.childrenOf.get(note.id) ?? []
+    const isRoot = !note.parentId
+    const expanded = toggled[note.id] ?? (isRoot || onPath.has(note.id))
+    return (
+      <View key={note.id}>
+        <View
+          style={[
+            styles.row,
+            { paddingLeft: 6 + depth * 14 },
+            current === note.id && { backgroundColor: colors.selected },
+          ]}
+        >
+          <Pressable
+            accessibilityLabel={`${expanded ? 'Collapse' : 'Expand'} ${label}`}
+            accessibilityRole="button"
+            disabled={children.length === 0}
+            onPress={() => setToggled((was) => ({ ...was, [note.id]: !expanded }))}
+            style={styles.toggle}
+          >
+            <Text style={{ color: colors.muted, opacity: children.length ? 1 : 0 }}>
+              {expanded ? '▾' : '▸'}
+            </Text>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => onOpen(note.id)} style={styles.name}>
+            <Text
+              numberOfLines={1}
+              style={{ color: colors.ink, fontWeight: isRoot ? '700' : '400' }}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        </View>
+        {expanded
+          ? children.map((child) => rows(child, depth + 1, child.title || 'Untitled'))
+          : null}
+      </View>
+    )
+  }
+
+  return (
+    <>
+      {workspaces?.map((workspace) => {
+        const root = roots.find((n) => n.workspaceId === workspace.id)
+        return root ? rows(root, 0, workspace.name) : null
+      })}
+    </>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', paddingRight: 8 },
+  toggle: { width: 28, paddingVertical: 8, alignItems: 'center' },
+  name: { flex: 1, paddingVertical: 8 },
+})

@@ -1,3 +1,4 @@
+import { showToast } from '@rn/ui'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Text } from 'react-native'
@@ -10,6 +11,7 @@ import {
   DIRECTION_LABEL,
   TRANSACTION_CLASSIFICATIONS,
   TX_DESCRIPTION_MAX,
+  fixedDirection,
   formatQuantity,
   signedAmount,
   textError,
@@ -31,12 +33,14 @@ export default function NewTransactionScreen() {
   const [error, setError] = useState<string | null>(account ? null : 'Account not found')
   const [saving, setSaving] = useState(false)
 
+  const fixed = fixedDirection(classification)
+
   async function save() {
     if (!accountId || !account) {
       setError('Account not found')
       return
     }
-    const signed = signedAmount(amount, direction)
+    const signed = signedAmount(amount, fixed ?? direction)
     if (typeof signed !== 'string') {
       setError(signed.error)
       return
@@ -60,6 +64,7 @@ export default function NewTransactionScreen() {
     }
     await refresh()
     router.back()
+    showToast({ message: 'Transaction added' })
   }
 
   return (
@@ -70,20 +75,30 @@ export default function NewTransactionScreen() {
           {account.name} · {formatQuantity(account.quantity, account.unit)}
         </Text>
       ) : null}
-      <Text style={styles.label}>Direction</Text>
-      <ChoiceRow
-        labels={DIRECTION_LABEL}
-        onChange={setDirection}
-        options={AMOUNT_DIRECTIONS}
-        value={direction}
-      />
-      <Field keyboardType="decimal-pad" label="Amount" onChangeText={setAmount} value={amount} />
-      <Text style={styles.label}>Classification</Text>
+      <Text style={styles.label}>Type</Text>
       <ChoiceRow
         labels={CLASSIFICATION_LABEL}
         onChange={setClassification}
         options={TRANSACTION_CLASSIFICATIONS}
         value={classification}
+      />
+      {fixed ? null : (
+        <>
+          <Text style={styles.label}>Direction</Text>
+          <ChoiceRow
+            labels={DIRECTION_LABEL}
+            onChange={setDirection}
+            options={AMOUNT_DIRECTIONS}
+            value={direction}
+          />
+        </>
+      )}
+      <Field
+        autoFocus
+        keyboardType="decimal-pad"
+        label={fixed === 'minus' ? 'Amount out' : fixed === 'plus' ? 'Amount in' : 'Amount'}
+        onChangeText={setAmount}
+        value={amount}
       />
       <Field label="Description" multiline onChangeText={setDescription} value={description} />
       <PrimaryButton disabled={saving || !account} label="Save" onPress={() => void save()} />

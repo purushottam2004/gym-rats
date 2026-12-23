@@ -2,6 +2,7 @@ import { Stack, useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
 import { ActivityIndicator, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
+import { ConfirmHost, ToastHost } from '@rn/ui'
 import { Sidebar } from '../components/Sidebar'
 import { NotesProvider } from '../lib/notes'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
@@ -74,6 +75,8 @@ function Navigation() {
       <View style={[styles.shell, { backgroundColor: colors.page }]}>
         {sidebar ? <Sidebar /> : null}
         <View style={styles.main}>{stack}</View>
+        <ToastHost bottom={96} colors={colors} />
+        <ConfirmHost colors={colors} />
       </View>
     </NotesProvider>
   )

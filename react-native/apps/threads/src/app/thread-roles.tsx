@@ -1,13 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, Text } from 'react-native'
+import { RoleChips } from '../components/RoleChips'
 import { useThreads } from '../data/ThreadsProvider'
 import { setThreadRoles } from '../lib/db'
 import { assignableRoles } from '../lib/model'
-import { Banner, PrimaryButton, Screen, useChrome } from '../ui/chrome'
+import { Banner, PrimaryButton, Screen } from '../ui/chrome'
 
 export default function ThreadRolesScreen() {
-  const { colors } = useChrome()
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
   const { roles, threads, refresh } = useThreads()
@@ -43,21 +42,7 @@ export default function ThreadRolesScreen() {
   return (
     <Screen>
       <Banner text={error ?? (thread ? null : 'Thread not found')} />
-      {assignableRoles(roles, selected).map((role) => {
-        const on = selected.includes(role.id)
-        return (
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: on }}
-            key={role.id}
-            onPress={() => toggle(role.id)}
-          >
-            <Text style={{ color: colors.ink }}>
-              {on ? '☑' : '☐'} {role.name}
-            </Text>
-          </Pressable>
-        )
-      })}
+      <RoleChips onToggle={toggle} roles={assignableRoles(roles, selected)} selected={selected} />
       <PrimaryButton disabled={saving || !thread} label="Save" onPress={() => void save()} />
     </Screen>
   )

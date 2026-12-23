@@ -4,7 +4,16 @@ import { pathTo } from '../lib/tree'
 import { useTheme } from '../theme/ThemeProvider'
 
 /** Where this note sits, with each step up one tap away, and the note's menu. */
-export function Breadcrumbs({ noteId, onMenu }: { noteId: string; onMenu: () => void }) {
+export function Breadcrumbs({
+  noteId,
+  state,
+  onMenu,
+}: {
+  noteId: string
+  /** "Saving…" or "Saved", once there is something to say. */
+  state: string
+  onMenu: () => void
+}) {
   const { colors } = useTheme()
   const { tree, workspaces, open } = useNotes()
   const ancestors = pathTo(tree, noteId).slice(0, -1)
@@ -25,6 +34,7 @@ export function Breadcrumbs({ noteId, onMenu }: { noteId: string; onMenu: () => 
           </View>
         ))}
       </ScrollView>
+      {state ? <Text style={[styles.state, { color: colors.muted }]}>{state}</Text> : null}
       <Pressable accessibilityLabel="Note menu" accessibilityRole="button" hitSlop={10} onPress={onMenu}>
         <Text style={[styles.menu, { color: colors.ink }]}>•••</Text>
       </Pressable>
@@ -37,5 +47,6 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   step: { flexDirection: 'row', alignItems: 'center' },
   name: { maxWidth: 160, fontSize: 13 },
+  state: { fontSize: 12 },
   menu: { fontSize: 14, fontWeight: '700', letterSpacing: 1 },
 })

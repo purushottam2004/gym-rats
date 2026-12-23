@@ -84,6 +84,14 @@ export function CheckIcon({ color, size }: IconProps) {
   )
 }
 
+export function PlusIcon({ color, size }: IconProps) {
+  return (
+    <Glyph size={size}>
+      <Path d="M12 5v14M5 12h14" {...stroke(color)} strokeWidth={2.25} />
+    </Glyph>
+  )
+}
+
 export function UndoIcon({ color, size }: IconProps) {
   return (
     <Glyph size={size}>

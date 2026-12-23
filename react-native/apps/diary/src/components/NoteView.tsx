@@ -1,3 +1,4 @@
+import { showToast } from '@rn/ui'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import {
@@ -7,6 +8,7 @@ import {
   Linking,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -48,6 +50,7 @@ import { HtmlEditor } from './HtmlEditor'
 import type { HtmlEditorHandle } from './HtmlEditor.types'
 import { NameEntry } from './NameEntry'
 import { NotePicker } from './NotePicker'
+import { PageTree } from './PageTree'
 import { Sheet, SheetItem } from './Sheet'
 import { Toolbar } from './Toolbar'
 
@@ -164,7 +167,7 @@ export function NoteView({ noteId, focusTitle = false }: { noteId: string; focus
   )
 }
 
-type SheetName = 'menu' | 'link' | 'move' | 'arrange' | 'rename'
+type SheetName = 'menu' | 'link' | 'move' | 'arrange' | 'rename' | 'pages'
 
 function NoteDocument({
   loaded,
@@ -193,6 +196,7 @@ function NoteDocument({
   const [field, setField] = useState<'title' | 'body' | null>(null)
   const [sheet, setSheet] = useState<SheetName | null>(null)
   const [source, setSource] = useState(false)
+  const [formats, setFormats] = useState<string[]>([])
   const [html, setHtml] = useState(note.html)
   const [title, setTitleText] = useState(note.title)
   const [urls, setUrls] = useState(loaded.urls)
@@ -247,6 +251,7 @@ function NoteDocument({
       setTitle(note.id, message.text)
       saver.queue({ title: message.text })
     } else if (message.type === 'focus') setField(message.field)
+    else if (message.type === 'format') setFormats(message.active)
     else {
       const id = noteIdFromHref(message.href)
       if (id) void saver.flush().then(() => open(id))
@@ -310,6 +315,7 @@ function NoteDocument({
         await refresh()
         if (router.canGoBack()) router.back()
         else router.dismissTo('/')
+        showToast({ message: 'Note deleted' })
       })
     })
   }
@@ -328,6 +334,7 @@ function NoteDocument({
     Platform.OS === 'web' ? (
       source ? null : (
         <Toolbar
+          active={formats}
           formatting
           onCommand={(c) => editor.current?.call('diaryRun', c.command, c.value)}
           onImage={() => void addImage()}
@@ -336,6 +343,7 @@ function NoteDocument({
       )
     ) : keyboardOpen ? (
       <Toolbar
+        active={formats}
         formatting={!source && field !== 'title'}
         onCommand={(c) => editor.current?.call('diaryRun', c.command, c.value)}
         onDone={() => {
@@ -354,7 +362,11 @@ function NoteDocument({
 
   return (
     <View ref={container} style={[styles.page, { paddingBottom: keyboard.inset }]}>
-      <Breadcrumbs noteId={note.id} onMenu={() => setSheet('menu')} />
+      <Breadcrumbs
+        noteId={note.id}
+        onMenu={() => setSheet('menu')}
+        state={status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : ''}
+      />
       {status === 'conflict' ? (
         <View style={styles.banner}>
           <Text style={[styles.bannerText, { color: colors.danger }]}>
@@ -395,6 +407,7 @@ function NoteDocument({
 
       {sheet === 'menu' ? (
         <Sheet onClose={() => setSheet(null)} title={title || 'Untitled'}>
+          <SheetItem label="All pages" onPress={() => setSheet('pages')} />
           {note.parentId ? <SheetItem label="Move to…" onPress={() => setSheet('move')} /> : null}
           {listed.length > 1 ? (
             <SheetItem label="Reorder notes inside" onPress={() => setSheet('arrange')} />
@@ -417,6 +430,18 @@ function NoteDocument({
             }}
           />
           {note.parentId ? <SheetItem danger label="Delete note" onPress={remove} /> : null}
+        </Sheet>
+      ) : null}
+      {sheet === 'pages' ? (
+        <Sheet onClose={() => setSheet(null)} title="All pages">
+          <ScrollView style={styles.pages}>
+            <PageTree
+              onOpen={(id) => {
+                setSheet(null)
+                void saver.flush().then(() => open(id))
+              }}
+            />
+          </ScrollView>
         </Sheet>
       ) : null}
       {sheet === 'link' ? (
@@ -493,6 +518,7 @@ function NoteDocument({
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
+  pages: { flexGrow: 0, flexShrink: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   bannerText: { flex: 1 },

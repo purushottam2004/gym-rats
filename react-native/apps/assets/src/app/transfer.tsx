@@ -1,3 +1,4 @@
+import { showToast } from '@rn/ui'
 import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Text } from 'react-native'
@@ -74,6 +75,7 @@ export default function TransferScreen() {
     }
     await refresh()
     router.back()
+    showToast({ message: 'Transfer done' })
   }
 
   return (

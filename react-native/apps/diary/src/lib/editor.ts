@@ -14,12 +14,18 @@ export const TOOLBAR: (EditorCommand & { label: string; name: string })[] = [
   { label: 'Redo', name: 'Redo', command: 'redo' },
 ]
 
+/** How the toolbar and the page name one format, so the toolbar can show what is on. */
+export function formatKey(tool: EditorCommand): string {
+  return tool.value ?? tool.command
+}
+
 /** What the page tells the app. */
 export type EditorMessage =
   | { type: 'body'; html: string }
   | { type: 'title'; text: string }
   | { type: 'link'; href: string }
   | { type: 'focus'; field: 'title' | 'body' | null }
+  | { type: 'format'; active: string[] }
 
 export function parseEditorMessage(raw: unknown): EditorMessage | null {
   if (typeof raw !== 'string') return null
@@ -39,6 +45,9 @@ export function parseEditorMessage(raw: unknown): EditorMessage | null {
   if (message.type === 'link' && typeof message.href === 'string') {
     return { type: 'link', href: message.href }
   }
+  if (message.type === 'format' && Array.isArray(message.active)) {
+    return { type: 'format', active: message.active.filter((key) => typeof key === 'string') }
+  }
   if (
     message.type === 'focus' &&
     (message.field === 'title' || message.field === 'body' || message.field === null)
@@ -55,13 +64,28 @@ export function parseEditorMessage(raw: unknown): EditorMessage | null {
  */
 export const EDITOR_SCRIPT = `
 (function () {
-  var title, body, pages, range = null;
+  var title, body, pages, range = null, formats = '';
   function post(message) {
     var text = JSON.stringify(message);
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(text);
     else window.parent.postMessage(text, '*');
   }
   function sendBody() { post({ type: 'body', html: body.innerHTML }); }
+  function sendFormats() {
+    var selection = window.getSelection();
+    var active = [];
+    if (selection.rangeCount && body.contains(selection.anchorNode)) {
+      ['bold', 'italic', 'underline', 'insertUnorderedList', 'insertOrderedList'].forEach(function (name) {
+        if (document.queryCommandState(name)) active.push(name);
+      });
+      var block = String(document.queryCommandValue('formatBlock') || '').toLowerCase();
+      if (block === 'h1' || block === 'h2' || block === 'p') active.push(block);
+    }
+    var key = active.join(' ');
+    if (key === formats) return;
+    formats = key;
+    post({ type: 'format', active: active });
+  }
   function remember() {
     var selection = window.getSelection();
     if (selection.rangeCount && body.contains(selection.anchorNode)) {
@@ -94,6 +118,7 @@ export const EDITOR_SCRIPT = `
     document.execCommand(command, false, value);
     remember();
     sendBody();
+    sendFormats();
   };
   window.diaryBlur = function () {
     if (document.activeElement) document.activeElement.blur();
@@ -139,6 +164,7 @@ export const EDITOR_SCRIPT = `
       post({ type: 'link', href: href });
     });
     document.addEventListener('selectionchange', remember);
+    document.addEventListener('selectionchange', sendFormats);
     document.addEventListener('focusin', function (event) {
       post({ type: 'focus', field: event.target === title ? 'title' : body.contains(event.target) ? 'body' : null });
     });

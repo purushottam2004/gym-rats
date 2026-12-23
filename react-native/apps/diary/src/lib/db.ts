@@ -132,6 +132,17 @@ export async function deleteNote(id: string): Promise<string | null> {
 
 export type SearchHit = { id: string; workspaceId: string; title: string; snippet: string }
 
+/** The ids of the notes edited last, newest first. */
+export async function recentNoteIds(): Promise<Result<string[]>> {
+  const { data, error } = await getSupabaseClient()
+    .from('diary_notes')
+    .select('id')
+    .order('updated_at', { ascending: false })
+    .limit(15)
+  if (error) return { error: error.message }
+  return { data: (data ?? []).map((row) => row.id as string) }
+}
+
 export async function searchNotes(query: string): Promise<Result<SearchHit[]>> {
   const { data, error } = await getSupabaseClient().rpc('diary_search', { p_query: query })
   if (error) return { error: error.message }

@@ -15,3 +15,10 @@ export {
   type ChromeColors,
   type ChromeScheme,
 } from './chrome'
+export {
+  askConfirm,
+  ConfirmHost,
+  showToast,
+  ToastHost,
+  type FeedbackColors,
+} from './Feedback'

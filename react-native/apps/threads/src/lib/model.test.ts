@@ -18,6 +18,7 @@ import {
   visibleThreads,
   type Role,
   type Thread,
+  formatShortTime,
 } from './model.ts'
 
 const roles: Role[] = [
@@ -312,5 +313,20 @@ describe('status ticks', () => {
     assert.deepEqual(ids({ working: false, done: true }), ['closed'])
     assert.deepEqual(ids({ working: true, done: true }), ['closed', 'open'])
     assert.deepEqual(ids({ working: false, done: false }), [])
+  })
+})
+
+describe('formatShortTime', () => {
+  const now = new Date(2026, 11, 24, 15, 0)
+
+  it('shows a time today, then Yesterday, then the day', () => {
+    assert.match(formatShortTime(new Date(2026, 11, 24, 9, 5).toISOString(), now, 'en-US'), /^9:05/)
+    assert.equal(formatShortTime(new Date(2026, 11, 23, 23, 0).toISOString(), now, 'en-US'), 'Yesterday')
+    assert.equal(formatShortTime(new Date(2026, 11, 20, 8, 0).toISOString(), now, 'en-US'), 'Dec 20')
+    assert.equal(formatShortTime(new Date(2025, 11, 20, 8, 0).toISOString(), now, 'en-US'), 'Dec 20, 2025')
+  })
+
+  it('is blank for a bad value', () => {
+    assert.equal(formatShortTime('nope', now), '')
   })
 })

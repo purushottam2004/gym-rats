@@ -242,6 +242,22 @@ export function roleNames(roles: Role[], roleIds: string[]): string[] {
   return names.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
 }
 
+/** As short as it can be and still be clear: a time today, then a day. */
+export function formatShortTime(iso: string, now: Date = new Date(), locale?: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
+  }
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
+  return date.toLocaleDateString(locale, {
+    month: 'short',
+    day: 'numeric',
+    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+  })
+}
+
 export function formatLocalDateTime(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''

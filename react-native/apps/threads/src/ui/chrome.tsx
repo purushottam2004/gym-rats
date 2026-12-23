@@ -43,17 +43,20 @@ export function Field({
   value,
   onChangeText,
   multiline,
+  autoFocus,
 }: {
   label: string
   value: string
   onChangeText: (value: string) => void
   multiline?: boolean
+  autoFocus?: boolean
 }) {
   const { colors, styles } = useChrome()
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        autoFocus={autoFocus}
         multiline={multiline}
         onChangeText={onChangeText}
         placeholderTextColor={colors.muted}

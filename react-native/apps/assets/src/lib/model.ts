@@ -157,6 +157,13 @@ export function parseQuantity(raw: string, what = 'Quantity'): string | { error:
   return trimmed
 }
 
+/** The sign a type implies. Null when it can go either way. */
+export function fixedDirection(classification: TransactionClassification): AmountDirection | null {
+  if (classification === 'inflow' || classification === 'yield') return 'plus'
+  if (classification === 'outflow') return 'minus'
+  return null
+}
+
 export function signedAmount(raw: string, direction: AmountDirection): string | { error: string } {
   const parsed = parseQuantity(raw, 'Amount')
   if (typeof parsed !== 'string') return parsed
@@ -171,7 +178,19 @@ function formatNumber(raw: string): string {
   return n.toLocaleString('en-IN', { maximumFractionDigits: 8 })
 }
 
+/** Rupees with paise only when there are any: ₹80,000 or ₹812.50. */
+function formatRupees(n: number): string {
+  const paise = Math.round(Math.abs(n) * 100)
+  const body = (paise / 100).toLocaleString('en-IN', {
+    minimumFractionDigits: paise % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
+  return `${n < 0 && paise > 0 ? '-' : ''}₹${body}`
+}
+
 export function formatQuantity(quantity: string, unit: string): string {
+  const n = Number(quantity)
+  if (isInrUnit(unit) && Number.isFinite(n)) return formatRupees(n)
   return `${formatNumber(quantity)} ${unit}`.trim()
 }
 
@@ -182,16 +201,33 @@ export function formatSignedAmount(amount: string, unit: string): string {
   return `+${body}`
 }
 
-export function formatLocalDateTime(iso: string): string {
+export function formatShortDate(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+export type MonthGroup = {
+  key: string
+  label: string
+  transactions: AccountTransaction[]
+}
+
+/** Transactions under their local month, in the order given. */
+export function transactionsByMonth(transactions: AccountTransaction[]): MonthGroup[] {
+  const groups = new Map<string, MonthGroup>()
+  for (const item of transactions) {
+    const date = new Date(item.createdAt)
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+    let group = groups.get(key)
+    if (!group) {
+      const label = date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+      group = { key, label, transactions: [] }
+      groups.set(key, group)
+    }
+    group.transactions.push(item)
+  }
+  return [...groups.values()]
 }
 
 function byName(a: Account, b: Account): number {

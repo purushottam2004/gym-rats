@@ -1,6 +1,6 @@
 import { SwipeRow } from '@rn/ui'
 import { Pressable, Text, StyleSheet } from 'react-native'
-import { formatLocalDateTime, roleNames, STATUS_LABEL, type Role, type Thread } from '../lib/model'
+import { formatShortTime, roleNames, STATUS_LABEL, type Role, type Thread } from '../lib/model'
 import { formatThreadDeadlineLabel } from '../lib/threadReminders'
 import { useChrome } from '../ui/chrome'
 import { CheckIcon, UndoIcon } from './Icons'
@@ -61,18 +61,32 @@ export function ThreadRow({
       rowStyle={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}
     >
       <Pressable accessibilityRole="button" onPress={onPress} style={styles.body}>
-        <Text style={[styles.name, { color: colors.ink }]}>{thread.name}</Text>
-        <Text style={{ color: colors.muted }}>
-          {STATUS_LABEL[thread.status]} · {formatLocalDateTime(thread.touchedAt)}
+        <Text
+          numberOfLines={2}
+          style={[styles.name, { color: done ? colors.muted : colors.ink }, done && styles.struck]}
+        >
+          {thread.name}
         </Text>
-        {thread.dueOn ? (
-          <Text style={{ color: colors.muted }}>
-            Due {deadline}
-            {thread.remindEnabled ? ' · Notify' : ''}
+        {thread.latestEntry ? (
+          <Text numberOfLines={1} style={{ color: colors.ink }}>
+            {thread.latestEntry}
           </Text>
         ) : null}
-        {thread.latestEntry ? <Text style={{ color: colors.ink }}>{thread.latestEntry}</Text> : null}
-        {names ? <Text style={{ color: colors.muted }}>{names}</Text> : null}
+        <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
+          {thread.status === 'waiting' || thread.status === 'blocked' ? (
+            <Text style={[styles.flag, { color: colors.ink }]}>
+              {STATUS_LABEL[thread.status]}
+              {' · '}
+            </Text>
+          ) : null}
+          {[
+            thread.dueOn ? `Due ${deadline}${thread.remindEnabled ? ' · Notify' : ''}` : '',
+            formatShortTime(thread.touchedAt),
+            names,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
       </Pressable>
       {childCount > 0 && onToggle ? (
         <Pressable
@@ -97,8 +111,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
   },
-  body: { flex: 1, padding: 14, gap: 4 },
-  name: { fontSize: 17, fontWeight: '700' },
+  body: { flex: 1, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
+  name: { fontSize: 16, fontWeight: '700' },
+  struck: { textDecorationLine: 'line-through' },
+  meta: { fontSize: 13 },
+  flag: { fontWeight: '700' },
   toggle: { minWidth: 48, alignItems: 'center', justifyContent: 'center', gap: 2 },
   chevron: { fontSize: 20 },
 })

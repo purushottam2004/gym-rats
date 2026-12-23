@@ -1,19 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, TextInput } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useNotePath } from '../components/NotePicker'
-import { searchNotes, type SearchHit } from '../lib/db'
+import { recentNoteIds, searchNotes, type SearchHit } from '../lib/db'
 import { useNotes } from '../lib/notes'
 import { useTheme } from '../theme/ThemeProvider'
 
 export default function SearchScreen() {
   const { colors } = useTheme()
-  const { open } = useNotes()
+  const { open, tree, workspaces } = useNotes()
   const path = useNotePath()
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<{ query: string; hits: SearchHit[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const wanted = query.trim()
+  const [recent, setRecent] = useState<string[]>([])
+
+  useFocusEffect(
+    useCallback(() => {
+      void recentNoteIds().then((found) => {
+        if ('data' in found) setRecent(found.data)
+      })
+    }, []),
+  )
 
   useEffect(() => {
     if (!wanted) return
@@ -34,7 +44,16 @@ export default function SearchScreen() {
     }
   }, [wanted])
 
-  const hits = wanted && result ? result.hits : []
+  // Before anything is typed, the notes edited last.
+  const recentHits: SearchHit[] = recent.flatMap((id) => {
+    const note = tree.byId.get(id)
+    if (!note) return []
+    const title = note.parentId
+      ? note.title
+      : (workspaces?.find((w) => w.id === note.workspaceId)?.name ?? note.title)
+    return [{ id, workspaceId: note.workspaceId, title, snippet: '' }]
+  })
+  const hits = wanted ? (result?.hits ?? []) : recentHits
 
   return (
     <SafeAreaView edges={['bottom']} style={[styles.page, { backgroundColor: colors.page }]}>
@@ -52,6 +71,9 @@ export default function SearchScreen() {
       {error ? <Text style={[styles.note, { color: colors.danger }]}>{error}</Text> : null}
       {wanted && result?.query === wanted && hits.length === 0 ? (
         <Text style={[styles.note, { color: colors.muted }]}>No notes match.</Text>
+      ) : null}
+      {!wanted && hits.length > 0 ? (
+        <Text style={[styles.note, { color: colors.muted }]}>Recently edited</Text>
       ) : null}
       <FlatList
         data={hits}

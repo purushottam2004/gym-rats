@@ -57,6 +57,14 @@ describe('editorDocument', () => {
 })
 
 describe('parseEditorMessage', () => {
+  it('reads which formats are on', () => {
+    assert.deepEqual(parseEditorMessage('{"type":"format","active":["bold",2,"h1"]}'), {
+      type: 'format',
+      active: ['bold', 'h1'],
+    })
+    assert.equal(parseEditorMessage('{"type":"format"}'), null)
+  })
+
   it('accepts only the messages the page sends', () => {
     assert.deepEqual(parseEditorMessage('{"type":"body","html":"<p>x</p>"}'), { type: 'body', html: '<p>x</p>' })
     assert.equal(parseEditorMessage('{"type":"body"}'), null)

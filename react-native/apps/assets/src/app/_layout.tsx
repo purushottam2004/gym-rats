@@ -2,6 +2,7 @@ import { Stack, useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
+import { ConfirmHost, ToastHost } from '@rn/ui'
 import { AssetsProvider } from '../data/AssetsProvider'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 
@@ -64,7 +65,15 @@ function Navigation() {
     </Stack>
   )
 
-  return <AssetsProvider>{stack}</AssetsProvider>
+  return (
+    <AssetsProvider>
+      <View style={{ flex: 1 }}>
+        {stack}
+        <ToastHost colors={colors} />
+        <ConfirmHost colors={colors} />
+      </View>
+    </AssetsProvider>
+  )
 }
 
 export default function RootLayout() {

@@ -1,3 +1,4 @@
+import { showToast } from '@rn/ui'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
@@ -52,6 +53,7 @@ export default function RatesScreen() {
     setFormError(null)
     setRate('')
     await refresh()
+    showToast({ message: 'Rate saved' })
   }
 
   return (

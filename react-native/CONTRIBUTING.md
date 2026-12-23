@@ -44,6 +44,8 @@ Echo, Threads, and Assets share one visual language. A control that shows up in 
 
 When a screen already exists in another app, use the shared component. When the shared component does not exist yet, add it to `@rn/ui` and switch every app that shows it in the same change. Echo is the reference for this chrome.
 
+Toasts and confirm dialogs are shared too. An app renders `ToastHost` and `ConfirmHost` once at its root, then calls `showToast` or `askConfirm`. Each app's `lib/confirm.ts` uses the in-app dialog on web and keeps the system alert on a phone.
+
 `@rn/ui` stays on React Native primitives already in the installed Release binaries. A new native module there would not reach phones until every app is rebuilt.
 
 ## Where to change code

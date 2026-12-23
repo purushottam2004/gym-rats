@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { AppState } from 'react-native'
 import { useAuth } from '@rn/auth'
 import { loadWorkspace } from '../lib/db'
-import type { Role, Thread } from '../lib/model'
+import type { Role, Thread, ThreadStatus } from '../lib/model'
 import {
   endPrimaryRoleLiveActivity,
   syncPrimaryRoleLiveActivity,
@@ -15,6 +15,8 @@ type ThreadsContextValue = {
   roles: Role[]
   threads: Thread[]
   refresh: () => Promise<void>
+  /** Shows a status before the server has it. */
+  patchStatus: (id: string, status: ThreadStatus) => void
 }
 
 const ThreadsContext = createContext<ThreadsContextValue | null>(null)
@@ -66,6 +68,10 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
     }
   }, [userId])
 
+  const patchStatus = useCallback((id: string, status: ThreadStatus) => {
+    setThreads((list) => list.map((thread) => (thread.id === id ? { ...thread, status } : thread)))
+  }, [])
+
   // iOS ends Live Activities after hours and users can swipe them away.
   useEffect(() => {
     if (!userId || loadedFor !== userId) return
@@ -77,13 +83,13 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ThreadsContextValue>(() => {
     if (!userId) {
-      return { ready: true, error: null, roles: [], threads: [], refresh }
+      return { ready: true, error: null, roles: [], threads: [], refresh, patchStatus }
     }
     if (loadedFor !== userId) {
-      return { ready: false, error: null, roles: [], threads: [], refresh }
+      return { ready: false, error: null, roles: [], threads: [], refresh, patchStatus }
     }
-    return { ready: true, error, roles, threads, refresh }
-  }, [userId, loadedFor, error, roles, threads, refresh])
+    return { ready: true, error, roles, threads, refresh, patchStatus }
+  }, [userId, loadedFor, error, roles, threads, refresh, patchStatus])
 
   return <ThreadsContext.Provider value={value}>{children}</ThreadsContext.Provider>
 }

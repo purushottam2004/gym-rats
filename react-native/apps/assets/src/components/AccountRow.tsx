@@ -1,16 +1,9 @@
 import { Pressable, Text, StyleSheet } from 'react-native'
-import { formatQuantity, kindLabel, STATUS_LABEL, type Account, type CustomKind } from '../lib/model'
+import { formatQuantity, type Account } from '../lib/model'
 import { useChrome } from '../ui/chrome'
 
-export function AccountRow({
-  account,
-  kinds,
-  onPress,
-}: {
-  account: Account
-  kinds: CustomKind[]
-  onPress: () => void
-}) {
+/** One line: what and where on the left, how much on the right. */
+export function AccountRow({ account, onPress }: { account: Account; onPress: () => void }) {
   const { colors } = useChrome()
   const where = account.location.trim()
   return (
@@ -19,13 +12,12 @@ export function AccountRow({
       onPress={onPress}
       style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}
     >
-      <Text style={[styles.name, { color: colors.ink }]}>{account.name}</Text>
+      <Text numberOfLines={1} style={[styles.name, { color: colors.ink }]}>
+        {account.name}
+        {where ? <Text style={[styles.where, { color: colors.muted }]}>  {where}</Text> : null}
+      </Text>
       <Text style={[styles.quantity, { color: colors.ink }]}>
         {formatQuantity(account.quantity, account.unit)}
-      </Text>
-      <Text style={{ color: colors.muted }}>
-        {STATUS_LABEL[account.status]} · {kindLabel(account.kind, kinds)}
-        {where ? ` · ${where}` : ''}
       </Text>
     </Pressable>
   )
@@ -33,11 +25,14 @@ export function AccountRow({
 
 const styles = StyleSheet.create({
   card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     borderRadius: 12,
     borderWidth: 1,
     padding: 14,
-    gap: 4,
   },
-  name: { fontSize: 17, fontWeight: '700' },
-  quantity: { fontSize: 16, fontWeight: '600' },
+  name: { flex: 1, fontSize: 16, fontWeight: '600' },
+  where: { fontSize: 13, fontWeight: '400' },
+  quantity: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
 })

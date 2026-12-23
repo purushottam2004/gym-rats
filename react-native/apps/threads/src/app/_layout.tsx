@@ -2,6 +2,7 @@ import { Stack, useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
+import { ConfirmHost, ToastHost } from '@rn/ui'
 import { CalendarProvider } from '../data/CalendarProvider'
 import { ThreadsProvider } from '../data/ThreadsProvider'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
@@ -77,7 +78,13 @@ function Navigation() {
 
   return (
     <ThreadsProvider>
-      <CalendarProvider>{stack}</CalendarProvider>
+      <CalendarProvider>
+        <View style={{ flex: 1 }}>
+          {stack}
+          <ToastHost colors={colors} />
+          <ConfirmHost colors={colors} />
+        </View>
+      </CalendarProvider>
     </ThreadsProvider>
   )
 }
