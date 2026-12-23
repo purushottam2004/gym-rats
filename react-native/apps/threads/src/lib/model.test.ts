@@ -4,11 +4,13 @@ import { parseLiveActivityEnabled } from './liveActivityPreference.ts'
 import {
   activeRoles,
   directChildren,
+  dueThreads,
   hasChildren,
   primaryRole,
   roleIsUsed,
   roleNameTaken,
   textError,
+  threadTree,
   threadsEmptyMessage,
   visibleThreads,
   type Role,
@@ -259,5 +261,73 @@ describe('parseLiveActivityEnabled', () => {
   it('reads the saved choice', () => {
     assert.equal(parseLiveActivityEnabled('on'), true)
     assert.equal(parseLiveActivityEnabled('off'), false)
+  })
+})
+
+function make(id: string, extra: Partial<Thread> = {}): Thread {
+  return {
+    id,
+    parentId: null,
+    name: id,
+    status: 'doing',
+    touchedAt: '2026-01-01T00:00:00Z',
+    roleIds: ['eng'],
+    latestEntry: null,
+    chapterId: null,
+    dueOn: null,
+    dueTime: null,
+    remindEnabled: false,
+    remindEveryMinutes: null,
+    ...extra,
+  }
+}
+
+describe('threadTree', () => {
+  const listed = [
+    make('old', { touchedAt: '2026-01-02T00:00:00Z' }),
+    make('parent'),
+    make('child', { parentId: 'parent', touchedAt: '2026-01-03T00:00:00Z' }),
+    make('grandchild', { parentId: 'child' }),
+    make('orphan', { parentId: 'not-listed' }),
+  ]
+
+  it('nests children and sorts by the latest touch below each thread', () => {
+    assert.deepEqual(
+      threadTree(listed, new Set()).map((row) => [row.thread.id, row.depth, row.childCount]),
+      [
+        ['parent', 0, 1],
+        ['child', 1, 1],
+        ['grandchild', 2, 0],
+        ['old', 0, 0],
+        ['orphan', 0, 0],
+      ],
+    )
+  })
+
+  it('hides everything below a collapsed thread', () => {
+    const rows = threadTree(listed, new Set(['parent']))
+    assert.deepEqual(rows.map((row) => row.thread.id), ['parent', 'old', 'orphan'])
+    assert.equal(rows[0].expanded, false)
+  })
+})
+
+describe('dueThreads', () => {
+  it('splits overdue from later today and drops done, future and switched-off threads', () => {
+    const due = dueThreads(
+      [
+        make('later', { dueOn: '2026-03-10', dueTime: '18:00' }),
+        make('passed', { dueOn: '2026-03-10', dueTime: '08:00' }),
+        make('yesterday', { dueOn: '2026-03-09', dueTime: '23:00' }),
+        make('tomorrow', { dueOn: '2026-03-11', dueTime: '01:00' }),
+        make('finished', { dueOn: '2026-03-09', status: 'done' }),
+        make('off', { dueOn: '2026-03-09', roleIds: ['study'] }),
+        make('undated'),
+      ],
+      roles,
+      '2026-03-10',
+      '12:00',
+    )
+    assert.deepEqual(due.overdue.map((thread) => thread.id), ['yesterday', 'passed'])
+    assert.deepEqual(due.dueToday.map((thread) => thread.id), ['later'])
   })
 })

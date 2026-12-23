@@ -1,5 +1,11 @@
 import { Alert, Platform } from 'react-native'
 
+/** A message the user has to see even when the screen is scrolled. */
+export function notify(title: string, message: string): void {
+  if (Platform.OS === 'web') window.alert(`${title}\n\n${message}`)
+  else Alert.alert(title, message)
+}
+
 export function confirmDelete(title: string, message: string, confirmLabel = 'Delete'): Promise<boolean> {
   if (Platform.OS === 'web') {
     return Promise.resolve(window.confirm(`${title}\n\n${message}`))

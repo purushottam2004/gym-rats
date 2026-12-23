@@ -50,6 +50,8 @@ function Navigation() {
         headerTitleStyle: { color: colors.ink },
         headerBackButtonDisplayMode: 'minimal',
         headerShadowVisible: false,
+        // Back swipes stay on the left edge, so swiping a thread row does not leave the screen.
+        fullScreenGestureEnabled: false,
         contentStyle: { backgroundColor: colors.page },
       }}
     >

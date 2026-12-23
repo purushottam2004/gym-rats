@@ -24,7 +24,7 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
   const { styles } = useChrome()
   return (
     <SafeAreaView edges={['bottom']} style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {children}
       </ScrollView>
       {footer ? <View style={styles.footer}>{footer}</View> : null}

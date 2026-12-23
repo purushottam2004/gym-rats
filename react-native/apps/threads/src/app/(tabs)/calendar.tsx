@@ -1,20 +1,19 @@
 import { getCalendars } from 'expo-localization'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { EventCard, PhoneCalendarNotice } from '../../components/EventCard'
 import { HeaderAddButton } from '../../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { useCalendar } from '../../data/CalendarProvider'
 import { useDeviceEvents } from '../../data/useDeviceEvents'
 import {
   addDays,
-  isDeviceEvent,
   monthGrid,
   occurrencesBetween,
   occursOn,
   shiftMonth,
-  timeLabel,
 } from '../../lib/calendar'
 import { formatDay, localDate } from '../../lib/localDate'
 import { useChrome } from '../../ui/chrome'
@@ -145,42 +144,10 @@ export default function CalendarScreen() {
         {dayItems.length === 0 && !error ? (
           <Text style={styles.muted}>{ready ? 'Nothing on this day.' : 'Loading'}</Text>
         ) : null}
-        {dayItems.map((item) => {
-          const event = item.event
-          const external = isDeviceEvent(event)
-          return (
-            <Pressable
-              accessibilityRole={external ? undefined : 'button'}
-              disabled={external}
-              key={`${event.id}:${item.startsOn}`}
-              onPress={() => router.push({ pathname: '/event', params: { id: event.id } })}
-              style={[
-                styles.card,
-                external && { borderLeftWidth: 4, borderLeftColor: event.color ?? colors.lineStrong },
-              ]}
-            >
-              <Text style={[local.name, { color: colors.ink }]}>{event.title}</Text>
-              <Text style={styles.muted}>
-                {timeLabel(item, selected)}
-                {external ? ` · ${event.calendarName}` : ''}
-                {event.repeat === 'never' ? '' : ' · Repeats'}
-                {event.remindMinutes == null ? '' : ' · Notify'}
-              </Text>
-              {(external ? event.location : event.notes) ? (
-                <Text numberOfLines={2} style={{ color: colors.ink }}>
-                  {external ? event.location : event.notes}
-                </Text>
-              ) : null}
-            </Pressable>
-          )
-        })}
-        {phone.access === 'denied' ? (
-          <Pressable accessibilityRole="button" onPress={() => void Linking.openSettings()} style={styles.card}>
-            <Text style={{ color: colors.ink, fontWeight: '600' }}>iPhone calendars are hidden</Text>
-            <Text style={styles.muted}>Tap to open Settings and allow full calendar access.</Text>
-          </Pressable>
-        ) : null}
-        {phone.access === 'failed' ? <Text style={styles.error}>Could not read iPhone calendars.</Text> : null}
+        {dayItems.map((item) => (
+          <EventCard day={selected} item={item} key={`${item.event.id}:${item.startsOn}`} />
+        ))}
+        <PhoneCalendarNotice access={phone.access} />
       </ScrollView>
     </SafeAreaView>
   )
@@ -210,5 +177,4 @@ const local = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 2, height: 4, marginTop: 2 },
   dot: { width: 4, height: 4, borderRadius: 2 },
   dayTitle: { fontSize: 17, fontWeight: '700' },
-  name: { fontSize: 17, fontWeight: '700' },
 })

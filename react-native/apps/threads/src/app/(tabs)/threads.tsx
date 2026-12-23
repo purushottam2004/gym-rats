@@ -6,12 +6,13 @@ import { HeaderAddButton } from '../../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { ThreadRow } from '../../components/ThreadRow'
 import { useThreads } from '../../data/ThreadsProvider'
+import { useThreadStatus } from '../../data/useThreadStatus'
 import {
   activeRoles,
   primaryRole,
   threadsEmptyMessage,
+  threadTree,
   visibleThreads,
-  type Thread,
 } from '../../lib/model'
 import { useChrome } from '../../ui/chrome'
 
@@ -21,6 +22,8 @@ export default function ThreadsScreen() {
   const { ready, error, roles, threads, refresh } = useThreads()
   const [mode, setMode] = useState<'working' | 'done'>('working')
   const [refreshing, setRefreshing] = useState(false)
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
+  const { statusError, setStatus } = useThreadStatus()
 
   useFocusEffect(
     useCallback(() => {
@@ -31,7 +34,7 @@ export default function ThreadsScreen() {
 
   const working = visibleThreads(threads, roles, 'working')
   const done = visibleThreads(threads, roles, 'done')
-  const shown = mode === 'done' ? done : working
+  const shown = threadTree(mode === 'done' ? done : working, collapsed)
   const empty = threadsEmptyMessage({
     roles,
     mode,
@@ -41,6 +44,14 @@ export default function ThreadsScreen() {
   const rolesOn = activeRoles(roles)
   const primary = primaryRole(roles)
   const canAdd = rolesOn.length > 0
+
+  function toggle(id: string) {
+    setCollapsed((current) => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }
 
   async function pull() {
     setRefreshing(true)
@@ -79,16 +90,23 @@ export default function ThreadsScreen() {
       <FlatList
         contentContainerStyle={styles.content}
         data={shown}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item.thread.id}
+        ListHeaderComponent={statusError ? <Text style={styles.error}>{statusError}</Text> : null}
         ListEmptyComponent={
           ready ? <Text style={styles.muted}>{error ?? empty}</Text> : <Text style={styles.muted}>Loading</Text>
         }
         refreshControl={<RefreshControl onRefresh={() => void pull()} refreshing={refreshing} />}
-        renderItem={({ item }: { item: Thread }) => (
+        renderItem={({ item }) => (
           <ThreadRow
-            onPress={() => router.push(`/thread/${item.id}`)}
+            childCount={item.childCount}
+            depth={item.depth}
+            expanded={item.expanded}
+            onComplete={() => void setStatus(item.thread.id, 'done')}
+            onPress={() => router.push(`/thread/${item.thread.id}`)}
+            onReopen={() => void setStatus(item.thread.id, 'doing')}
+            onToggle={() => toggle(item.thread.id)}
             roles={roles}
-            thread={item}
+            thread={item.thread}
           />
         )}
       />

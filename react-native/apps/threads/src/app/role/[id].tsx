@@ -1,10 +1,12 @@
 import * as ImagePicker from 'expo-image-picker'
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
-import { useLayoutEffect, useState } from 'react'
-import { Pressable, Text } from 'react-native'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { Pressable, Text, View } from 'react-native'
+import { EditableBox } from '../../components/EditableBox'
+import { ArchiveIcon, HeaderIconButton, RestoreIcon, TrashIcon } from '../../components/Icons'
 import { RoleAvatar } from '../../components/RoleAvatar'
 import { useThreads } from '../../data/ThreadsProvider'
-import { confirmDelete } from '../../lib/confirm'
+import { confirmDelete, notify } from '../../lib/confirm'
 import { deleteRole, saveRole, setRoleArchived, setRoleImage, uploadRoleImage } from '../../lib/db'
 import {
   DESCRIPTION_MAX,
@@ -14,51 +16,41 @@ import {
   roleNameTaken,
   textError,
 } from '../../lib/model'
-import { Banner, Field, PrimaryButton, Screen, SecondaryButton, useChrome } from '../../ui/chrome'
+import { Banner, Screen, useChrome } from '../../ui/chrome'
 
 export default function RoleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { styles } = useChrome()
+  const { colors, styles } = useChrome()
   const navigation = useNavigation()
   const router = useRouter()
   const { roles, threads, refresh } = useThreads()
   const role = roles.find((item) => item.id === id)
-  const [nameDraft, setNameDraft] = useState<string | null>(null)
-  const [aboutDraft, setAboutDraft] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const name = nameDraft ?? role?.name ?? ''
-  const description = aboutDraft ?? role?.description ?? ''
+  /** Name and description save together, so remember what was last sent and send in order. */
+  const sent = useRef<{ name?: string; description?: string }>({})
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
 
-  useLayoutEffect(() => {
-    navigation.setOptions({ title: role?.name ?? 'Role' })
-  }, [navigation, role?.name])
-
-  async function save() {
-    if (!id || !role) return
-    const invalid = textError(name, 'A role name', NAME_MAX)
-    if (invalid) {
-      setError(invalid)
-      return
-    }
-    const aboutError = optionalTextError(description, 'A description', DESCRIPTION_MAX)
-    if (aboutError) {
-      setError(aboutError)
-      return
-    }
-    if (roleNameTaken(roles, name, id)) {
-      setError('You already have a role with that name')
-      return
-    }
-    setSaving(true)
-    const message = await saveRole(id, name, description)
-    setSaving(false)
+  async function saveField(field: 'name' | 'description', value: string): Promise<string | null> {
+    if (!id || !role) return 'Role not found'
+    const invalid =
+      field === 'name'
+        ? (textError(value, 'A role name', NAME_MAX) ??
+          (roleNameTaken(roles, value, id) ? 'You already have a role with that name' : null))
+        : optionalTextError(value, 'A description', DESCRIPTION_MAX)
+    if (invalid) return invalid
+    const before = sent.current[field]
+    sent.current[field] = value
+    const next = queue.current.then(() =>
+      saveRole(id, sent.current.name ?? role.name, sent.current.description ?? role.description),
+    )
+    queue.current = next.catch(() => null)
+    const message = await next
     if (message) {
-      setError(message)
-      return
+      sent.current[field] = before
+      return message
     }
-    setError(null)
     await refresh()
+    return null
   }
 
   async function pickImage() {
@@ -73,15 +65,12 @@ export default function RoleScreen() {
       quality: 0.8,
     })
     if (result.canceled || !result.assets[0]) return
-    setSaving(true)
     const uploaded = await uploadRoleImage(id, result.assets[0].uri)
     if ('error' in uploaded) {
-      setSaving(false)
       setError(uploaded.error)
       return
     }
     const message = await setRoleImage(id, uploaded.path)
-    setSaving(false)
     if (message) {
       setError(message)
       return
@@ -90,36 +79,58 @@ export default function RoleScreen() {
     await refresh()
   }
 
-  async function archive() {
-    if (!id || !role) return
-    const next = !role.archived
-    setSaving(true)
-    const message = await setRoleArchived(id, next)
-    setSaving(false)
+  const name = role?.name
+  const archived = role?.archived ?? false
+  const used = id ? roleIsUsed(threads, id) : false
+
+  const archive = useCallback(async () => {
+    if (!id) return
+    const message = await setRoleArchived(id, !archived)
     if (message) {
       setError(message)
       return
     }
     await refresh()
-    if (next) router.back()
-  }
+    if (!archived) router.back()
+  }, [id, archived, refresh, router])
 
-  async function remove() {
-    if (!id || !role) return
-    if (roleIsUsed(threads, id)) {
-      setError('This role is still used by a thread')
+  const remove = useCallback(async () => {
+    if (!id || !name) return
+    if (used) {
+      notify('Cannot delete', 'This role is still used by a thread.')
       return
     }
-    const ok = await confirmDelete('Delete role', `Delete ${role.name}?`)
+    const ok = await confirmDelete('Delete role', `Delete ${name}?`)
     if (!ok) return
     const message = await deleteRole(id)
     if (message) {
-      setError(message)
+      notify('Cannot delete', message)
       return
     }
     await refresh()
     router.back()
-  }
+  }, [id, name, used, refresh, router])
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      title: name ?? 'Role',
+      headerRight: name
+        ? () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <HeaderIconButton
+                label={archived ? 'Restore role' : 'Archive role'}
+                onPress={() => void archive()}
+              >
+                {archived ? <RestoreIcon color={colors.ink} /> : <ArchiveIcon color={colors.ink} />}
+              </HeaderIconButton>
+              <HeaderIconButton label="Delete role" onPress={() => void remove()}>
+                <TrashIcon color={colors.danger} />
+              </HeaderIconButton>
+            </View>
+          )
+        : undefined,
+    })
+  }, [navigation, name, archived, colors, archive, remove])
 
   return (
     <Screen>
@@ -135,14 +146,17 @@ export default function RoleScreen() {
           <Text style={styles.muted}>{role.imagePath ? 'Change photo' : 'Add photo'}</Text>
         </Pressable>
       ) : null}
-      <Field label="Name" onChangeText={setNameDraft} value={name} />
-      <Field label="Description" multiline onChangeText={setAboutDraft} value={description} />
-      <PrimaryButton disabled={saving || !role} label="Save" onPress={() => void save()} />
-      <SecondaryButton
-        label={role?.archived ? 'Restore role' : 'Archive role'}
-        onPress={() => void archive()}
-      />
-      <SecondaryButton danger label="Delete role" onPress={() => void remove()} />
+      {role ? (
+        <>
+          <EditableBox label="Name" onSave={(value) => saveField('name', value)} value={role.name} />
+          <EditableBox
+            label="Description"
+            multiline
+            onSave={(value) => saveField('description', value)}
+            value={role.description}
+          />
+        </>
+      ) : null}
     </Screen>
   )
 }

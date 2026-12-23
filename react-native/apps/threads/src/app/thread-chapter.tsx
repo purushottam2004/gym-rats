@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { RatioProgressFill } from '../components/RatioProgressFill'
 import { useThreads } from '../data/ThreadsProvider'
+import { confirmDelete } from '../lib/confirm'
 import { loadBooks, setThreadChapter, type BookOption, type ChapterOption } from '../lib/db'
-import { Banner, Loading, Screen, useChrome } from '../ui/chrome'
+import { Banner, Loading, Screen, SecondaryButton, useChrome } from '../ui/chrome'
 
 export default function ThreadChapterScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -34,6 +35,21 @@ export default function ThreadChapterScreen() {
     if (!id || saving) return
     setSaving(true)
     const message = await setThreadChapter(id, chapterId)
+    setSaving(false)
+    if (message) {
+      setError(message)
+      return
+    }
+    await refresh()
+    router.back()
+  }
+
+  async function remove() {
+    if (!id || saving) return
+    const ok = await confirmDelete('Remove chapter', 'Disconnect this book chapter from the thread?', 'Remove')
+    if (!ok) return
+    setSaving(true)
+    const message = await setThreadChapter(id, null)
     setSaving(false)
     if (message) {
       setError(message)
@@ -134,6 +150,9 @@ export default function ThreadChapterScreen() {
             })
           )}
         </View>
+      ) : null}
+      {thread?.chapterId ? (
+        <SecondaryButton danger label="Remove chapter" onPress={() => void remove()} />
       ) : null}
     </Screen>
   )

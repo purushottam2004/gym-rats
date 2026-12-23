@@ -121,6 +121,71 @@ export function directChildren(threads: Thread[], parentId: string): Thread[] {
   return threads.filter((thread) => thread.parentId === parentId).sort(byTouchDesc)
 }
 
+export type ThreadTreeRow = {
+  thread: Thread
+  depth: number
+  childCount: number
+  expanded: boolean
+}
+
+/**
+ * The listed threads as an indented tree, in display order. A thread whose parent is not listed
+ * sits at the top. Siblings sort by the latest touch anywhere below them, so fresh work stays high.
+ */
+export function threadTree(listed: Thread[], collapsed: ReadonlySet<string>): ThreadTreeRow[] {
+  const ids = new Set(listed.map((thread) => thread.id))
+  const childrenOf = new Map<string | null, Thread[]>()
+  for (const thread of listed) {
+    const parent = thread.parentId && ids.has(thread.parentId) ? thread.parentId : null
+    childrenOf.set(parent, [...(childrenOf.get(parent) ?? []), thread])
+  }
+  const latest = new Map<string, string>()
+  function latestTouch(thread: Thread): string {
+    const known = latest.get(thread.id)
+    if (known) return known
+    const value = (childrenOf.get(thread.id) ?? [])
+      .map(latestTouch)
+      .reduce((a, b) => (a.localeCompare(b) >= 0 ? a : b), thread.touchedAt)
+    latest.set(thread.id, value)
+    return value
+  }
+  const rows: ThreadTreeRow[] = []
+  function add(parent: string | null, depth: number) {
+    const siblings = (childrenOf.get(parent) ?? [])
+      .slice()
+      .sort((a, b) => latestTouch(b).localeCompare(latestTouch(a)) || byTouchDesc(a, b))
+    for (const thread of siblings) {
+      const childCount = childrenOf.get(thread.id)?.length ?? 0
+      const expanded = childCount > 0 && !collapsed.has(thread.id)
+      rows.push({ thread, depth, childCount, expanded })
+      if (expanded) add(thread.id, depth + 1)
+    }
+  }
+  add(null, 0)
+  return rows
+}
+
+/**
+ * Unfinished threads of the roles that are on whose deadline is today or earlier, soonest first.
+ * `today` is YYYY-MM-DD and `time` is HH:MM, both on the device clock.
+ */
+export function dueThreads(
+  threads: Thread[],
+  roles: Role[],
+  today: string,
+  time: string,
+): { overdue: Thread[]; dueToday: Thread[] } {
+  const key = (thread: Thread) => `${thread.dueOn} ${thread.dueTime ?? '23:59'}`
+  const due = visibleThreads(threads, roles, 'working')
+    .filter((thread) => thread.dueOn != null && thread.dueOn <= today)
+    .sort((a, b) => key(a).localeCompare(key(b)))
+  const now = `${today} ${time}`
+  return {
+    overdue: due.filter((thread) => key(thread) < now),
+    dueToday: due.filter((thread) => key(thread) >= now),
+  }
+}
+
 export function hasChildren(threads: Thread[], threadId: string): boolean {
   return threads.some((thread) => thread.parentId === threadId)
 }
