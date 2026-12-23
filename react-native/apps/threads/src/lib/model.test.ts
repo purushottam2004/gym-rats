@@ -189,71 +189,17 @@ describe('children and delete guards', () => {
 })
 
 describe('threadsEmptyMessage', () => {
-  it('explains no roles, all off, and done threads', () => {
-    assert.equal(
-      threadsEmptyMessage({ roles: [], tickedCount: 0, mode: 'working', workingCount: 0, doneCount: 0 }),
-      'Add a role on the Roles tab.',
-    )
-    assert.equal(
-      threadsEmptyMessage({
-        roles: [
-          {
-            id: 'a',
-            name: 'A',
-            active: false,
-            isPrimary: false,
-            description: '',
-            imagePath: null,
-            archived: false,
-          },
-        ],
-        tickedCount: 0,
-        mode: 'working',
-        workingCount: 0,
-        doneCount: 4,
-      }),
-      'Tick a role to see its threads.',
-    )
-    assert.equal(
-      threadsEmptyMessage({
-        roles: [
-          {
-            id: 'a',
-            name: 'A',
-            active: true,
-            isPrimary: false,
-            description: '',
-            imagePath: null,
-            archived: false,
-          },
-        ],
-        tickedCount: 1,
-        mode: 'working',
-        workingCount: 0,
-        doneCount: 2,
-      }),
-      'Done threads are under Done.',
-    )
-    assert.equal(
-      threadsEmptyMessage({
-        roles: [
-          {
-            id: 'a',
-            name: 'A',
-            active: true,
-            isPrimary: false,
-            description: '',
-            imagePath: null,
-            archived: false,
-          },
-        ],
-        tickedCount: 1,
-        mode: 'working',
-        workingCount: 1,
-        doneCount: 2,
-      }),
-      null,
-    )
+  const working = { working: true, done: false }
+  const message = (extra: Partial<Parameters<typeof threadsEmptyMessage>[0]>) =>
+    threadsEmptyMessage({ roles, tickedCount: 1, show: working, shownCount: 0, doneCount: 0, ...extra })
+
+  it('says which filter is hiding everything', () => {
+    assert.equal(message({ roles: [] }), 'Add a role on the Roles tab.')
+    assert.equal(message({ tickedCount: 0 }), 'Tick a role to see its threads.')
+    assert.equal(message({ show: { working: false, done: false } }), 'Tick Working or Done to see threads.')
+    assert.equal(message({ doneCount: 2 }), 'Tick Done to see done threads.')
+    assert.equal(message({}), 'No threads match these filters.')
+    assert.equal(message({ shownCount: 1 }), null)
   })
 })
 
@@ -351,7 +297,20 @@ describe('role filter', () => {
   })
 
   it('lists threads of ticked roles that are off', () => {
-    const listed = threadsForRoles([make('a', { roleIds: ['study'] }), make('b')], new Set(['study']), 'working')
+    const listed = threadsForRoles([make('a', { roleIds: ['study'] }), make('b')], new Set(['study']), { working: true, done: false })
     assert.deepEqual(listed.map((thread) => thread.id), ['a'])
+  })
+})
+
+describe('status ticks', () => {
+  const list = [make('open'), make('closed', { status: 'done' })]
+  const ids = (show: { working: boolean; done: boolean }) =>
+    threadsForRoles(list, new Set(['eng']), show).map((thread) => thread.id).sort()
+
+  it('lists working, done, both or neither', () => {
+    assert.deepEqual(ids({ working: true, done: false }), ['open'])
+    assert.deepEqual(ids({ working: false, done: true }), ['closed'])
+    assert.deepEqual(ids({ working: true, done: true }), ['closed', 'open'])
+    assert.deepEqual(ids({ working: false, done: false }), [])
   })
 })

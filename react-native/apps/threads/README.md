@@ -2,6 +2,8 @@
 
 Expo app for keeping track of parallel work. A role is a hat you turn on or off. A thread is a piece of work with a status and a plain-text log. Threads can contain child threads.
 
+Above the Threads list, a dropdown ticks which roles to show (the roles that are on, by default), beside Working and Done ticks.
+
 Swipe a thread right to mark it Done; swipe a done thread left to reopen it. The Threads list shows child threads as a collapsible tree.
 
 The Today tab lists overdue threads, threads due today, and today's events.

@@ -1,10 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { HeaderAddButton } from '../../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
-import { RoleFilterBar } from '../../components/RoleFilterBar'
+import { RoleDropdown } from '../../components/RoleDropdown'
+import { CheckIcon } from '../../components/Icons'
 import { ThreadRow } from '../../components/ThreadRow'
 import { useThreads } from '../../data/ThreadsProvider'
 import { useThreadStatus } from '../../data/useThreadStatus'
@@ -19,14 +20,17 @@ import {
   threadTree,
   tickedRoles,
   type RoleFilter,
+  type StatusFilter,
 } from '../../lib/model'
 import { useChrome } from '../../ui/chrome'
+
+const WORKING_ONLY: StatusFilter = { working: true, done: false }
 
 export default function ThreadsScreen() {
   const { styles } = useChrome()
   const router = useRouter()
   const { ready, error, roles, threads, refresh } = useThreads()
-  const [mode, setMode] = useState<'working' | 'done'>('working')
+  const [show, setShow] = useState<StatusFilter>(WORKING_ONLY)
   const [refreshing, setRefreshing] = useState(false)
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const { statusError, setStatus } = useThreadStatus()
@@ -34,7 +38,7 @@ export default function ThreadsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      setMode('working')
+      setShow(WORKING_ONLY)
       void refresh()
     }, [refresh]),
   )
@@ -43,15 +47,14 @@ export default function ThreadsScreen() {
   const on = activeRoles(roles)
   const listed = [...on, ...rolesAlphabetical(liveRoles(roles).filter((role) => !role.active))]
   const ticked = tickedRoles(roles, filter)
-  const working = threadsForRoles(threads, ticked, 'working')
-  const done = threadsForRoles(threads, ticked, 'done')
-  const shown = threadTree(mode === 'done' ? done : working, collapsed)
+  const matching = threadsForRoles(threads, ticked, show)
+  const shown = threadTree(matching, collapsed)
   const empty = threadsEmptyMessage({
     roles,
     tickedCount: ticked.size,
-    mode,
-    workingCount: working.length,
-    doneCount: done.length,
+    show,
+    shownCount: matching.length,
+    doneCount: threadsForRoles(threads, ticked, { working: false, done: true }).length,
   })
   const primary = primaryRole(roles)
   const canAdd = on.length > 0
@@ -99,18 +102,24 @@ export default function ThreadsScreen() {
           </View>
         </View>
         {listed.length > 0 ? (
-          <RoleFilterBar
-            onToggle={toggleRole}
-            onToggleAll={toggleAll}
-            primaryId={primary?.id ?? null}
-            roles={listed}
-            ticked={ticked}
-          />
-        ) : null}
-        {listed.length > 0 ? (
-          <View style={switchStyles.row}>
-            <Switch label="Working" selected={mode === 'working'} onPress={() => setMode('working')} />
-            <Switch label="Done" selected={mode === 'done'} onPress={() => setMode('done')} />
+          <View style={filterStyles.row}>
+            <RoleDropdown
+              onToggle={toggleRole}
+              onToggleAll={toggleAll}
+              primaryId={primary?.id ?? null}
+              roles={listed}
+              ticked={ticked}
+            />
+            <Tick
+              checked={show.working}
+              label="Working"
+              onPress={() => setShow((current) => ({ ...current, working: !current.working }))}
+            />
+            <Tick
+              checked={show.done}
+              label="Done"
+              onPress={() => setShow((current) => ({ ...current, done: !current.done }))}
+            />
           </View>
         ) : null}
       </View>
@@ -141,38 +150,48 @@ export default function ThreadsScreen() {
   )
 }
 
-function Switch({
+function Tick({
   label,
-  selected,
+  checked,
   onPress,
 }: {
   label: string
-  selected: boolean
+  checked: boolean
   onPress: () => void
 }) {
   const { colors } = useChrome()
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      aria-checked={checked}
       onPress={onPress}
-      style={{
-        borderWidth: 1,
-        borderColor: selected ? colors.button : colors.lineStrong,
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        backgroundColor: selected ? colors.button : colors.card,
-      }}
+      style={[
+        filterStyles.tick,
+        {
+          borderColor: checked ? colors.button : colors.lineStrong,
+          backgroundColor: checked ? colors.button : colors.card,
+        },
+      ]}
     >
-      <Text style={{ color: selected ? colors.buttonText : colors.ink, fontWeight: '600' }}>{label}</Text>
+      {checked ? <CheckIcon color={colors.buttonText} size={14} /> : null}
+      <Text style={{ color: checked ? colors.buttonText : colors.ink, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   )
 }
 
-const switchStyles = {
-  row: { flexDirection: 'row' as const, gap: 8 },
-}
+const filterStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tick: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+})
 
 const headerStyles = {
   titleRow: {

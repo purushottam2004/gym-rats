@@ -105,21 +105,25 @@ function byTouchDesc(a: Thread, b: Thread): number {
   return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
 }
 
-/** Threads that carry any of these roles, unfinished or done, newest first. */
+/** Which of the two halves of the list are ticked. */
+export type StatusFilter = { working: boolean; done: boolean }
+
+/** Threads that carry any of these roles and whose status is ticked, newest first. */
 export function threadsForRoles(
   threads: Thread[],
   roleIds: ReadonlySet<string>,
-  mode: 'working' | 'done',
+  show: StatusFilter,
 ): Thread[] {
   return threads
     .filter((thread) => thread.roleIds.some((id) => roleIds.has(id)))
-    .filter((thread) => (mode === 'done' ? thread.status === 'done' : thread.status !== 'done'))
+    .filter((thread) => (thread.status === 'done' ? show.done : show.working))
     .sort(byTouchDesc)
 }
 
 /** The threads of the roles that are on. */
 export function visibleThreads(threads: Thread[], roles: Role[], mode: 'working' | 'done'): Thread[] {
-  return threadsForRoles(threads, new Set(activeRoles(roles).map((role) => role.id)), mode)
+  const show = { working: mode === 'working', done: mode === 'done' }
+  return threadsForRoles(threads, new Set(activeRoles(roles).map((role) => role.id)), show)
 }
 
 /** A role filter the user changed. It holds only while the same roles are on. */
@@ -218,22 +222,17 @@ export function roleIsUsed(threads: Thread[], roleId: string): boolean {
 export function threadsEmptyMessage(input: {
   roles: Role[]
   tickedCount: number
-  mode: 'working' | 'done'
-  workingCount: number
+  show: StatusFilter
+  shownCount: number
+  /** Done threads of the ticked roles, listed or not. */
   doneCount: number
 }): string | null {
   if (liveRoles(input.roles).length === 0) return 'Add a role on the Roles tab.'
   if (input.tickedCount === 0) return 'Tick a role to see its threads.'
-  if (input.mode === 'working' && input.workingCount === 0 && input.doneCount > 0) {
-    return 'Done threads are under Done.'
-  }
-  if (input.mode === 'working' && input.workingCount === 0) {
-    return 'No threads for the ticked roles.'
-  }
-  if (input.mode === 'done' && input.doneCount === 0) {
-    return 'No done threads for the ticked roles.'
-  }
-  return null
+  if (!input.show.working && !input.show.done) return 'Tick Working or Done to see threads.'
+  if (input.shownCount > 0) return null
+  if (!input.show.done && input.doneCount > 0) return 'Tick Done to see done threads.'
+  return 'No threads match these filters.'
 }
 
 export function roleNames(roles: Role[], roleIds: string[]): string[] {
