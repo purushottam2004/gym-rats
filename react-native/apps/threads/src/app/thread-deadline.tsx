@@ -100,10 +100,16 @@ function ThreadDeadlineForm({ thread }: { thread: Thread }) {
         Local notifications on this device. First at the deadline time; optional repeats while the
         thread is not Done.
       </Text>
-      <Text style={styles.label}>Day</Text>
-      <DatePickerField onChange={setDueOn} value={dueOn} />
-      <Text style={styles.label}>Time</Text>
-      <TimePickerField onChange={setDueTime} value={dueTime} />
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={styles.label}>Day</Text>
+          <DatePickerField onChange={setDueOn} value={dueOn} />
+        </View>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={styles.label}>Time</Text>
+          <TimePickerField onChange={setDueTime} value={dueTime} />
+        </View>
+      </View>
       <Text style={styles.label}>Reminders</Text>
       <Pressable
         accessibilityRole="switch"

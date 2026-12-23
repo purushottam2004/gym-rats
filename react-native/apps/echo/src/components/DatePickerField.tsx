@@ -1,7 +1,8 @@
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker'
-import { createElement, useMemo, useRef, useState } from 'react'
+import { WebPickerInput } from '@rn/ui'
+import { useMemo, useState } from 'react'
 import {
   Modal,
   Platform,
@@ -23,10 +24,6 @@ type Props = {
   style?: StyleProp<TextStyle>
 }
 
-type HtmlDateInput = HTMLInputElement & {
-  showPicker?: () => void
-}
-
 function parseLocalYmd(iso: string): Date {
   const [year, month, day] = iso.split('-').map(Number)
   if (!year || !month || !day) return new Date()
@@ -46,7 +43,6 @@ export function DatePickerField({
   const screen = useScreenStyles()
   const { colors, resolved } = useTheme()
   const [open, setOpen] = useState(false)
-  const webInputRef = useRef<HtmlDateInput | null>(null)
 
   const pickerDate = useMemo(() => parseLocalYmd(value || localDate()), [value])
   const label = value ? formatDay(value) : placeholder
@@ -65,48 +61,18 @@ export function DatePickerField({
     if (selected) applyDate(selected)
   }
 
-  function openWebPicker() {
-    const el = webInputRef.current
-    if (!el) return
-    try {
-      if (typeof el.showPicker === 'function') {
-        el.showPicker()
-        return
-      }
-    } catch {
-      // Fall through to click() when showPicker is blocked.
-    }
-    el.click()
-  }
-
   if (Platform.OS === 'web') {
     return (
       <View style={styles.webWrap}>
-        <Pressable
-          accessibilityLabel="Schedule day"
-          accessibilityRole="button"
-          accessibilityHint="Opens the date picker"
-          onPress={openWebPicker}
-          style={({ pressed }) => [
-            screen.input,
-            styles.trigger,
-            pressed && screen.rowPressed,
-            style,
-          ]}
-        >
+        <View style={[screen.input, styles.trigger, style]}>
           <Text style={[styles.triggerText, { color: colors.text }]}>{label}</Text>
-        </Pressable>
-        {createElement('input', {
-          ref: webInputRef,
-          type: 'date',
-          value: value || '',
-          onChange: (event: { target: { value: string } }) => {
-            if (event.target.value) onChange(event.target.value)
-          },
-          'aria-hidden': true,
-          tabIndex: -1,
-          style: webHiddenInputStyle,
-        })}
+        </View>
+        <WebPickerInput
+          label="Schedule day"
+          onChange={onChange}
+          type="date"
+          value={value || ''}
+        />
       </View>
     )
   }
@@ -169,19 +135,6 @@ export function DatePickerField({
       ) : null}
     </View>
   )
-}
-
-const webHiddenInputStyle = {
-  position: 'absolute' as const,
-  opacity: 0,
-  width: 1,
-  height: 1,
-  left: 0,
-  top: 0,
-  pointerEvents: 'none' as const,
-  border: 'none',
-  padding: 0,
-  margin: 0,
 }
 
 const styles = StyleSheet.create({

@@ -1,7 +1,8 @@
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker'
-import { createElement, useMemo, useRef, useState } from 'react'
+import { WebPickerInput } from '@rn/ui'
+import { useMemo, useState } from 'react'
 import {
   Modal,
   Platform,
@@ -27,10 +28,6 @@ type Props = {
   label?: string
 }
 
-type HtmlTimeInput = HTMLInputElement & {
-  showPicker?: () => void
-}
-
 /** Reminder wall-clock field. Stored value stays `HH:MM`. */
 export function TimePickerField({
   value,
@@ -40,7 +37,6 @@ export function TimePickerField({
 }: Props) {
   const { colors, styles: chrome } = useChrome()
   const [open, setOpen] = useState(false)
-  const webInputRef = useRef<HtmlTimeInput | null>(null)
 
   const parsed = useMemo(() => parseReminderTime(value) ?? { hour: 8, minute: 0 }, [value])
   const pickerDate = useMemo(() => reminderTimeToDate(parsed), [parsed])
@@ -60,43 +56,18 @@ export function TimePickerField({
     if (selected) applyDate(selected)
   }
 
-  function openWebPicker() {
-    const el = webInputRef.current
-    if (!el) return
-    try {
-      if (typeof el.showPicker === 'function') {
-        el.showPicker()
-        return
-      }
-    } catch {
-      // Fall through to click() when showPicker is blocked.
-    }
-    el.click()
-  }
-
   if (Platform.OS === 'web') {
     return (
       <View style={fieldStyles.webWrap}>
-        <Pressable
-          accessibilityLabel={accessibilityName}
-          accessibilityRole="button"
-          accessibilityHint="Opens the time picker"
-          onPress={openWebPicker}
-          style={chrome.input}
-        >
+        <View style={chrome.input}>
           <Text style={[fieldStyles.triggerText, { color: colors.ink }]}>{label}</Text>
-        </Pressable>
-        {createElement('input', {
-          ref: webInputRef,
-          type: 'time',
-          value: formatReminderTime(parsed),
-          onChange: (event: { target: { value: string } }) => {
-            if (event.target.value) onChange(event.target.value.slice(0, 5))
-          },
-          'aria-hidden': true,
-          tabIndex: -1,
-          style: webHiddenInputStyle,
-        })}
+        </View>
+        <WebPickerInput
+          label={accessibilityName}
+          onChange={(next) => onChange(next.slice(0, 5))}
+          type="time"
+          value={formatReminderTime(parsed)}
+        />
       </View>
     )
   }
@@ -154,19 +125,6 @@ export function TimePickerField({
       ) : null}
     </View>
   )
-}
-
-const webHiddenInputStyle = {
-  position: 'absolute' as const,
-  opacity: 0,
-  width: 1,
-  height: 1,
-  left: 0,
-  top: 0,
-  pointerEvents: 'none' as const,
-  border: 'none',
-  padding: 0,
-  margin: 0,
 }
 
 const fieldStyles = StyleSheet.create({
