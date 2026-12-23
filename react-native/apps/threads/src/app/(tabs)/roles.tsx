@@ -79,10 +79,6 @@ export default function RolesScreen() {
             <ProfileAvatarButton />
           </View>
         </View>
-        <Text style={styles.muted}>
-          Turn roles on for the Threads list. Tap the star on an active role to show it on the
-          Dynamic Island.
-        </Text>
       </View>
       <ScrollView
         contentContainerStyle={styles.content}

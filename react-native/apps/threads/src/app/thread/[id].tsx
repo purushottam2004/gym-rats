@@ -1,12 +1,11 @@
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useCallback, useLayoutEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { BookIcon, ClockIcon, HeaderIconButton, PencilIcon, TrashIcon } from '../../components/Icons'
+import { BookIcon, ClockIcon } from '../../components/Icons'
+import { ThreadHeaderActions } from '../../components/ThreadHeaderActions'
 import { ThreadRow } from '../../components/ThreadRow'
 import { useThreads } from '../../data/ThreadsProvider'
-import { confirmDelete, notify } from '../../lib/confirm'
 import {
-  deleteThread,
   loadBooks,
   loadEntries,
   setThreadStatus,
@@ -16,7 +15,6 @@ import {
 import {
   directChildren,
   formatLocalDateTime,
-  hasChildren,
   roleNames,
   STATUS_LABEL,
   THREAD_STATUSES,
@@ -70,45 +68,13 @@ export default function ThreadScreen() {
   }
 
   const name = thread?.name
-  const parent = id ? hasChildren(threads, id) : false
-
-  const remove = useCallback(async () => {
-    if (!id || !name) return
-    if (parent) {
-      notify('Cannot delete', 'This thread has child threads. Delete them first.')
-      return
-    }
-    const ok = await confirmDelete('Delete thread', `Delete ${name}?`)
-    if (!ok) return
-    const message = await deleteThread(id)
-    if (message) {
-      notify('Cannot delete', message)
-      return
-    }
-    await refresh()
-    router.back()
-  }, [id, name, parent, refresh, router])
 
   useLayoutEffect(() => {
     navigation.setOptions({
       title: name ?? 'Thread',
-      headerRight: name
-        ? () => (
-            <View style={statusRow.header}>
-              <HeaderIconButton
-                label="Rename thread"
-                onPress={() => router.push({ pathname: '/rename-thread', params: { id } })}
-              >
-                <PencilIcon color={colors.ink} />
-              </HeaderIconButton>
-              <HeaderIconButton label="Delete thread" onPress={() => void remove()}>
-                <TrashIcon color={colors.danger} />
-              </HeaderIconButton>
-            </View>
-          )
-        : undefined,
+      headerRight: name && id ? () => <ThreadHeaderActions id={id} /> : undefined,
     })
-  }, [navigation, router, id, name, colors, remove])
+  }, [navigation, id, name])
 
   async function changeChild(childId: string, status: ThreadStatus) {
     const message = await setThreadStatus(childId, status)
@@ -241,7 +207,6 @@ export default function ThreadScreen() {
 
 const statusRow = {
   row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
-  header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4 },
   actions: { flexDirection: 'row' as const, gap: 8 },
   action: {
     flex: 1,

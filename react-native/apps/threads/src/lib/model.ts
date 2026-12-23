@@ -105,16 +105,37 @@ function byTouchDesc(a: Thread, b: Thread): number {
   return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
 }
 
-export function hasActiveRole(thread: Thread, roles: Role[]): boolean {
-  const active = new Set(activeRoles(roles).map((role) => role.id))
-  return thread.roleIds.some((id) => active.has(id))
-}
-
-export function visibleThreads(threads: Thread[], roles: Role[], mode: 'working' | 'done'): Thread[] {
+/** Threads that carry any of these roles, unfinished or done, newest first. */
+export function threadsForRoles(
+  threads: Thread[],
+  roleIds: ReadonlySet<string>,
+  mode: 'working' | 'done',
+): Thread[] {
   return threads
-    .filter((thread) => hasActiveRole(thread, roles))
+    .filter((thread) => thread.roleIds.some((id) => roleIds.has(id)))
     .filter((thread) => (mode === 'done' ? thread.status === 'done' : thread.status !== 'done'))
     .sort(byTouchDesc)
+}
+
+/** The threads of the roles that are on. */
+export function visibleThreads(threads: Thread[], roles: Role[], mode: 'working' | 'done'): Thread[] {
+  return threadsForRoles(threads, new Set(activeRoles(roles).map((role) => role.id)), mode)
+}
+
+/** A role filter the user changed. It holds only while the same roles are on. */
+export type RoleFilter = { onKey: string; ids: string[] }
+
+export function rolesOnKey(roles: Role[]): string {
+  return activeRoles(roles)
+    .map((role) => role.id)
+    .sort()
+    .join(',')
+}
+
+/** Ticked roles: the user's choice, or else the roles that are on. */
+export function tickedRoles(roles: Role[], filter: RoleFilter | null): Set<string> {
+  if (filter && filter.onKey === rolesOnKey(roles)) return new Set(filter.ids)
+  return new Set(activeRoles(roles).map((role) => role.id))
 }
 
 export function directChildren(threads: Thread[], parentId: string): Thread[] {
@@ -196,21 +217,21 @@ export function roleIsUsed(threads: Thread[], roleId: string): boolean {
 
 export function threadsEmptyMessage(input: {
   roles: Role[]
+  tickedCount: number
   mode: 'working' | 'done'
   workingCount: number
   doneCount: number
 }): string | null {
-  const live = liveRoles(input.roles)
-  if (live.length === 0) return 'Add a role on the Roles tab.'
-  if (!live.some((role) => role.active)) return 'Turn a role on to see your threads.'
+  if (liveRoles(input.roles).length === 0) return 'Add a role on the Roles tab.'
+  if (input.tickedCount === 0) return 'Tick a role to see its threads.'
   if (input.mode === 'working' && input.workingCount === 0 && input.doneCount > 0) {
     return 'Done threads are under Done.'
   }
   if (input.mode === 'working' && input.workingCount === 0) {
-    return 'No threads for the roles that are on.'
+    return 'No threads for the ticked roles.'
   }
   if (input.mode === 'done' && input.doneCount === 0) {
-    return 'No done threads for the roles that are on.'
+    return 'No done threads for the ticked roles.'
   }
   return null
 }

@@ -9,8 +9,11 @@ import {
   primaryRole,
   roleIsUsed,
   roleNameTaken,
+  rolesOnKey,
   textError,
   threadTree,
+  threadsForRoles,
+  tickedRoles,
   threadsEmptyMessage,
   visibleThreads,
   type Role,
@@ -188,7 +191,7 @@ describe('children and delete guards', () => {
 describe('threadsEmptyMessage', () => {
   it('explains no roles, all off, and done threads', () => {
     assert.equal(
-      threadsEmptyMessage({ roles: [], mode: 'working', workingCount: 0, doneCount: 0 }),
+      threadsEmptyMessage({ roles: [], tickedCount: 0, mode: 'working', workingCount: 0, doneCount: 0 }),
       'Add a role on the Roles tab.',
     )
     assert.equal(
@@ -204,11 +207,12 @@ describe('threadsEmptyMessage', () => {
             archived: false,
           },
         ],
+        tickedCount: 0,
         mode: 'working',
         workingCount: 0,
         doneCount: 4,
       }),
-      'Turn a role on to see your threads.',
+      'Tick a role to see its threads.',
     )
     assert.equal(
       threadsEmptyMessage({
@@ -223,6 +227,7 @@ describe('threadsEmptyMessage', () => {
             archived: false,
           },
         ],
+        tickedCount: 1,
         mode: 'working',
         workingCount: 0,
         doneCount: 2,
@@ -242,6 +247,7 @@ describe('threadsEmptyMessage', () => {
             archived: false,
           },
         ],
+        tickedCount: 1,
         mode: 'working',
         workingCount: 1,
         doneCount: 2,
@@ -329,5 +335,23 @@ describe('dueThreads', () => {
     )
     assert.deepEqual(due.overdue.map((thread) => thread.id), ['yesterday', 'passed'])
     assert.deepEqual(due.dueToday.map((thread) => thread.id), ['later'])
+  })
+})
+
+describe('role filter', () => {
+  it('starts on the roles that are on', () => {
+    assert.deepEqual([...tickedRoles(roles, null)].sort(), ['eng', 'founder'])
+  })
+
+  it('keeps a choice only while the same roles are on', () => {
+    const filter = { onKey: rolesOnKey(roles), ids: ['study'] }
+    assert.deepEqual([...tickedRoles(roles, filter)], ['study'])
+    const switched = roles.map((role) => (role.id === 'study' ? { ...role, active: true } : role))
+    assert.deepEqual([...tickedRoles(switched, filter)].sort(), ['eng', 'founder', 'study'])
+  })
+
+  it('lists threads of ticked roles that are off', () => {
+    const listed = threadsForRoles([make('a', { roleIds: ['study'] }), make('b')], new Set(['study']), 'working')
+    assert.deepEqual(listed.map((thread) => thread.id), ['a'])
   })
 })

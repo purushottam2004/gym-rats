@@ -4,15 +4,21 @@ import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { HeaderAddButton } from '../../components/HeaderAddButton'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
+import { RoleFilterBar } from '../../components/RoleFilterBar'
 import { ThreadRow } from '../../components/ThreadRow'
 import { useThreads } from '../../data/ThreadsProvider'
 import { useThreadStatus } from '../../data/useThreadStatus'
 import {
   activeRoles,
+  liveRoles,
   primaryRole,
+  rolesAlphabetical,
+  rolesOnKey,
   threadsEmptyMessage,
+  threadsForRoles,
   threadTree,
-  visibleThreads,
+  tickedRoles,
+  type RoleFilter,
 } from '../../lib/model'
 import { useChrome } from '../../ui/chrome'
 
@@ -24,6 +30,7 @@ export default function ThreadsScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const { statusError, setStatus } = useThreadStatus()
+  const [filter, setFilter] = useState<RoleFilter | null>(null)
 
   useFocusEffect(
     useCallback(() => {
@@ -32,18 +39,36 @@ export default function ThreadsScreen() {
     }, [refresh]),
   )
 
-  const working = visibleThreads(threads, roles, 'working')
-  const done = visibleThreads(threads, roles, 'done')
+  // Roles that are on come first, so their ticks show without scrolling.
+  const on = activeRoles(roles)
+  const listed = [...on, ...rolesAlphabetical(liveRoles(roles).filter((role) => !role.active))]
+  const ticked = tickedRoles(roles, filter)
+  const working = threadsForRoles(threads, ticked, 'working')
+  const done = threadsForRoles(threads, ticked, 'done')
   const shown = threadTree(mode === 'done' ? done : working, collapsed)
   const empty = threadsEmptyMessage({
     roles,
+    tickedCount: ticked.size,
     mode,
     workingCount: working.length,
     doneCount: done.length,
   })
-  const rolesOn = activeRoles(roles)
   const primary = primaryRole(roles)
-  const canAdd = rolesOn.length > 0
+  const canAdd = on.length > 0
+
+  function tick(ids: string[]) {
+    setFilter({ onKey: rolesOnKey(roles), ids })
+  }
+
+  function toggleRole(id: string) {
+    tick(ticked.has(id) ? [...ticked].filter((item) => item !== id) : [...ticked, id])
+  }
+
+  /** All ticks every role; unticking it goes back to the roles that are on. */
+  function toggleAll() {
+    if (listed.every((role) => ticked.has(role.id))) setFilter(null)
+    else tick(listed.map((role) => role.id))
+  }
 
   function toggle(id: string) {
     setCollapsed((current) => {
@@ -73,14 +98,16 @@ export default function ThreadsScreen() {
             <ProfileAvatarButton />
           </View>
         </View>
-        <Text style={styles.muted}>
-          {rolesOn.length > 0
-            ? `On: ${rolesOn
-                .map((role) => (role.id === primary?.id ? `${role.name} ★` : role.name))
-                .join(', ')}`
-            : 'No roles are on'}
-        </Text>
-        {canAdd ? (
+        {listed.length > 0 ? (
+          <RoleFilterBar
+            onToggle={toggleRole}
+            onToggleAll={toggleAll}
+            primaryId={primary?.id ?? null}
+            roles={listed}
+            ticked={ticked}
+          />
+        ) : null}
+        {listed.length > 0 ? (
           <View style={switchStyles.row}>
             <Switch label="Working" selected={mode === 'working'} onPress={() => setMode('working')} />
             <Switch label="Done" selected={mode === 'done'} onPress={() => setMode('done')} />
@@ -91,7 +118,7 @@ export default function ThreadsScreen() {
         contentContainerStyle={styles.content}
         data={shown}
         keyExtractor={(item) => item.thread.id}
-        ListHeaderComponent={statusError ? <Text style={styles.error}>{statusError}</Text> : null}
+        ListHeaderComponent={statusError ? <Text style={styles.error}>{statusError}</Text> : undefined}
         ListEmptyComponent={
           ready ? <Text style={styles.muted}>{error ?? empty}</Text> : <Text style={styles.muted}>Loading</Text>
         }

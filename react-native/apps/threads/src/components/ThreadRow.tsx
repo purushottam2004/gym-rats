@@ -1,5 +1,5 @@
 import { SwipeRow } from '@rn/ui'
-import { Pressable, Text, StyleSheet, View } from 'react-native'
+import { Pressable, Text, StyleSheet } from 'react-native'
 import { formatLocalDateTime, roleNames, STATUS_LABEL, type Role, type Thread } from '../lib/model'
 import { formatThreadDeadlineLabel } from '../lib/threadReminders'
 import { useChrome } from '../ui/chrome'
