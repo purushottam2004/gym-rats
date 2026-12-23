@@ -1,7 +1,7 @@
-import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { ProfileAvatarButton, SearchButton } from '../../components/HeaderButtons'
 import { NameEntry } from '../../components/NameEntry'
 import { NoteView } from '../../components/NoteView'
 import { Sheet } from '../../components/Sheet'
@@ -10,7 +10,6 @@ import { useNotes } from '../../lib/notes'
 import { useTheme } from '../../theme/ThemeProvider'
 
 export default function NotesScreen() {
-  const router = useRouter()
   const { colors } = useTheme()
   const { workspaces, tree, activeId, select, refresh, error: loadError } = useNotes()
   const [adding, setAdding] = useState(false)
@@ -59,12 +58,10 @@ export default function NotesScreen() {
             <Text style={{ color: colors.muted, fontSize: 18 }}>+</Text>
           </Pressable>
         </ScrollView>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/search')} style={styles.chip}>
-          <Text style={{ color: colors.ink, fontWeight: '600' }}>Search</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/profile')} style={styles.chip}>
-          <Text style={{ color: colors.muted }}>Profile</Text>
-        </Pressable>
+        <View style={styles.actions}>
+          <SearchButton />
+          <ProfileAvatarButton />
+        </View>
       </View>
       {error || loadError ? (
         <Text style={[styles.error, { color: colors.danger }]}>{error ?? loadError}</Text>
@@ -90,6 +87,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   chips: { gap: 4, paddingHorizontal: 12, paddingVertical: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
   error: { paddingHorizontal: 16, paddingTop: 8 },
   loading: { marginTop: 32 },
 })
