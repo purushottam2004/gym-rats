@@ -1,0 +1,308 @@
+{
+ "functions": {
+  "bump_habit_linked_intake": [
+   "p_habit_id",
+   "p_logged_on"
+  ],
+  "create_food": [
+   "p_name",
+   "p_measure",
+   "p_basis",
+   "p_nutrients"
+  ],
+  "diary_create_workspace": [
+   "p_name"
+  ],
+  "diary_move_note": [
+   "p_note",
+   "p_parent"
+  ],
+  "diary_rename_workspace": [
+   "p_workspace",
+   "p_name"
+  ],
+  "diary_search": [
+   "p_query"
+  ],
+  "log_other_intake": [
+   "p_name",
+   "p_logged_on",
+   "p_nutrients"
+  ],
+  "threads_add_entry": [
+   "p_thread_id",
+   "p_body"
+  ],
+  "threads_create": [
+   "p_name",
+   "p_role_ids",
+   "p_parent_id",
+   "p_note"
+  ],
+  "threads_create_role": [
+   "p_name"
+  ],
+  "threads_delete_event": [
+   "p_id"
+  ],
+  "threads_delete_thread": [
+   "p_id"
+  ],
+  "threads_edit_entry": [
+   "p_id",
+   "p_body"
+  ],
+  "threads_rename": [
+   "p_id",
+   "p_name"
+  ],
+  "threads_save_event": [
+   "p_id",
+   "p_title",
+   "p_notes",
+   "p_starts_on",
+   "p_ends_on",
+   "p_start_time",
+   "p_end_time",
+   "p_repeat",
+   "p_repeat_until",
+   "p_remind_minutes"
+  ],
+  "threads_set_chapter": [
+   "p_id",
+   "p_chapter_id"
+  ],
+  "threads_set_deadline": [
+   "p_id",
+   "p_due_on",
+   "p_due_time",
+   "p_remind_enabled",
+   "p_remind_every_minutes"
+  ],
+  "threads_set_role_active": [
+   "p_id",
+   "p_active"
+  ],
+  "threads_set_roles": [
+   "p_id",
+   "p_role_ids"
+  ],
+  "threads_set_status": [
+   "p_id",
+   "p_status"
+  ]
+ },
+ "tables": {
+  "book_chapters": [
+   "id",
+   "book_id",
+   "title",
+   "sort_order",
+   "page_start",
+   "page_end",
+   "scheduled_on",
+   "due_time",
+   "completed_at",
+   "created_at"
+  ],
+  "books": [
+   "id",
+   "user_id",
+   "title",
+   "author",
+   "remind_enabled",
+   "remind_every_minutes",
+   "active",
+   "sort_order",
+   "created_at"
+  ],
+  "day_lifts": [
+   "user_id",
+   "logged_on",
+   "lift_id",
+   "position",
+   "created_at"
+  ],
+  "diary_notes": [
+   "id",
+   "user_id",
+   "workspace_id",
+   "parent_id",
+   "title",
+   "html",
+   "position",
+   "source_id",
+   "created_at",
+   "updated_at"
+  ],
+  "diary_workspaces": [
+   "id",
+   "user_id",
+   "name",
+   "created_at",
+   "position"
+  ],
+  "food_nutrients": [
+   "food_id",
+   "nutrient_id",
+   "amount"
+  ],
+  "foods": [
+   "id",
+   "user_id",
+   "name",
+   "measure",
+   "basis",
+   "created_at",
+   "is_other"
+  ],
+  "habit_day_counts": [
+   "habit_id",
+   "user_id",
+   "logged_on",
+   "count",
+   "updated_at",
+   "completed_at"
+  ],
+  "habit_sections": [
+   "id",
+   "user_id",
+   "name",
+   "sort_order",
+   "created_at"
+  ],
+  "habits": [
+   "id",
+   "user_id",
+   "name",
+   "recurrence",
+   "frequency",
+   "weekdays",
+   "sort_order",
+   "active",
+   "created_at",
+   "food_id",
+   "food_amount",
+   "section_id",
+   "remind_enabled",
+   "remind_first_time",
+   "remind_every_minutes"
+  ],
+  "intakes": [
+   "id",
+   "user_id",
+   "food_id",
+   "amount",
+   "logged_on",
+   "created_at",
+   "source_habit_id",
+   "source_habit_frequency_index"
+  ],
+  "lifts": [
+   "id",
+   "name",
+   "created_at",
+   "muscle_id",
+   "image_path"
+  ],
+  "muscles": [
+   "id",
+   "name",
+   "sort_order",
+   "created_at"
+  ],
+  "nutrient_goal_milestones": [
+   "id",
+   "user_id",
+   "nutrient_id",
+   "remind_at",
+   "threshold_amount",
+   "sort_order",
+   "updated_at"
+  ],
+  "nutrient_goals": [
+   "user_id",
+   "nutrient_id",
+   "updated_at",
+   "min_amount",
+   "max_amount",
+   "remind_enabled",
+   "remind_first_time",
+   "remind_every_minutes"
+  ],
+  "nutrients": [
+   "id",
+   "name",
+   "unit",
+   "created_at"
+  ],
+  "sets": [
+   "id",
+   "user_id",
+   "lift_id",
+   "logged_on",
+   "attempt",
+   "reps",
+   "load_kg",
+   "created_at"
+  ],
+  "threads": [
+   "id",
+   "user_id",
+   "parent_id",
+   "name",
+   "status",
+   "touched_at",
+   "created_at",
+   "chapter_id",
+   "due_on",
+   "due_time",
+   "remind_enabled",
+   "remind_every_minutes"
+  ],
+  "threads_entries": [
+   "id",
+   "thread_id",
+   "body",
+   "created_at",
+   "updated_at"
+  ],
+  "threads_events": [
+   "id",
+   "user_id",
+   "title",
+   "notes",
+   "starts_on",
+   "ends_on",
+   "start_time",
+   "end_time",
+   "repeat",
+   "repeat_until",
+   "remind_minutes",
+   "created_at",
+   "updated_at"
+  ],
+  "threads_role_links": [
+   "thread_id",
+   "role_id"
+  ],
+  "threads_roles": [
+   "id",
+   "user_id",
+   "name",
+   "active",
+   "created_at",
+   "description",
+   "image_path",
+   "archived",
+   "is_primary"
+  ],
+  "weekday_lifts": [
+   "user_id",
+   "weekday",
+   "lift_id",
+   "position",
+   "created_at"
+  ]
+ }
+}
