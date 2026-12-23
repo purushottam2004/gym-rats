@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable
 from datetime import date
 from urllib.parse import urlparse
@@ -100,6 +101,9 @@ def http_client() -> httpx2.AsyncClient:
 
 def create_http_app(config: Config, http: httpx2.AsyncClient | None = None):
     """An ASGI app serving streamable HTTP at /mcp. Stateless, so any instance can answer."""
+    # Hosts such as Vercel set up logging themselves, so quieten request lines here:
+    # the database URLs they would record hold ids and search words.
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
     server = build_server(config, http or http_client(), web=True)
     public = urlparse(config.public_url)
     return server.streamable_http_app(
