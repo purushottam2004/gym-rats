@@ -69,6 +69,8 @@ export default function HabitsScreen() {
   }, [])
   const [hydrated, setHydrated] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Sections start closed; this holds the ones opened since the app launched.
+  const [openSections, setOpenSections] = useState<ReadonlySet<string>>(() => new Set())
   const [voiceBusy, setVoiceBusy] = useState(false)
   const [toast, setToast] = useState<{ kind: ToastKind; message: string } | null>(null)
   const [reminderMutes, setReminderMutes] = useState<HabitReminderMuteByDay>(() =>
@@ -115,6 +117,14 @@ export default function HabitsScreen() {
       void load()
     }, [load]),
   )
+
+  function toggleSection(key: string) {
+    setOpenSections((current) => {
+      const next = new Set(current)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  }
 
   async function toggleVoice() {
     if (voiceBusy) return
@@ -311,31 +321,36 @@ export default function HabitsScreen() {
             </View>
           </View>
         ) : (
-          cards.map((card) => (
-            <View key={card.key} style={screen.card}>
-              <HabitSectionHeader
-                title={card.title}
-                parts={card.rows.map((row) => ({ done: row.done, target: row.target }))}
-              />
-              {card.rows.map((row) => (
-                <HabitSwipeRow
-                  key={row.habit.id}
-                  name={row.habit.name}
-                  done={row.done}
-                  target={row.target}
-                  complete={row.complete}
-                  completedLabel={formatHabitCompletedAt(row.completed_at)}
-                  reminderMute={{
-                    muted: isHabitReminderMutedOnDay(reminderMutes, row.habit.id, day),
-                    remindersConfigured: row.habit.remind_enabled,
-                    onToggle: () => toggleReminderMuteForDay(row.habit.id),
-                  }}
-                  onIncrement={() => void bump(row.habit.id, 1)}
-                  onDecrement={() => void bump(row.habit.id, -1)}
+          cards.map((card) => {
+            const open = openSections.has(card.key)
+            return (
+              <View key={card.key} style={screen.card}>
+                <HabitSectionHeader
+                  title={card.title}
+                  parts={card.rows.map((row) => ({ done: row.done, target: row.target }))}
+                  collapsed={!open}
+                  onToggle={() => toggleSection(card.key)}
                 />
-              ))}
-            </View>
-          ))
+                {(open ? card.rows : []).map((row) => (
+                  <HabitSwipeRow
+                    key={row.habit.id}
+                    name={row.habit.name}
+                    done={row.done}
+                    target={row.target}
+                    complete={row.complete}
+                    completedLabel={formatHabitCompletedAt(row.completed_at)}
+                    reminderMute={{
+                      muted: isHabitReminderMutedOnDay(reminderMutes, row.habit.id, day),
+                      remindersConfigured: row.habit.remind_enabled,
+                      onToggle: () => toggleReminderMuteForDay(row.habit.id),
+                    }}
+                    onIncrement={() => void bump(row.habit.id, 1)}
+                    onDecrement={() => void bump(row.habit.id, -1)}
+                  />
+                ))}
+              </View>
+            )
+          })
         )}
       </Screen>
       <Toast
