@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import { AppTextInput } from '../../components/AppTextInput'
 import { LoadingBlock } from '../../components/BrandLoader'
 import { ConfirmModal } from '../../components/ConfirmModal'
+import { HabitSectionHeader } from '../../components/HabitSectionHeader'
 import { HabitSwipeRow } from '../../components/HabitSwipeRow'
 import { OrdinalNumber } from '../../components/OrdinalNumber'
 import { ScheduleChapterModal } from '../../components/ScheduleChapterModal'
@@ -51,8 +52,12 @@ export default function BookDetailScreen() {
   const [selected, setSelected] = useState<Record<string, boolean>>({})
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
-  const [editingTitle, setEditingTitle] = useState(false)
-  const [editingAuthor, setEditingAuthor] = useState(false)
+  const [editingDetails, setEditingDetails] = useState(false)
+  const [remindersOpen, setRemindersOpen] = useState(false)
+  const [sharingOpen, setSharingOpen] = useState(false)
+  /** Bumped on each reminder / sharing change; "Save details" shows while it is ahead of the save. */
+  const [metaRevision, setMetaRevision] = useState(0)
+  const [savedMetaRevision, setSavedMetaRevision] = useState(0)
   const [remindEnabled, setRemindEnabled] = useState(false)
   const [remindEvery, setRemindEvery] = useState('30')
   const [scheduleChapterId, setScheduleChapterId] = useState<string | null>(null)
@@ -91,6 +96,8 @@ export default function BookDetailScreen() {
       }
       setSelected(nextSelected)
       setGroups(nextGroups)
+      setMetaRevision(0)
+      setSavedMetaRevision(0)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not open book')
@@ -121,6 +128,7 @@ export default function BookDetailScreen() {
 
   async function persistBook(next: { title: string; author: string }): Promise<Book> {
     if (!book) throw new Error('Book not loaded')
+    const sentRevision = metaRevision
     await updateBook({
       bookId: book.id,
       title: next.title,
@@ -130,6 +138,7 @@ export default function BookDetailScreen() {
       profile,
       groupIds: audienceGroupIds(),
     })
+    setSavedMetaRevision(sentRevision)
     const refreshed = await loadBook(book.id)
     setBook(refreshed)
     if (userId) {
@@ -138,6 +147,10 @@ export default function BookDetailScreen() {
       void syncBookReminderNotifications({ books: ownerBooks, chapters: ownerChapters })
     }
     return refreshed
+  }
+
+  function markMetaChanged() {
+    setMetaRevision((current) => current + 1)
   }
 
   /** Save reminders / sharing only — never commits an in-progress title/author edit. */
@@ -150,8 +163,10 @@ export default function BookDetailScreen() {
         title: book.title,
         author: book.author ?? '',
       })
-      if (!editingTitle) setTitle(refreshed.title)
-      if (!editingAuthor) setAuthor(refreshed.author ?? '')
+      if (!editingDetails) {
+        setTitle(refreshed.title)
+        setAuthor(refreshed.author ?? '')
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save')
     } finally {
@@ -159,7 +174,7 @@ export default function BookDetailScreen() {
     }
   }
 
-  async function saveTitleEdit() {
+  async function saveDetailsEdit() {
     if (!book || saving) return
     const nextTitle = title.trim()
     if (!nextTitle) {
@@ -169,32 +184,12 @@ export default function BookDetailScreen() {
     setSaving(true)
     setError(null)
     try {
-      const refreshed = await persistBook({
-        title: nextTitle,
-        author: book.author ?? '',
-      })
+      const refreshed = await persistBook({ title: nextTitle, author })
       setTitle(refreshed.title)
-      setEditingTitle(false)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save title')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function saveAuthorEdit() {
-    if (!book || saving) return
-    setSaving(true)
-    setError(null)
-    try {
-      const refreshed = await persistBook({
-        title: book.title,
-        author,
-      })
       setAuthor(refreshed.author ?? '')
-      setEditingAuthor(false)
+      setEditingDetails(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save author')
+      setError(err instanceof Error ? err.message : 'Could not save')
     } finally {
       setSaving(false)
     }
@@ -324,187 +319,187 @@ export default function BookDetailScreen() {
   return (
     <View style={{ flex: 1 }}>
     <Screen>
-      <Text style={screen.title}>{book?.title ?? 'Book'}</Text>
       {error ? <Text style={screen.error}>{error}</Text> : null}
       {!hydrated || !book ? (
         <LoadingBlock label="Loading book" />
       ) : (
         <>
           <View style={screen.card}>
-            <View style={[screen.row, screen.rowFirst]}>
-              {editingTitle ? (
-                <AppTextInput
-                  autoFocus
-                  editable={!saving}
-                  onChangeText={setTitle}
-                  style={[screen.input, screen.rowMain]}
-                  value={title}
-                />
-              ) : (
-                <View style={screen.rowMain}>
-                  <Text style={screen.muted}>Title</Text>
-                  <Text style={screen.rowTitle}>{book.title.trim() ? book.title : '—'}</Text>
+            <View style={[screen.row, screen.rowFirst, { alignItems: 'flex-start' }]}>
+              {editingDetails ? (
+                <View style={[screen.rowMain, { gap: 8 }]}>
+                  <AppTextInput
+                    accessibilityLabel="Book name"
+                    autoFocus
+                    editable={!saving}
+                    onChangeText={setTitle}
+                    placeholder="Book name"
+                    style={screen.input}
+                    value={title}
+                  />
+                  <AppTextInput
+                    accessibilityLabel="Written by"
+                    editable={!saving}
+                    onChangeText={setAuthor}
+                    placeholder="Written by"
+                    style={screen.input}
+                    value={author}
+                  />
                 </View>
-              )}
-              {editingTitle ? (
-                <Pressable
-                  accessibilityLabel="Save title"
-                  accessibilityRole="button"
-                  disabled={saving}
-                  hitSlop={8}
-                  onPress={() => void saveTitleEdit()}
-                >
-                  <Check color={colors.accent} size={22} strokeWidth={2.5} />
-                </Pressable>
               ) : (
-                <Pressable
-                  accessibilityLabel="Edit title"
-                  accessibilityRole="button"
-                  disabled={saving}
-                  hitSlop={8}
-                  onPress={() => {
-                    setTitle(book.title)
-                    setEditingTitle(true)
-                  }}
-                >
-                  <Pencil color={colors.accent} size={18} strokeWidth={2.25} />
-                </Pressable>
-              )}
-            </View>
-            <View style={screen.row}>
-              {editingAuthor ? (
-                <AppTextInput
-                  autoFocus
-                  editable={!saving}
-                  onChangeText={setAuthor}
-                  style={[screen.input, screen.rowMain]}
-                  value={author}
-                />
-              ) : (
-                <View style={screen.rowMain}>
-                  <Text style={screen.muted}>Author</Text>
-                  <Text style={screen.rowTitle}>
-                    {(book.author ?? '').trim() ? book.author : '—'}
+                <View style={[screen.rowMain, { gap: 4 }]}>
+                  <Text style={[screen.rowTitle, { fontSize: 22, fontWeight: '700' }]}>
+                    {book.title}
                   </Text>
+                  {(book.author ?? '').trim() ? (
+                    <Text style={screen.muted}>{book.author}</Text>
+                  ) : null}
                 </View>
               )}
-              {editingAuthor ? (
-                <Pressable
-                  accessibilityLabel="Save author"
-                  accessibilityRole="button"
-                  disabled={saving}
-                  hitSlop={8}
-                  onPress={() => void saveAuthorEdit()}
-                >
+              <Pressable
+                accessibilityLabel={editingDetails ? 'Save book' : 'Edit book'}
+                accessibilityRole="button"
+                disabled={saving}
+                hitSlop={8}
+                onPress={() => {
+                  if (editingDetails) {
+                    void saveDetailsEdit()
+                    return
+                  }
+                  setTitle(book.title)
+                  setAuthor(book.author ?? '')
+                  setEditingDetails(true)
+                }}
+              >
+                {editingDetails ? (
                   <Check color={colors.accent} size={22} strokeWidth={2.5} />
-                </Pressable>
-              ) : (
-                <Pressable
-                  accessibilityLabel="Edit author"
-                  accessibilityRole="button"
-                  disabled={saving}
-                  hitSlop={8}
-                  onPress={() => {
-                    setAuthor(book.author ?? '')
-                    setEditingAuthor(true)
-                  }}
-                >
+                ) : (
                   <Pencil color={colors.accent} size={18} strokeWidth={2.25} />
-                </Pressable>
-              )}
+                )}
+              </Pressable>
             </View>
           </View>
 
-          <Text style={screen.label}>Reminders</Text>
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: remindEnabled }}
-            onPress={() => setRemindEnabled((current) => !current)}
-            style={({ pressed }) => [
-              screen.row,
-              screen.rowFirst,
-              remindEnabled && screen.rowSelected,
-              pressed && (remindEnabled ? screen.rowSelectedPressed : screen.rowPressed),
-            ]}
-          >
-            <Text style={[screen.rowTitle, remindEnabled && screen.rowTitleSelected]}>
-              Remind at each chapter’s due time
-            </Text>
-            {remindEnabled ? (
-              <CircleCheck color={colors.accent} size={20} strokeWidth={2.25} />
-            ) : (
-              <Circle color={colors.border} size={20} strokeWidth={1.75} />
-            )}
-          </Pressable>
-          {remindEnabled ? (
-            <>
-              <Text style={screen.label}>Every (min) while incomplete</Text>
-              <AppTextInput
-                keyboardType="number-pad"
-                onChangeText={setRemindEvery}
-                placeholder="30"
-                style={screen.input}
-                value={remindEvery}
-              />
-            </>
-          ) : null}
-
-          <Text style={screen.label}>Sharing</Text>
           <View style={screen.card}>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: profile }}
-              onPress={() => setProfile((current) => !current)}
-              style={({ pressed }) => [
-                screen.row,
-                screen.rowFirst,
-                profile && screen.rowSelected,
-                pressed && (profile ? screen.rowSelectedPressed : screen.rowPressed),
-              ]}
-            >
-              <Text style={[screen.rowTitle, profile && screen.rowTitleSelected]}>Profile</Text>
-              {profile ? (
-                <CircleCheck color={colors.accent} size={20} strokeWidth={2.25} />
-              ) : (
-                <Circle color={colors.border} size={20} strokeWidth={1.75} />
-              )}
-            </Pressable>
-            {groups.map((group) => {
-              const checked = Boolean(selected[group.id])
-              return (
+            <HabitSectionHeader
+              title="Reminders"
+              parts={[]}
+              collapsed={!remindersOpen}
+              onToggle={() => setRemindersOpen((current) => !current)}
+            />
+            {remindersOpen ? (
+              <>
                 <Pressable
                   accessibilityRole="checkbox"
-                  accessibilityState={{ checked }}
-                  key={group.id}
-                  onPress={() =>
-                    setSelected((current) => ({ ...current, [group.id]: !current[group.id] }))
-                  }
+                  accessibilityState={{ checked: remindEnabled }}
+                  onPress={() => {
+                    setRemindEnabled((current) => !current)
+                    markMetaChanged()
+                  }}
                   style={({ pressed }) => [
                     screen.row,
-                    checked && screen.rowSelected,
-                    pressed && (checked ? screen.rowSelectedPressed : screen.rowPressed),
+                    remindEnabled && screen.rowSelected,
+                    pressed && (remindEnabled ? screen.rowSelectedPressed : screen.rowPressed),
                   ]}
                 >
-                  <Text style={[screen.rowTitle, checked && screen.rowTitleSelected]}>
-                    {group.name}
+                  <Text style={[screen.rowTitle, remindEnabled && screen.rowTitleSelected]}>
+                    Remind at each chapter’s due time
                   </Text>
-                  {checked ? (
+                  {remindEnabled ? (
                     <CircleCheck color={colors.accent} size={20} strokeWidth={2.25} />
                   ) : (
                     <Circle color={colors.border} size={20} strokeWidth={1.75} />
                   )}
                 </Pressable>
-              )
-            })}
+                {remindEnabled ? (
+                  <View style={[screen.add, { gap: 8 }]}>
+                    <Text style={screen.label}>Every (min) while incomplete</Text>
+                    <AppTextInput
+                      keyboardType="number-pad"
+                      onChangeText={(value) => {
+                        setRemindEvery(value)
+                        markMetaChanged()
+                      }}
+                      placeholder="30"
+                      style={screen.input}
+                      value={remindEvery}
+                    />
+                  </View>
+                ) : null}
+              </>
+            ) : null}
           </View>
 
-          <Pressable
-            disabled={saving}
-            onPress={() => void saveMeta()}
-            style={[screen.save, saving && screen.buttonDisabled]}
-          >
-            <Text style={screen.buttonText}>{saving ? 'Saving…' : 'Save details'}</Text>
-          </Pressable>
+          <View style={screen.card}>
+            <HabitSectionHeader
+              title="Sharing"
+              parts={[]}
+              collapsed={!sharingOpen}
+              onToggle={() => setSharingOpen((current) => !current)}
+            />
+            {sharingOpen ? (
+              <>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: profile }}
+                onPress={() => {
+                  setProfile((current) => !current)
+                  markMetaChanged()
+                }}
+                style={({ pressed }) => [
+                  screen.row,
+                  profile && screen.rowSelected,
+                  pressed && (profile ? screen.rowSelectedPressed : screen.rowPressed),
+                ]}
+              >
+                <Text style={[screen.rowTitle, profile && screen.rowTitleSelected]}>Profile</Text>
+                {profile ? (
+                  <CircleCheck color={colors.accent} size={20} strokeWidth={2.25} />
+                ) : (
+                  <Circle color={colors.border} size={20} strokeWidth={1.75} />
+                )}
+              </Pressable>
+              {groups.map((group) => {
+                const checked = Boolean(selected[group.id])
+                return (
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked }}
+                    key={group.id}
+                    onPress={() => {
+                      setSelected((current) => ({ ...current, [group.id]: !current[group.id] }))
+                      markMetaChanged()
+                    }}
+                    style={({ pressed }) => [
+                      screen.row,
+                      checked && screen.rowSelected,
+                      pressed && (checked ? screen.rowSelectedPressed : screen.rowPressed),
+                    ]}
+                  >
+                    <Text style={[screen.rowTitle, checked && screen.rowTitleSelected]}>
+                      {group.name}
+                    </Text>
+                    {checked ? (
+                      <CircleCheck color={colors.accent} size={20} strokeWidth={2.25} />
+                    ) : (
+                      <Circle color={colors.border} size={20} strokeWidth={1.75} />
+                    )}
+                  </Pressable>
+                )
+              })}
+              </>
+            ) : null}
+          </View>
+
+          {metaRevision !== savedMetaRevision ? (
+            <Pressable
+              disabled={saving}
+              onPress={() => void saveMeta()}
+              style={[screen.save, saving && screen.buttonDisabled]}
+            >
+              <Text style={screen.buttonText}>{saving ? 'Saving…' : 'Save details'}</Text>
+            </Pressable>
+          ) : null}
 
           <Text style={screen.label}>Chapters</Text>
           <View style={screen.card}>
