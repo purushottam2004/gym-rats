@@ -79,6 +79,7 @@ function Navigation() {
       <Stack.Screen name="edit-habit" />
       <Stack.Screen name="manage-habit-sections" />
       <Stack.Screen name="edit-habit-section" />
+      <Stack.Screen name="habit/[id]" />
       <Stack.Screen name="new-group" />
       <Stack.Screen name="new-post" />
       <Stack.Screen name="new-book" />

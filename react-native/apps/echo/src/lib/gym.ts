@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { randomFileId } from './fileId'
-import { dayBoundsIso } from './localDate'
+import { dayBoundsIso, localDate } from './localDate'
 import type { Basis, Measure } from './measure'
 import { getSupabaseClient } from './supabase'
 import {
@@ -1154,6 +1154,50 @@ export async function loadHabitDayCounts(userId: string, day: string): Promise<H
     count: row.count as number,
     completed_at: (row.completed_at as string | null) ?? null,
   }))
+}
+
+/** One of the user's own Habits with every logged day, for its progress page. */
+export async function loadHabitHistory(
+  userId: string,
+  habitId: string,
+): Promise<{ habit: Habit; createdOn: string; counts: HabitDayCount[] }> {
+  const { data: row, error } = await db()
+    .from('habits')
+    .select(`${HABIT_SELECT}, created_at`)
+    .eq('user_id', userId)
+    .eq('id', habitId)
+    .maybeSingle()
+  fail(error)
+  if (!row) throw new Error('Habit not found')
+  const record = row as unknown as Record<string, unknown>
+
+  // Paged: the API returns at most 1000 rows per request.
+  const pageSize = 1000
+  const counts: HabitDayCount[] = []
+  for (let from = 0; ; from += pageSize) {
+    const { data, error: countsError } = await db()
+      .from('habit_day_counts')
+      .select('habit_id, logged_on, count, completed_at')
+      .eq('habit_id', habitId)
+      .order('logged_on', { ascending: true })
+      .range(from, from + pageSize - 1)
+    fail(countsError)
+    for (const count of data ?? []) {
+      counts.push({
+        habit_id: count.habit_id as string,
+        logged_on: count.logged_on as string,
+        count: count.count as number,
+        completed_at: (count.completed_at as string | null) ?? null,
+      })
+    }
+    if ((data ?? []).length < pageSize) break
+  }
+
+  return {
+    habit: mapHabitRow(record),
+    createdOn: localDate(new Date(record.created_at as string)),
+    counts,
+  }
 }
 
 export type HabitFoodLinkInput = {

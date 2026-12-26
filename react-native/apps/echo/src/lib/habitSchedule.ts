@@ -376,3 +376,155 @@ export function habitManageGroups(
   })
   return groups
 }
+
+/** How one calendar day reads on the Habit progress page. */
+export type HabitHistoryDayStatus =
+  | 'done'
+  | 'partial'
+  | 'missed'
+  /** Scheduled today, not finished yet. */
+  | 'pending'
+  /** Not scheduled, or a weekly Habit's day with nothing logged. */
+  | 'rest'
+  /** Before the Habit started, or after today. */
+  | 'outside'
+
+export type HabitHistoryDay = {
+  date: string
+  status: HabitHistoryDayStatus
+}
+
+export type HabitHistoryWeek = {
+  /** Seven cells, Monday first; null pads days of the neighbouring months. */
+  days: (HabitHistoryDay | null)[]
+  /** Weekly Habits: the Mon–Sun week reached the target. */
+  met: boolean
+}
+
+export type HabitHistoryMonth = {
+  /** YYYY-MM */
+  key: string
+  doneDays: number
+  weeks: HabitHistoryWeek[]
+}
+
+export type HabitStreak = {
+  length: number
+  from: string | null
+  to: string | null
+}
+
+export type HabitHistory = {
+  /** Streak length is counted in scheduled days, or in weeks for weekly Habits. */
+  unit: 'day' | 'week'
+  best: HabitStreak
+  current: number
+  /** Green days on the calendar. */
+  doneDays: number
+  /** Newest month first. */
+  months: HabitHistoryMonth[]
+}
+
+/**
+ * Streaks and month grids for one Habit, judged against its current schedule.
+ * Days it is not scheduled never break a run, and neither does an unfinished
+ * today (or an unfinished current week).
+ */
+export function habitHistory(input: {
+  habit: Pick<Habit, 'id' | 'recurrence' | 'frequency' | 'weekdays'>
+  counts: HabitDayCount[]
+  /** Local date the Habit was created; earlier logged days move the start back. */
+  createdOn: string
+  today: string
+}): HabitHistory {
+  const { habit, today } = input
+  const weekly = habit.recurrence === 'per_week'
+
+  const byDay = new Map<string, number>()
+  let start = input.createdOn < today ? input.createdOn : today
+  for (const row of input.counts) {
+    if (row.habit_id !== habit.id || !(row.count > 0) || row.logged_on > today) continue
+    byDay.set(row.logged_on, row.count)
+    if (row.logged_on < start) start = row.logged_on
+  }
+
+  const weekMet = (day: string) =>
+    weekly && weekDates(day).reduce((sum, date) => sum + (byDay.get(date) ?? 0), 0) >= habit.frequency
+
+  function statusOf(date: string): HabitHistoryDayStatus {
+    if (date > today) return 'outside'
+    const count = byDay.get(date) ?? 0
+    if (count > 0) return weekly || habitComplete(habit, count) ? 'done' : 'partial'
+    if (date < start) return 'outside'
+    if (weekly || !isHabitDueOnDay(habit, date)) return 'rest'
+    return date === today ? 'pending' : 'missed'
+  }
+
+  let best: HabitStreak = { length: 0, from: null, to: null }
+  let run: HabitStreak = { length: 0, from: null, to: null }
+  function extend(from: string, to: string) {
+    run = { length: run.length + 1, from: run.from ?? from, to }
+    // `>=` so that of two equal runs the newer one is shown.
+    if (run.length >= best.length) best = run
+  }
+  function reset() {
+    run = { length: 0, from: null, to: null }
+  }
+
+  if (weekly) {
+    const thisWeek = mondayOfWeek(today)
+    for (let monday = mondayOfWeek(start); monday <= thisWeek; monday = shiftDate(monday, 7)) {
+      const sunday = shiftDate(monday, 6)
+      if (weekMet(monday)) extend(monday, sunday < today ? sunday : today)
+      else if (monday !== thisWeek) reset()
+    }
+  } else {
+    for (let date = start; date <= today; date = shiftDate(date, 1)) {
+      if (!isHabitDueOnDay(habit, date)) continue
+      if (habitComplete(habit, byDay.get(date) ?? 0)) extend(date, date)
+      else if (date !== today) reset()
+    }
+  }
+
+  const months: HabitHistoryMonth[] = []
+  let doneDays = 0
+  let [year, month] = start.split('-').map(Number)
+  const [endYear, endMonth] = today.split('-').map(Number)
+  while (year < endYear || (year === endYear && month <= endMonth)) {
+    const length = new Date(year, month, 0).getDate()
+    const first = localDateFromParts(year, month - 1, 1)
+    const cells: (HabitHistoryDay | null)[] = Array.from(
+      { length: (weekdayFromDay(first) + 6) % 7 },
+      () => null,
+    )
+    let monthDone = 0
+    for (let day = 0; day < length; day += 1) {
+      const date = shiftDate(first, day)
+      const status = statusOf(date)
+      if (status === 'done') monthDone += 1
+      cells.push({ date, status })
+    }
+    while (cells.length % 7 !== 0) cells.push(null)
+
+    const weeks: HabitHistoryWeek[] = []
+    for (let i = 0; i < cells.length; i += 7) {
+      const days = cells.slice(i, i + 7)
+      const anyDay = days.find((cell) => cell != null)
+      // A week across two months is marked once: in the later month if that card exists.
+      const markHere =
+        days[6] != null ||
+        (anyDay != null && weekDates(anyDay.date)[6].slice(0, 7) > today.slice(0, 7))
+      weeks.push({ days, met: Boolean(anyDay && markHere && weekMet(anyDay.date)) })
+    }
+
+    months.unshift({ key: first.slice(0, 7), doneDays: monthDone, weeks })
+    doneDays += monthDone
+    month += 1
+    if (month > 12) {
+      month = 1
+      year += 1
+    }
+  }
+
+  return { unit: weekly ? 'week' : 'day', best, current: run.length, doneDays, months }
+}

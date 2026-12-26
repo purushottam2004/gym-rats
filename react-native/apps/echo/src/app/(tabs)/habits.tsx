@@ -344,6 +344,9 @@ export default function HabitsScreen() {
                       remindersConfigured: row.habit.remind_enabled,
                       onToggle: () => toggleReminderMuteForDay(row.habit.id),
                     }}
+                    onPress={() =>
+                      router.push({ pathname: '/habit/[id]', params: { id: row.habit.id } })
+                    }
                     onIncrement={() => void bump(row.habit.id, 1)}
                     onDecrement={() => void bump(row.habit.id, -1)}
                   />

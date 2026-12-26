@@ -1,7 +1,7 @@
 import { SwipeRow } from '@rn/ui'
 import { Bell, BellOff, Check, Undo2 } from 'lucide-react-native'
-import { type ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useRef, type ReactNode } from 'react'
+import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
 import { habitProgressRatio } from '../lib/habitProgress'
 import { useScreenStyles, useTheme } from '../theme/ThemeProvider'
 import { RatioProgressFill } from './RatioProgressFill'
@@ -31,6 +31,8 @@ type Props = {
   trailing?: ReactNode
   first?: boolean
   readOnly?: boolean
+  /** Tap on the title area. */
+  onPress?: () => void
   onIncrement: () => void
   onDecrement: () => void
 }
@@ -51,6 +53,7 @@ export function HabitSwipeRow({
   trailing,
   first,
   readOnly,
+  onPress,
   onIncrement,
   onDecrement,
 }: Props) {
@@ -59,6 +62,16 @@ export function HabitSwipeRow({
   const progress = habitProgressRatio(done, target)
   const muteInteractive = reminderMute != null && reminderMute.remindersConfigured
   const muteShownOff = reminderMute != null && (!reminderMute.remindersConfigured || reminderMute.muted)
+
+  // On web a mouse swipe still ends in a click; only a press that stayed put is a tap.
+  const pressStartX = useRef<number | null>(null)
+  function handlePress(event: GestureResponderEvent) {
+    const startX = pressStartX.current
+    pressStartX.current = null
+    const endX = event.nativeEvent.pageX
+    if (startX != null && endX != null && Math.abs(endX - startX) > 8) return
+    onPress?.()
+  }
 
   const MuteIcon = muteShownOff ? BellOff : Bell
   const muteBell =
@@ -130,14 +143,28 @@ export function HabitSwipeRow({
           {leading}
         </View>
       ) : null}
-      <View style={[screen.rowMain, styles.content]}>
+      <Pressable
+        accessibilityHint={onPress ? 'Opens progress' : undefined}
+        accessibilityRole={onPress ? 'button' : undefined}
+        disabled={!onPress}
+        onPress={handlePress}
+        onPressIn={(event) => {
+          pressStartX.current = event.nativeEvent.pageX
+        }}
+        style={({ pressed }) => [
+          screen.rowMain,
+          styles.content,
+          onPress != null && styles.tapArea,
+          pressed && styles.tapPressed,
+        ]}
+      >
         <Text style={screen.rowTitle}>{name}</Text>
         {complete && completedLabel ? (
           <Text style={[screen.muted, styles.completedAt]}>Done {completedLabel}</Text>
         ) : subtitle ? (
           <Text style={[screen.muted, styles.completedAt]}>{subtitle}</Text>
         ) : null}
-      </View>
+      </Pressable>
       {trailing != null ? (
         <View style={[styles.trailing, styles.content]}>{trailing}</View>
       ) : (
@@ -172,6 +199,16 @@ const styles = StyleSheet.create({
   },
   content: {
     zIndex: 1,
+  },
+  // Stretches the tap target over the row's vertical padding (14 in screen.row).
+  tapArea: {
+    alignSelf: 'stretch',
+    justifyContent: 'center',
+    marginVertical: -14,
+    paddingVertical: 14,
+  },
+  tapPressed: {
+    opacity: 0.6,
   },
   leading: {
     flexDirection: 'row',
