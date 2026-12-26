@@ -1,0 +1,75 @@
+name: React Native production OTA
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which app to publish to installed iPhones
+        type: choice
+        options:
+          - threads-and-assets
+          - threads
+          - assets
+          - echo
+        default: threads-and-assets
+      message:
+        description: Shown on the Expo dashboard
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: react-native-production-ota
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.app }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        app: ${{ fromJSON(inputs.app == 'threads-and-assets' && '["threads","assets"]' || format('["{0}"]', inputs.app)) }}
+
+    steps:
+      - name: Check the Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "${EXPO_TOKEN:-}" ]; then
+            echo "::error::Add repository secret EXPO_TOKEN (Expo access token) to publish over the air."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.17.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: "pnpm"
+          cache-dependency-path: react-native/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: react-native
+        run: pnpm install --frozen-lockfile
+
+      # Pins each publish to apps/<app>/ota-target-runtimes.json, so the
+      # runner's own fingerprint does not matter.
+      - name: Publish to the production channel
+        working-directory: react-native
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP: ${{ matrix.app }}
+          MESSAGE: ${{ inputs.message }}
+        run: bash scripts/publish-production-ota.sh --app "$APP" --message "$MESSAGE"

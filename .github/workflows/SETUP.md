@@ -133,6 +133,15 @@ Generates the Android project for `apps/echo` with `expo prebuild`, runs `./grad
 | Triggers | Manual dispatch only |
 | Secrets | `EXPO_TOKEN` (Expo access token; same one used for production OTAs) |
 
+### `react-native-ota.yaml` — React Native production OTA
+
+Publishes JS and asset changes to installed iPhones with `scripts/publish-production-ota.sh`, pinned to each app's `ota-target-runtimes.json`. Run it from the Actions tab (**Run workflow** on `main`), pick the app (default: Threads and Assets) and give a message. Native changes still need a Release install, and Diary has no recorded install to target.
+
+| | |
+| --- | --- |
+| Triggers | Manual dispatch only |
+| Secrets | `EXPO_TOKEN` (Expo access token) |
+
 ## Dependabot
 
 [`.github/dependabot.yaml`](../dependabot.yaml) opens weekly version-update pull requests. Minor and patch updates are grouped. Major updates stay as their own pull requests.
