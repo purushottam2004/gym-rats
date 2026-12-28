@@ -1,6 +1,7 @@
 import { usePathname } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useDiaryRoutes } from '../navigation/diaryRoutes'
 import { useNotes } from '../lib/notes'
 import { pathTo, type IndexedNote } from '../lib/tree'
 import { useTheme } from '../theme/ThemeProvider'
@@ -9,13 +10,15 @@ import { useTheme } from '../theme/ThemeProvider'
 export function PageTree({ onOpen }: { onOpen: (noteId: string) => void }) {
   const { colors } = useTheme()
   const { workspaces, tree, activeId } = useNotes()
+  const routes = useDiaryRoutes()
   const pathname = usePathname()
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
 
   const roots = [...tree.byId.values()].filter((n) => !n.parentId)
-  const noteInPath = pathname.startsWith('/note/') ? pathname.slice('/note/'.length) : null
+  const noteInPath = routes.noteIdFromPathname(pathname)
+  const onHome = pathname === routes.home || pathname === `${routes.home}/`
   const activeRoot = roots.find((n) => n.workspaceId === activeId)
-  const current = noteInPath ?? (pathname === '/' ? (activeRoot?.id ?? null) : null)
+  const current = noteInPath ?? (onHome ? (activeRoot?.id ?? null) : null)
   const onPath = new Set(current ? pathTo(tree, current).map((n) => n.id) : [])
 
   function rows(note: IndexedNote, depth: number, label: string) {

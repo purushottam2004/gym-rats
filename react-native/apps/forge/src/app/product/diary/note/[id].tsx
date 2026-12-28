@@ -1,0 +1,1 @@
+export { default } from '@rn/product-diary/app/note/[id]'

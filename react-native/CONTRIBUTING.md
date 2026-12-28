@@ -54,7 +54,8 @@ Toasts and confirm dialogs are shared too. An app renders `ToastHost` and `Confi
 - **Threads** → `apps/threads/src/app/`
 - **Assets** → `apps/assets/src/app/`
 - **Diary** → `apps/diary/src/app/`
-- **Forge** (multi-product shell) → `apps/forge/src/app/` plus [`packages/forge-products`](./packages/forge-products) (`@rn/forge-products`); product bodies move to `@rn/product-*` packages over time
+- **Forge** (multi-product shell) → `apps/forge/src/app/` plus [`packages/forge-products`](./packages/forge-products) (`@rn/forge-products`); product bodies in [`packages/product-*`](./packages/)
+- **Diary product (shared)** → [`packages/product-diary`](./packages/product-diary) (`@rn/product-diary`); `apps/diary` and Forge `product/diary/*` are thin route stubs only
 - **Shared profile and settings chrome** → `packages/ui` (`@rn/ui`)
 - **Shared Supabase session / client** → `packages/auth` (`@rn/auth`); apps may re-export for stable local import paths
 - **Shared FastAPI client / host rewrite** → `packages/api` (`@rn/api`)

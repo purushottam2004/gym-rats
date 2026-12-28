@@ -13,12 +13,13 @@
     "update:preview": "npx eas-cli@latest update --channel preview --environment preview",
     "update:production": "bash ../../scripts/publish-production-ota.sh --app diary",
     "lint": "eslint .",
-    "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "test": "node --experimental-strip-types --test src/lib/model.test.ts src/lib/files.test.ts src/lib/tree.test.ts src/lib/saver.test.ts src/theme/appearancePreference.test.ts scripts/notion-export.test.mjs",
+    "type-check": "tsc --noEmit",
+    "test": "pnpm --filter @rn/product-diary test && node --experimental-strip-types --test scripts/notion-export.test.mjs",
     "import:notion": "node --env-file-if-exists=.env scripts/import-notion.mjs"
   },
   "dependencies": {
     "@rn/auth": "workspace:*",
+    "@rn/product-diary": "workspace:*",
     "@rn/ui": "workspace:*",
     "expo": "~58.1.0",
     "expo-constants": "~58.0.16",

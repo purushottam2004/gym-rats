@@ -1,6 +1,7 @@
 import { useAuth } from '@rn/auth'
 import 'expo-sqlite/localStorage/install'
 import { useRouter } from 'expo-router'
+import { useDiaryRoutes } from '../navigation/diaryRoutes'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { listNotes, listWorkspaces } from './db'
 import type { Workspace } from './model'
@@ -33,6 +34,7 @@ export function useNotes(): Notes {
 export function NotesProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth()
   const router = useRouter()
+  const routes = useDiaryRoutes()
   const userId = session?.user.id ?? null
   const [data, setData] = useState<{
     userId: string
@@ -83,14 +85,14 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       const note = tree.byId.get(noteId)
       if (note && !note.parentId) {
         select(note.workspaceId)
-        router.dismissTo('/')
+        router.dismissTo(routes.home)
         return
       }
-      const to = { pathname: '/note/[id]', params: { id: noteId } } as const
+      const to = routes.note(noteId)
       if (how === 'back-to') router.dismissTo(to)
       else router.push(to)
     },
-    [tree, select, router],
+    [tree, select, router, routes],
   )
 
   const value = useMemo(

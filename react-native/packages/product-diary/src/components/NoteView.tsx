@@ -40,6 +40,7 @@ import {
   type NoteLink,
 } from '../lib/model'
 import { useNotes } from '../lib/notes'
+import { useDiaryRoutes } from '../navigation/diaryRoutes'
 import { pickImage } from '../lib/pickImage'
 import { createSaver, type SaveStatus } from '../lib/saver'
 import { moveStep, moveTargets } from '../lib/tree'
@@ -184,6 +185,7 @@ function NoteDocument({
 }) {
   const { note, children } = loaded
   const router = useRouter()
+  const routes = useDiaryRoutes()
   const { colors } = useTheme()
   const { tree, workspaces, refresh, setTitle, open, select } = useNotes()
   const editor = useRef<HtmlEditorHandle>(null)
@@ -290,7 +292,7 @@ function NoteDocument({
       return
     }
     await refresh()
-    router.push({ pathname: '/note/[id]', params: { id: result.data, new: '1' } })
+    router.push(routes.note(result.data, { new: '1' }))
   }
 
   /** A change to the tree: save, apply, then read everything back. */
@@ -314,7 +316,7 @@ function NoteDocument({
         }
         await refresh()
         if (router.canGoBack()) router.back()
-        else router.dismissTo('/')
+        else router.dismissTo(routes.home)
         showToast({ message: 'Note deleted' })
       })
     })

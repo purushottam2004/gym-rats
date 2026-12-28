@@ -56,6 +56,7 @@ function Navigation() {
         <Stack.Screen name="reset-password" options={{ headerShown: false }} />
         <Stack.Screen name="index" options={{ title: 'Forge', headerShown: false }} />
         <Stack.Screen name="product/[id]" options={{ title: '' }} />
+        <Stack.Screen name="product/diary" options={{ headerShown: false }} />
         <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       </Stack>
       <ToastHost colors={colors} />

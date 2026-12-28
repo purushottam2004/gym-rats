@@ -27,7 +27,10 @@ export default function ForgeHomeScreen() {
           accent: colors.button,
           accentInk: colors.buttonText,
         }}
-        onSelect={(id) => router.push(`/product/${id}`)}
+        onSelect={(id) => {
+          if (id === 'diary') router.push('/product/diary')
+          else router.push(`/product/${id}`)
+        }}
       />
     </SafeAreaView>
   )

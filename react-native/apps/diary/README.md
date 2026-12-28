@@ -2,6 +2,8 @@
 
 Expo app. HTML notes in workspaces, meant to take over from Notion. Sign-in is the shared Forge screen (`@rn/ui`).
 
+Implementation lives in [`@rn/product-diary`](../../packages/product-diary). This directory keeps EAS config, env, and thin `src/app/*` route stubs. The same package mounts inside **Forge** at `/product/diary`.
+
 One tab, Notes. Each workspace has one root note, shown on the tab; notes nest under it. A link inside a note to another note is `<a href="diary-note:<note id>">`.
 
 Note bodies are HTML in `public.diary_notes`, owned per account by row level security. A note is always editable: title, body and the notes inside it are one scrolling page, in the system web view on a phone (`react-native-webview`) and in a sandboxed frame on web. Only the editor's own script runs there; scripts in a note never do.

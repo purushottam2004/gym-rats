@@ -1,0 +1,51 @@
+{
+  "name": "@rn/product-diary",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./navigation/DiaryStandaloneRoot": "./src/navigation/DiaryStandaloneRoot.tsx",
+    "./navigation/DiaryEmbeddedRoot": "./src/navigation/DiaryEmbeddedRoot.tsx",
+    "./app/login": "./src/app/login.tsx",
+    "./app/reset-password": "./src/app/reset-password.tsx",
+    "./app/(tabs)/_layout": "./src/app/(tabs)/_layout.tsx",
+    "./app/(tabs)/index": "./src/app/(tabs)/index.tsx",
+    "./app/profile": "./src/app/profile.tsx",
+    "./app/note/[id]": "./src/app/note/[id].tsx",
+    "./app/search": "./src/app/search.tsx"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "test": "node --experimental-strip-types --test src/lib/model.test.ts src/lib/files.test.ts src/lib/tree.test.ts src/lib/saver.test.ts src/theme/appearancePreference.test.ts src/navigation/diaryRoutes.test.ts"
+  },
+  "dependencies": {
+    "@rn/auth": "workspace:*",
+    "@rn/ui": "workspace:*",
+    "expo": "~58.1.0",
+    "expo-image-picker": "~58.0.10",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.0.33",
+    "expo-sqlite": "~58.0.18",
+    "expo-status-bar": "~58.0.5",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "^0.21.4",
+    "react-native-webview": "14.0.1",
+    "react-native-worklets": "0.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
+  }
+}

@@ -34,6 +34,6 @@ Production OTA: `pnpm update:production:forge --message "…"` from `react-nativ
 
 ## Next steps (implementation)
 
-1. Extract Diary into `@rn/product-diary`; wire `apps/diary` and Forge route stubs.
-2. Repeat for Threads, Assets, Echo.
+1. ~~Extract Diary into `@rn/product-diary`~~ — done; Forge opens `/product/diary` with the same package as standalone Diary.
+2. Repeat for Threads, Assets, Echo (`@rn/product-threads`, etc.).
 3. Grow Forge `app.json` plugins to the union of hosted products' native needs.
