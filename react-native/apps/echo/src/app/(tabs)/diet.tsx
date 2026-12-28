@@ -14,7 +14,8 @@ import { useAuth } from '../../auth/AuthProvider'
 import { BusyOverlay, LoadingBlock } from '../../components/BrandLoader'
 import { DayControls } from '../../components/DayControls'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
-import { DeleteConfirmButton } from '../../components/DeleteConfirmButton'
+import { IntakeDeleteButton } from '../../components/IntakeDeleteButton'
+import { groupIntakes } from '../../lib/intakeGroups'
 import { InfoButton } from '../../components/InfoButton'
 import { InfoListModal, type InfoListRow } from '../../components/InfoListModal'
 import { NutrientProgressRow } from '../../components/NutrientProgressRow'
@@ -24,7 +25,7 @@ import { TabChrome } from '../../components/TabChrome'
 import { Toast, type ToastKind } from '../../components/Toast'
 import { useScreenStyles, useTheme } from '../../theme/ThemeProvider'
 import {
-  deleteIntake,
+  deleteIntakes,
   estimateFoodFromPhoto,
   loadIntakes,
   loadNutrientGoals,
@@ -91,6 +92,7 @@ export default function DietScreen() {
     pruneNutrientReminderMutesBefore(loadNutrientReminderMuteByDay(), localDate()),
   )
   const today = localDate()
+  const intakeGroups = useMemo(() => groupIntakes(rows), [rows])
   const progress = useMemo(
     () => nutritionProgressLines(summarizeNutrition(rows), goals, colors.habitCompleteBg),
     [rows, goals, colors.habitCompleteBg],
@@ -350,32 +352,34 @@ export default function DietScreen() {
         {!hydrated ? <LoadingBlock label="Loading diet" /> : null}
         {hydrated && rows.length > 0 ? (
           <View style={screen.card}>
-            {rows.map((row, index) => (
-              <View key={row.id} style={[screen.row, index === 0 && screen.rowFirst]}>
-                <View style={screen.rowMain}>
-                  <Text style={screen.rowTitle}>{row.food.name}</Text>
+            {intakeGroups.map((group, index) => {
+              const row = group.first
+              return (
+                <View key={group.key} style={[screen.row, index === 0 && screen.rowFirst]}>
+                  <View style={screen.rowMain}>
+                    <Text style={screen.rowTitle}>{row.food.name}</Text>
+                  </View>
+                  <View style={screen.choiceTrail}>
+                    {row.food.is_other ? (
+                      <Text style={screen.rowMeta}>Other</Text>
+                    ) : (
+                      <Text style={screen.rowMeta}>
+                        {group.amount} {measureLabel(row.food.measure)}
+                      </Text>
+                    )}
+                    <IntakeDeleteButton
+                      group={group}
+                      onDelete={async (ids) => {
+                        await deleteIntakes(ids)
+                        await load()
+                      }}
+                      onSingleError={(message) => setToast({ kind: 'error', message })}
+                    />
+                    <InfoButton onPress={() => showFoodInfo(row)} />
+                  </View>
                 </View>
-                <View style={screen.choiceTrail}>
-                  {row.food.is_other ? (
-                    <Text style={screen.rowMeta}>Other</Text>
-                  ) : (
-                    <Text style={screen.rowMeta}>
-                      {row.amount} {measureLabel(row.food.measure)}
-                    </Text>
-                  )}
-                  <DeleteConfirmButton
-                    title="Delete food?"
-                    message={
-                      row.source_habit_name
-                        ? `Remove ${row.food.name} from this day's log?\n\n${row.source_habit_name} habit will also be reduced by 1`
-                        : `Remove ${row.food.name} from this day's log?`
-                    }
-                    onConfirm={() => void deleteIntake(row.id).then(load)}
-                  />
-                  <InfoButton onPress={() => showFoodInfo(row)} />
-                </View>
-              </View>
-            ))}
+              )
+            })}
           </View>
         ) : null}
         {hydrated ? (

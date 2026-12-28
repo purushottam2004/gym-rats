@@ -1,6 +1,8 @@
 import type { Basis, Measure } from './measure'
 
 export type NutritionFood = {
+  id?: string
+  is_other?: boolean
   name: string
   measure: Measure
   basis: Basis
@@ -312,25 +314,38 @@ export function foodBasisLabel(
   return 'Per 100 g'
 }
 
-/** How much each intake contributed to one nutrient. */
+/** How much each food contributed to one nutrient, combining repeated catalog foods. */
 export function nutrientContributions(
   intakes: NutritionIntake[],
   nutrientId: string,
 ): NutritionContribution[] {
   const lines: NutritionContribution[] = []
+  const byFood = new Map<string, NutritionContribution>()
 
   intakes.forEach((intake, index) => {
     const row = intake.food.nutrients.find((item) => item.nutrient.id === nutrientId)
     if (!row) return
     const total = nutrientFromIntake(intake.amount, intake.food.measure, intake.food.basis, row.amount)
     if (!(total > 0)) return
-    lines.push({
+    const foodKey =
+      intake.food.id && !intake.food.is_other
+        ? JSON.stringify([intake.food.id, intake.food.measure])
+        : null
+    const existing = foodKey ? byFood.get(foodKey) : undefined
+    if (existing) {
+      existing.amount = Number((existing.amount + intake.amount).toPrecision(12))
+      existing.total += total
+      return
+    }
+    const line = {
       key: `${index}-${nutrientId}`,
       foodName: intake.food.name,
       amount: intake.amount,
       measure: intake.food.measure,
       total,
-    })
+    }
+    lines.push(line)
+    if (foodKey) byFood.set(foodKey, line)
   })
 
   return lines

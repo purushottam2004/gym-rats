@@ -46,6 +46,7 @@ import {
 import { formatHabitCompletedAt } from '../../lib/habitReminders'
 import { habitSectionCardsForDay } from '../../lib/habitSchedule'
 import { liftCardsForDay } from '../../lib/liftCards'
+import { groupIntakes } from '../../lib/intakeGroups'
 import { localDate } from '../../lib/localDate'
 import { foodDetail } from '../../lib/composition'
 import {
@@ -135,6 +136,7 @@ export default function MemberScreen() {
   )
 
   const today = localDate()
+  const intakeGroups = useMemo(() => groupIntakes(intakes), [intakes])
   const { colors } = useTheme()
   const progress = useMemo(
     () => nutritionProgressLines(summarizeNutrition(intakes), goals, colors.habitCompleteBg),
@@ -254,17 +256,20 @@ export default function MemberScreen() {
                 <InfoButton onPress={() => void showFoodCatalog()} />
               </View>
               {intakes.length > 0 ? (
-                intakes.map((row) => (
-                  <View key={row.id} style={screen.row}>
-                    <Text style={[screen.rowTitle, screen.rowMain]}>{row.food.name}</Text>
-                    <View style={screen.choiceTrail}>
-                      <Text style={screen.rowMeta}>
-                        {row.amount} {measureLabel(row.food.measure)}
-                      </Text>
-                      <InfoButton onPress={() => showFoodInfo(row)} />
+                intakeGroups.map((group) => {
+                  const row = group.first
+                  return (
+                    <View key={group.key} style={screen.row}>
+                      <Text style={[screen.rowTitle, screen.rowMain]}>{row.food.name}</Text>
+                      <View style={screen.choiceTrail}>
+                        <Text style={screen.rowMeta}>
+                          {group.amount} {measureLabel(row.food.measure)}
+                        </Text>
+                        <InfoButton onPress={() => showFoodInfo(row)} />
+                      </View>
                     </View>
-                  </View>
-                ))
+                  )
+                })
               ) : (
                 <View style={screen.row}>
                   <Text style={screen.muted}>No food logged for this day.</Text>

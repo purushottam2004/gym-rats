@@ -524,6 +524,12 @@ export async function deleteIntake(id: string): Promise<void> {
   fail(error)
 }
 
+export async function deleteIntakes(ids: string[]): Promise<void> {
+  if (ids.length === 0) return
+  const { error } = await db().from('intakes').delete().in('id', ids)
+  fail(error)
+}
+
 function mapLiftRow(row: Record<string, unknown>): Lift {
   return {
     id: row.id as string,
