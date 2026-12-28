@@ -11,12 +11,12 @@
       "updatedBy": "Release install on the connected iPhone 15; launch needs Trust"
     },
     "iphone-5d748f39d2": {
-      "hash": "afeb2fab0ba0a6b07cfab46ec075f3af0747e15c",
-      "updatedAt": "2026-12-20",
-      "updatedBy": "Release reinstall on Purushottams-MacBook-Pro 2026-12-20"
+      "hash": "bb255eeb9116ad46a2d64060bf8bff2e51c68d96",
+      "updatedAt": "2026-12-28",
+      "updatedBy": "install-xcodebuild Unknown_c6:02:1d:e8:d8:35 2026-12-28"
     }
   },
   "android": "168b190409eddc078683632a1688f03a720545fe",
-  "updatedAt": "2026-12-20",
-  "updatedBy": "echo Release reinstall on Purushottams-MacBook-Pro 2026-12-20"
+  "updatedAt": "2026-12-28",
+  "updatedBy": "install-xcodebuild Unknown_c6:02:1d:e8:d8:35 2026-12-28"
 }

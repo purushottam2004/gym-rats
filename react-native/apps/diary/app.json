@@ -15,7 +15,8 @@
       "fallbackToCacheTimeout": 0,
       "requestHeaders": {
         "expo-channel-name": "production"
-      }
+      },
+      "url": "https://u.expo.dev/5617465a-fcd8-451e-872e-3e43ed56c80d"
     },
     "plugins": [
       "expo-router",
@@ -64,6 +65,9 @@
         "asyncRoutes": {
           "web": true
         }
+      },
+      "eas": {
+        "projectId": "5617465a-fcd8-451e-872e-3e43ed56c80d"
       }
     }
   }
