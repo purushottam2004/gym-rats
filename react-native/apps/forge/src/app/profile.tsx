@@ -1,0 +1,31 @@
+import { useAuth } from '@rn/auth'
+import { ProfileAccount } from '@rn/ui'
+import { ScrollView, StyleSheet } from 'react-native'
+import { useTheme } from '../theme/ThemeProvider'
+
+export default function ProfileScreen() {
+  const { session, signOut } = useAuth()
+  const { colors, resolved, preference, setPreference } = useTheme()
+
+  return (
+    <ScrollView
+      contentContainerStyle={[styles.content, { backgroundColor: colors.page }]}
+      style={{ flex: 1, backgroundColor: colors.page }}
+    >
+      <ProfileAccount
+        email={session?.user.email}
+        onPreference={setPreference}
+        onSignOut={() => void signOut()}
+        preference={preference}
+        scheme={resolved}
+      />
+    </ScrollView>
+  )
+}
+
+const styles = StyleSheet.create({
+  content: {
+    padding: 16,
+    paddingBottom: 40,
+  },
+})

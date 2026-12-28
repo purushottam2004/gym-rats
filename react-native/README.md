@@ -8,6 +8,7 @@ pnpm workspace with Expo apps under `apps/` and shared packages under `packages/
 | [`apps/threads`](./apps/threads/) | `threads` | Threads. Personal roles and work threads. Own production install + OTA target |
 | [`apps/assets`](./apps/assets/) | `assets` | Assets. Condition board of accounts (quantity + what they are doing) and transactions. Own production install + OTA target |
 | [`apps/diary`](./apps/diary/) | `diary` | Diary. HTML notes in workspaces. Own production install + OTA target |
+| [`apps/forge`](./apps/forge/) | `forge` | **Forge**. Single-install shell for Echo, Threads, Assets, and Diary. Own OTA target; catalogs in [`packages/forge-products`](./packages/forge-products) |
 
 Shared TypeScript: [`packages/auth`](./packages/auth/) (`@rn/auth`), [`packages/api`](./packages/api/) (`@rn/api`), [`packages/ui`](./packages/ui/) (`@rn/ui`, one profile chrome and the Forge login for every app).
 

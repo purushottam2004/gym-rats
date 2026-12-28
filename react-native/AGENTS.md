@@ -1,4 +1,4 @@
-This directory is the Expo **workspace** inside the monorepo (`apps/echo`, `apps/threads`, `apps/assets`, `packages/*`). Repo-wide rules still apply: [../AGENTS.md](../AGENTS.md). Use pnpm from this directory (`pnpm --filter echo exec expo install …`, `pnpm start`). Do not edit `../frontend` or the Kotlin app at `../android`. A generated `android/` or `ios/` folder under `apps/<app>/` is Expo's native project, not the Kotlin app.
+This directory is the Expo **workspace** inside the monorepo (`apps/echo`, `apps/threads`, `apps/assets`, `apps/diary`, `apps/forge`, `packages/*`). Repo-wide rules still apply: [../AGENTS.md](../AGENTS.md). Use pnpm from this directory (`pnpm --filter echo exec expo install …`, `pnpm start`). Do not edit `../frontend` or the Kotlin app at `../android`. A generated `android/` or `ios/` folder under `apps/<app>/` is Expo's native project, not the Kotlin app.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 

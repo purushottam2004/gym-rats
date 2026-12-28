@@ -2,7 +2,7 @@
 # Build a Release binary wired to the Expo Update *production*
 # channel, and install it on a connected physical iPhone.
 # Keeps an existing ios/ folder (expo prebuild --no-clean). Do not delete it.
-# Default app is Echo. Pass --app threads or --app assets for the others.
+# Default app is Echo. Pass --app threads, assets, diary, or forge for the others.
 # No Metro — JS is embedded; later `eas update --channel production`
 # (or pnpm update:production) can OTA into this install when the
 # runtime fingerprint matches.
@@ -33,7 +33,7 @@ while [[ $# -gt 0 ]]; do
     --app)
       APP="${2:-}"
       if [[ -z "$APP" ]]; then
-        echo "error: --app needs echo, threads, assets, or diary" >&2
+        echo "error: --app needs echo, threads, assets, diary, or forge" >&2
         exit 1
       fi
       shift 2
@@ -69,8 +69,8 @@ fi
 die() { echo "error: $*" >&2; exit 1; }
 
 # Default echo so existing `pnpm ios:release-device` installs stay on Echo.
-if [[ "$APP" != "echo" && "$APP" != "threads" && "$APP" != "assets" && "$APP" != "diary" ]]; then
-  die "--app must be echo, threads, assets, or diary (got '$APP')"
+if [[ "$APP" != "echo" && "$APP" != "threads" && "$APP" != "assets" && "$APP" != "diary" && "$APP" != "forge" ]]; then
+  die "--app must be echo, threads, assets, diary, or forge (got '$APP')"
 fi
 if [[ ! -d "$RN_DIR" ]]; then
   die "missing app directory: $RN_DIR"
