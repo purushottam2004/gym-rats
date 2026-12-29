@@ -16,6 +16,8 @@ import { BusyOverlay, LoadingBlock } from '../../components/BrandLoader'
 import { DayControls } from '../../components/DayControls'
 import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { DeleteConfirmButton } from '../../components/DeleteConfirmButton'
+import { InfoButton } from '../../components/InfoButton'
+import { LiftGuideModal } from '../../components/LiftGuideModal'
 import { OrdinalNumber } from '../../components/OrdinalNumber'
 import { PhotoLightbox } from '../../components/PhotoLightbox'
 import { Screen } from '../../components/Screen'
@@ -31,6 +33,7 @@ import {
   type SetLog,
 } from '../../lib/gym'
 import { liftCardsForDay } from '../../lib/liftCards'
+import { liftGuide } from '../../lib/liftGuide'
 import {
   liftLoadStepFor,
   loadLiftLoadSteps,
@@ -78,6 +81,7 @@ export default function LiftsScreen() {
   const [toast, setToast] = useState<{ kind: ToastKind; message: string } | null>(null)
   const [addTarget, setAddTarget] = useState<AddTarget | null>(null)
   const [lightboxLift, setLightboxLift] = useState<Lift | null>(null)
+  const [guideLift, setGuideLift] = useState<Lift | null>(null)
   const [loadSteps, setLoadSteps] = useState<LiftLoadSteps>(() => loadLiftLoadSteps())
 
   const load = useCallback(async () => {
@@ -259,9 +263,10 @@ export default function LiftsScreen() {
                       size={24}
                     />
                   </Pressable>
-                  <Text numberOfLines={1} style={screen.muted}>
+                  <Text numberOfLines={1} style={[screen.muted, { flexShrink: 1 }]}>
                     {lift.name}
                   </Text>
+                  {liftGuide(lift.id) ? <InfoButton onPress={() => setGuideLift(lift)} /> : null}
                 </View>
                 <Pressable
                   accessibilityLabel={`Add set for ${lift.name}`}
@@ -316,6 +321,13 @@ export default function LiftsScreen() {
             setToast({ kind: 'success', message: 'Set added' })
             void load()
           }}
+        />
+      ) : null}
+      {guideLift && liftGuide(guideLift.id) ? (
+        <LiftGuideModal
+          liftName={guideLift.name}
+          guide={liftGuide(guideLift.id)!}
+          onClose={() => setGuideLift(null)}
         />
       ) : null}
       <PhotoLightbox
