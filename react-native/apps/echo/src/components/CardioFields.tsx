@@ -9,7 +9,7 @@ const FIELDS = [
   ['incline', 'Incline', 1, 0],
 ] as const
 
-type Props = { value: Cardio; disabled: boolean; onChange: (next: Cardio) => void }
+type Props = { value: Cardio; disabled?: boolean; onChange: (next: Cardio) => void }
 
 export function CardioFields({ value, disabled, onChange }: Props) {
   const screen = useScreenStyles()

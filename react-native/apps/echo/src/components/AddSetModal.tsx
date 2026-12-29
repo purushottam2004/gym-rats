@@ -63,8 +63,6 @@ export function AddSetModal({
     [userId, liftId, day],
   )
   const priorLoaded = priorLoadedFor === priorKey
-  const priorReady = !needsPriorDay || priorLoaded || savedPrior.length > 0
-  const defaultsPending = !priorReady
 
   useEffect(() => {
     if (!visible || !needsPriorDay || !userId) return
@@ -92,16 +90,16 @@ export function AddSetModal({
     }
   }, [visible, needsPriorDay, userId, liftId, day, priorKey])
 
+  // Filled from what is saved here at once; the server's answer replaces it
+  // unless a number was already changed.
   const defaults = useMemo(() => {
-    if (!priorReady) return { reps: 0, loadKg: 0 }
     const prior = priorLoaded ? priorDaySets : savedPrior
     return setLogDefaults(setNumber, todaySets, needsPriorDay ? prior : null)
-  }, [priorReady, priorLoaded, savedPrior, setNumber, todaySets, needsPriorDay, priorDaySets])
+  }, [priorLoaded, savedPrior, setNumber, todaySets, needsPriorDay, priorDaySets])
 
   const activeOverride = overrideAttempt === setNumber ? override : null
   const reps = activeOverride?.reps ?? defaults.reps
   const loadKg = activeOverride?.loadKg ?? defaults.loadKg
-  const controlsBusy = busy || defaultsPending
 
   const cardio = isCardio(liftName)
   const [walkDraft, setWalkDraft] = useState<Cardio | null>(null)
@@ -166,7 +164,7 @@ export function AddSetModal({
                 <Pressable
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  disabled={controlsBusy}
+                  disabled={busy}
                   key={n}
                   onPress={() => selectSetNumber(n)}
                   style={({ pressed }) => [
@@ -183,7 +181,7 @@ export function AddSetModal({
             })}
           </View>
           {cardio ? (
-            <CardioFields value={walk} disabled={controlsBusy} onChange={setWalkDraft} />
+            <CardioFields value={walk} disabled={busy} onChange={setWalkDraft} />
           ) : (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1, gap: 6 }}>
@@ -191,7 +189,7 @@ export function AddSetModal({
                 <NumberStepper
                   accessibilityLabel="Reps"
                   decrementDisabled={reps <= 0}
-                  disabled={controlsBusy}
+                  disabled={busy}
                   onDecrement={() => writeDraft({ reps: Math.max(0, reps - 1), loadKg })}
                   onIncrement={() => writeDraft({ reps: reps + 1, loadKg })}
                   valueLabel={String(reps)}
@@ -202,7 +200,7 @@ export function AddSetModal({
                 <NumberStepper
                   accessibilityLabel="Kilograms"
                   decrementDisabled={loadKg <= 0}
-                  disabled={controlsBusy}
+                  disabled={busy}
                   onDecrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, -loadStep) })}
                   onIncrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, loadStep) })}
                   valueLabel={formatLoadKg(loadKg)}
@@ -222,11 +220,11 @@ export function AddSetModal({
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              disabled={controlsBusy}
+              disabled={busy}
               onPress={() => void save()}
               style={({ pressed }) => [
                 screen.confirmPrimary,
-                controlsBusy && screen.buttonDisabled,
+                busy && screen.buttonDisabled,
                 pressed && screen.rowPressed,
               ]}
             >

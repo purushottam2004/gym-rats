@@ -147,15 +147,42 @@ export function liftHistory(store: KeyValueStore, userId: string, liftId: string
   return [...saved, ...waiting].filter((set) => set.liftId === liftId && !gone.has(set.id))
 }
 
-/** Saved "last time" sets for a lift, only if they are from before `day`. */
+/**
+ * "Last time" sets for a lift from before `day`, using whichever saved copy is
+ * newer: the one fetched for this lift, or the full saved history.
+ */
 export function savedPriorSets(
   store: KeyValueStore,
   userId: string,
   liftId: string,
   day: string,
 ): SetLog[] {
-  const sets = read<SetLog[]>(store, priorKey(userId, liftId)) ?? []
-  return sets.filter((set) => set.logged_on < day)
+  const fetched = (read<SetLog[]>(store, priorKey(userId, liftId)) ?? []).filter(
+    (set) => set.logged_on < day,
+  )
+  const earlier = liftHistory(store, userId, liftId).filter((set) => set.day < day)
+  const latest = earlier.reduce((max, set) => (set.day > max ? set.day : max), '')
+  if (!latest || (fetched[0] && fetched[0].logged_on >= latest)) return fetched
+  const lift = savedCatalog(store).lifts.find((row) => row.id === liftId) ?? {
+    id: liftId,
+    name: '',
+    muscle_id: null,
+    image_path: null,
+  }
+  return earlier
+    .filter((set) => set.day === latest)
+    .map((set) => ({
+      id: set.id,
+      attempt: set.attempt,
+      reps: set.reps,
+      load_kg: set.loadKg,
+      minutes: set.minutes,
+      speed: set.speed,
+      incline: set.incline,
+      logged_on: set.day,
+      created_at: set.createdAt,
+      lift,
+    }))
 }
 
 function asSetLog(item: PendingSet, lift: Lift): SetLog {

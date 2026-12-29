@@ -98,10 +98,11 @@ export default function AddSetScreen() {
     () => (todayLoaded ? todaySets : (saved?.sets ?? [])),
     [todayLoaded, todaySets, saved],
   )
-  const todayReady = Boolean(userId && liftId && (todayLoaded || saved))
-  const needsPriorDay = todayReady && shownToday.length === 0
-  const priorReady = !needsPriorDay || priorLoaded || (saved?.prior.length ?? 0) > 0
-  const defaultsPending = Boolean(liftId && userId) && (!todayReady || !priorReady)
+  const needsPriorDay = shownToday.length === 0
+  const savedPrior = useMemo(
+    () => (userId && liftId ? savedPriorSets(localStorage, userId, liftId, day) : []),
+    [userId, liftId, day],
+  )
 
   const loadStep = useMemo(
     () => (liftId ? liftLoadStepFor(loadLiftLoadSteps(), liftId) : 2.5),
@@ -170,11 +171,12 @@ export default function AddSetScreen() {
     }
   }, [userId, liftId, day, needsPriorDay, sessionKey])
 
+  // Filled from what is saved here at once; the server's answer replaces it
+  // unless a number was already changed.
   const defaults = useMemo(() => {
-    if (!todayReady || !priorReady) return { reps: 0, loadKg: 0 }
-    const prior = priorLoaded ? priorDaySets : (saved?.prior ?? [])
+    const prior = priorLoaded ? priorDaySets : (saved?.prior ?? savedPrior)
     return setLogDefaults(setNumber, shownToday, needsPriorDay ? prior : null)
-  }, [todayReady, priorReady, priorLoaded, saved, setNumber, shownToday, needsPriorDay, priorDaySets])
+  }, [priorLoaded, saved, savedPrior, setNumber, shownToday, needsPriorDay, priorDaySets])
 
   const activeOverride = overrideAttempt === setNumber ? override : null
   const reps = activeOverride?.reps ?? defaults.reps
@@ -183,7 +185,7 @@ export default function AddSetScreen() {
   const selectedName = lifts.find((lift) => lift.id === liftId)?.name ?? ''
   const cardio = isCardio(selectedName)
   const [walkDraft, setWalkDraft] = useState<Cardio | null>(null)
-  const walk = walkDraft ?? cardioDefaults(setNumber, shownToday, priorLoaded ? priorDaySets : (saved?.prior ?? []))
+  const walk = walkDraft ?? cardioDefaults(setNumber, shownToday, priorLoaded ? priorDaySets : (saved?.prior ?? savedPrior))
 
   const groups = useMemo(() => liftCatalogGroupsWithLifts(lifts, muscles), [lifts, muscles])
 
@@ -272,7 +274,6 @@ export default function AddSetScreen() {
                 <Pressable
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  disabled={defaultsPending}
                   key={n}
                   onPress={() => selectSetNumber(n)}
                   style={({ pressed }) => [
@@ -294,7 +295,7 @@ export default function AddSetScreen() {
             })}
           </View>
           {cardio ? (
-            <CardioFields value={walk} disabled={defaultsPending} onChange={setWalkDraft} />
+            <CardioFields value={walk} onChange={setWalkDraft} />
           ) : (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1, gap: 6 }}>
@@ -302,7 +303,6 @@ export default function AddSetScreen() {
                 <NumberStepper
                   accessibilityLabel="Reps"
                   decrementDisabled={reps <= 0}
-                  disabled={defaultsPending}
                   onDecrement={() => writeDraft({ reps: Math.max(0, reps - 1), loadKg })}
                   onIncrement={() => writeDraft({ reps: reps + 1, loadKg })}
                   valueLabel={String(reps)}
@@ -313,7 +313,6 @@ export default function AddSetScreen() {
                 <NumberStepper
                   accessibilityLabel="Kilograms"
                   decrementDisabled={loadKg <= 0}
-                  disabled={defaultsPending}
                   onDecrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, -loadStep) })}
                   onIncrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, loadStep) })}
                   valueLabel={formatLoadKg(loadKg)}
@@ -323,9 +322,8 @@ export default function AddSetScreen() {
           )}
           {error ? <Text style={screen.error}>{error}</Text> : null}
           <Pressable
-            disabled={defaultsPending}
             onPress={() => void save()}
-            style={[screen.save, defaultsPending && screen.buttonDisabled]}
+            style={screen.save}
           >
             <Text style={screen.buttonText}>Save</Text>
           </Pressable>

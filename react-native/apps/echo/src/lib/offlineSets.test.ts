@@ -10,6 +10,7 @@ import {
   sendPendingDeletes,
   sendPendingLifts,
   queueSet,
+  saveHistory,
   saveDay,
   saveWeekday,
   savedDay,
@@ -42,6 +43,17 @@ const item = (id: string, extra: Partial<PendingSet> = {}): PendingSet => ({
 })
 
 describe('offlineSets', () => {
+  it('knows last time from the saved history, without asking the server', () => {
+    const store = memoryStore()
+    const row = { liftId: 'l1', attempt: 1, createdAt: '2026-01-01T10:00:00Z' }
+    saveHistory(store, 'u1', [
+      { ...row, id: 'a', day: '2025-12-20', reps: 5, loadKg: 20 },
+      { ...row, id: 'b', day: '2026-01-01', reps: 9, loadKg: 30 },
+    ])
+    const prior = savedPriorSets(store, 'u1', 'l1', '2026-01-02')
+    assert.deepEqual(prior.map((set) => [set.reps, set.load_kg]), [[9, 30]])
+  })
+
   it('falls back to the weekly plan for a day never opened online', () => {
     const store = memoryStore()
     assert.equal(savedDay(store, 'u1', '2026-01-02', 5), null)
