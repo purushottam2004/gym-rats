@@ -99,7 +99,7 @@ const CALF_RAISE = guide(
 )
 
 /** Keyed by lift id in the shared catalogue, so renaming a lift keeps its guide. */
-const GUIDES_BY_LIFT_ID: Record<string, LiftGuide> = {
+export const GUIDES_BY_LIFT_ID: Record<string, LiftGuide> = {
   '264112f2-d085-43e4-af2c-3121c0dcae64': guide(
     ['abdominals'],
     [],

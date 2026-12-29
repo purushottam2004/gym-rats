@@ -1,8 +1,8 @@
 import { Image } from 'expo-image'
-import { X } from 'lucide-react-native'
+import { Play, X } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import { Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
-import { formVideoUrl } from '../lib/formVideos'
+import { formVideo } from '../lib/formVideos'
 import { liftViewKey, muscleList, type LiftGuide, type MuscleKey } from '../lib/liftGuide'
 import {
   LIFT_VIEWS,
@@ -108,7 +108,7 @@ export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
   const { colors } = useTheme()
   const source = LIFT_VIEWS[liftViewKey(guide)]
   const muscles = [...guide.main, ...guide.helpers]
-  const video = formVideoUrl(liftId)
+  const video = formVideo(liftId)
 
   return (
     <Modal animationType="fade" transparent visible onRequestClose={onClose}>
@@ -124,20 +124,23 @@ export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
           </View>
           <ScrollView style={screen.modalScroll}>
             <View style={{ gap: 12 }}>
-              {video ? (
-                <Pressable
-                  accessibilityRole="link"
-                  onPress={() => void Linking.openURL(video)}
-                  style={screen.save}
-                >
-                  <Text style={screen.buttonText}>Watch form video</Text>
-                </Pressable>
-              ) : null}
-              {video ? (
-                <Text style={screen.muted}>By @brofixesform on Instagram. Needs internet.</Text>
-              ) : null}
               {source ? (
                 <RotatingBody source={source} label={`3D body showing the muscles ${liftName} trains`} />
+              ) : null}
+              {video ? (
+                <Pressable
+                  accessibilityLabel={`Watch form video by ${video.by}`}
+                  accessibilityRole="link"
+                  hitSlop={8}
+                  onPress={() => void Linking.openURL(video.url)}
+                  style={({ pressed }) => [
+                    screen.iconActionButton,
+                    { alignSelf: 'center' },
+                    pressed && screen.rowPressed,
+                  ]}
+                >
+                  <Play color={colors.accent} fill={colors.accent} size={18} strokeWidth={2} />
+                </Pressable>
               ) : null}
               <View style={{ gap: 6 }}>
                 <MuscleLine color={MAIN_COLOR} title="Main" keys={guide.main} />
@@ -149,6 +152,7 @@ export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
                   <Text style={screen.muted}>The 3D view shades the side abs (obliques).</Text>
                 ) : null}
               </View>
+              {video ? <Text style={screen.muted}>Video: {video.by}. Needs internet.</Text> : null}
               <Text style={screen.muted}>
                 3D anatomy: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 JP.
               </Text>
