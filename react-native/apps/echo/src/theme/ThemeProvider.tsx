@@ -47,6 +47,39 @@ function syncWebPlaceholderColor(color: string) {
   `
 }
 
+const WEB_PAGE_STYLE_ID = 'gym-rats-page-style'
+
+/**
+ * Keeps the web page still: only the lists inside it scroll. Phone browsers
+ * otherwise drag the whole page, showing blank bands and swallowing scrolls.
+ */
+function syncWebPage(background: string) {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return
+  let style = document.getElementById(WEB_PAGE_STYLE_ID) as HTMLStyleElement | null
+  if (!style) {
+    style = document.createElement('style')
+    style.id = WEB_PAGE_STYLE_ID
+    document.head.appendChild(style)
+  }
+  style.textContent = `
+    html, body {
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: ${background};
+    }
+    body {
+      position: fixed;
+      inset: 0;
+    }
+    #root {
+      height: 100%;
+    }
+    div {
+      overscroll-behavior: contain;
+    }
+  `
+}
+
 export function ThemeProvider({ children }: PropsWithChildren) {
   const systemScheme = useColorScheme()
   const [preference, setPreferenceState] = useState<AppearancePreference>(() => loadAppearancePreference())
@@ -65,6 +98,10 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     syncWebPlaceholderColor(colors.placeholder)
   }, [colors.placeholder])
+
+  useEffect(() => {
+    syncWebPage(colors.pageBg)
+  }, [colors.pageBg])
 
   const value = useMemo(
     () => ({ preference, setPreference, resolved, colors, screen }),

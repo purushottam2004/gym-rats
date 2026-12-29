@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { Play, X } from 'lucide-react-native'
 import { useRef, useState } from 'react'
-import { Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { Linking, Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { formVideo } from '../lib/formVideos'
 import { isAssisted } from '../lib/liftProgress'
 import { useLiftHistory } from '../lib/useLiftHistory'
@@ -110,6 +110,8 @@ type Props = {
 export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
   const screen = useScreenStyles()
   const { colors } = useTheme()
+  // A height in points: phone browsers do not reliably scroll inside a percentage.
+  const { height } = useWindowDimensions()
   const source = guide ? LIFT_VIEWS[liftViewKey(guide)] : undefined
   const muscles = guide ? [...guide.main, ...guide.helpers] : []
   const history = useLiftHistory(liftId)
@@ -121,7 +123,7 @@ export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
   return (
     <Modal animationType="fade" transparent visible onRequestClose={onClose}>
       <View style={screen.modalBackdrop}>
-        <View style={screen.modalCard}>
+        <View style={[screen.modalCard, { maxHeight: Math.round(height * 0.85) }]}>
           <View style={screen.modalHeader}>
             <View style={screen.rowMain}>
               <Text style={screen.sectionTitle}>{liftName}</Text>
@@ -154,7 +156,7 @@ export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
               </Pressable>
             ))}
           </View>
-          <ScrollView style={screen.modalScroll}>
+          <ScrollView style={[screen.modalScroll, { flexShrink: 1, minHeight: 0 }]}>
             {tab === 'progress' ? (
               <LiftProgress sets={history.sets} loading={history.loading} assisted={isAssisted(liftName)} />
             ) : (
