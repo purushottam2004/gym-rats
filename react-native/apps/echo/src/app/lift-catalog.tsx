@@ -20,13 +20,14 @@ import {
 } from '../lib/gym'
 import { liftCatalogGroups } from '../lib/liftCatalog'
 import { liftGuide } from '../lib/liftGuide'
+import { savedCatalog } from '../lib/offlineSets'
 import { useScreenStyles } from '../theme/ThemeProvider'
 
 export default function LiftCatalogScreen() {
   const screen = useScreenStyles()
   const router = useRouter()
-  const [lifts, setLifts] = useState<Lift[]>([])
-  const [muscles, setMuscles] = useState<Muscle[]>([])
+  const [lifts, setLifts] = useState<Lift[]>(() => savedCatalog(localStorage).lifts)
+  const [muscles, setMuscles] = useState<Muscle[]>(() => savedCatalog(localStorage).muscles)
   const [hydrated, setHydrated] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Lift | null>(null)
@@ -188,7 +189,12 @@ export default function LiftCatalogScreen() {
         onConfirm={() => void confirmDelete()}
       />
       {guideFor && openGuide ? (
-        <LiftGuideModal liftName={guideFor.name} guide={openGuide} onClose={() => setGuideFor(null)} />
+        <LiftGuideModal
+          liftId={guideFor.id}
+          liftName={guideFor.name}
+          guide={openGuide}
+          onClose={() => setGuideFor(null)}
+        />
       ) : null}
       <PhotoLightbox
         visible={lightboxLift !== null}

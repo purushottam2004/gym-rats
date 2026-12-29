@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from 'react-native'
 import { useAuth } from '../auth/AuthProvider'
 import { loadNearestPriorDayLiftSets, logSet, type SetLog } from '../lib/gym'
+import { savedPriorSets } from '../lib/offlineSets'
 import {
   formatLoadKg,
   type LiftLoadStep,
@@ -53,12 +54,24 @@ export function AddSetModal({
 
   const needsPriorDay = todaySets.length === 0
   const priorKey = `${userId ?? ''}:${liftId}:${day}`
-  const priorReady = !needsPriorDay || priorLoadedFor === priorKey
+  // What was saved last time keeps the form usable without internet.
+  const savedPrior = useMemo(
+    () => (userId ? savedPriorSets(localStorage, userId, liftId, day) : []),
+    [userId, liftId, day],
+  )
+  const priorLoaded = priorLoadedFor === priorKey
+  const priorReady = !needsPriorDay || priorLoaded || savedPrior.length > 0
   const defaultsPending = !priorReady
 
   useEffect(() => {
     if (!visible || !needsPriorDay || !userId) return
     let cancelled = false
+    // Do not hold the form for a slow or missing connection.
+    const giveUp = setTimeout(() => {
+      if (cancelled) return
+      setPriorDaySets(savedPriorSets(localStorage, userId, liftId, day))
+      setPriorLoadedFor(priorKey)
+    }, 2500)
     void loadNearestPriorDayLiftSets(userId, liftId, day)
       .then((rows) => {
         if (cancelled) return
@@ -67,18 +80,20 @@ export function AddSetModal({
       })
       .catch(() => {
         if (cancelled) return
-        setPriorDaySets([])
+        setPriorDaySets(savedPriorSets(localStorage, userId, liftId, day))
         setPriorLoadedFor(priorKey)
       })
     return () => {
       cancelled = true
+      clearTimeout(giveUp)
     }
   }, [visible, needsPriorDay, userId, liftId, day, priorKey])
 
   const defaults = useMemo(() => {
     if (!priorReady) return { reps: 0, loadKg: 0 }
-    return setLogDefaults(setNumber, todaySets, needsPriorDay ? priorDaySets : null)
-  }, [priorReady, setNumber, todaySets, needsPriorDay, priorDaySets])
+    const prior = priorLoaded ? priorDaySets : savedPrior
+    return setLogDefaults(setNumber, todaySets, needsPriorDay ? prior : null)
+  }, [priorReady, priorLoaded, savedPrior, setNumber, todaySets, needsPriorDay, priorDaySets])
 
   const activeOverride = overrideAttempt === setNumber ? override : null
   const reps = activeOverride?.reps ?? defaults.reps

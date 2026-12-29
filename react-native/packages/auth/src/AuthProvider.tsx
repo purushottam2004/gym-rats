@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Linking, Platform } from 'react-native'
 import { consumeAuthRedirectUrl } from './authRedirect'
-import { getSupabaseClient } from './supabase'
+import { getSupabaseClient, storedSession } from './supabase'
 
 export type AuthContextValue = {
   ready: boolean
@@ -31,8 +31,11 @@ function readConfigError(): string | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [configError] = useState(readConfigError)
-  const [ready, setReady] = useState(configError !== null)
-  const [session, setSession] = useState<Session | null>(null)
+  // Open straight away from the saved session: a refresh without internet can
+  // take a long time and then report no session.
+  const [saved] = useState(() => (configError === null ? storedSession() : null))
+  const [ready, setReady] = useState(configError !== null || saved !== null)
+  const [session, setSession] = useState<Session | null>(saved)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
 
   useEffect(() => {
@@ -56,19 +59,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .getSession()
       .then(({ data }) => {
         if (!active) return
-        setSession(data.session)
+        setSession(data.session ?? storedSession())
         setReady(true)
       })
       .catch(() => {
         if (!active) return
-        setSession(null)
+        setSession(storedSession())
         setReady(true)
       })
 
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       if (event === 'SIGNED_OUT') setPasswordRecovery(false)
-      setSession(next)
+      setSession(next ?? (event === 'SIGNED_OUT' ? null : storedSession()))
       setReady(true)
     })
 

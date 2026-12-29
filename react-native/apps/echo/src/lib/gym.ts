@@ -2,7 +2,25 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { randomFileId } from './fileId'
 import { dayBoundsIso, localDate } from './localDate'
 import type { Basis, Measure } from './measure'
-import { getSupabaseClient } from './supabase'
+import { getSupabaseClient, storedSession } from './supabase'
+import { isTransientNetworkError } from './networkError'
+import {
+  deleteSetOffline,
+  queueLift,
+  queueSet,
+  saveCatalog,
+  savedCatalog,
+  savePriorSets,
+  saveWeekday,
+  sendPendingDeletes,
+  sendPendingLifts,
+  sendPendingSets,
+  withPendingLifts,
+  type LiftSendResult,
+  type PendingLift,
+  type PendingSet,
+  type SendResult,
+} from './offlineSets'
 import {
   habitComplete,
   habitDoneOnDay,
@@ -128,6 +146,8 @@ export type SetLog = {
   logged_on: string
   created_at: string
   lift: Lift
+  /** Set on sets not sent yet: 'waiting', or why the server refused it. */
+  pending?: string
 }
 
 export type Group = {
@@ -554,8 +574,12 @@ export async function loadMuscles(): Promise<Muscle[]> {
     .select('id, name, sort_order')
     .order('sort_order', { ascending: true })
     .order('name', { ascending: true })
+  const saved = savedCatalog(localStorage).muscles
+  if (error && isTransientNetworkError(error.message) && saved.length > 0) return saved
   fail(error)
-  return (data ?? []).map((row) => mapMuscleRow(row as Record<string, unknown>))
+  const muscles = (data ?? []).map((row) => mapMuscleRow(row as Record<string, unknown>))
+  saveCatalog(localStorage, { muscles })
+  return muscles
 }
 
 export async function createMuscle(name: string): Promise<Muscle> {
@@ -611,20 +635,64 @@ export async function loadLifts(): Promise<Lift[]> {
     .from('lifts')
     .select(LIFT_SELECT)
     .order('name')
+  if (error && isTransientNetworkError(error.message)) {
+    const saved = savedCatalog(localStorage).lifts
+    if (saved.length > 0) return saved
+  }
   fail(error)
-  return (data ?? []).map((row) => mapLiftRow(row as Record<string, unknown>))
+  const lifts = (data ?? []).map((row) => mapLiftRow(row as Record<string, unknown>))
+  saveCatalog(localStorage, { lifts })
+  return withPendingLifts(localStorage, lifts)
 }
 
+/** Adds a lift to the catalog. Without internet it is kept and sent later. */
 export async function createLift(input: {
   name: string
   muscleId?: string | null
 }): Promise<void> {
-  const muscleId = await resolveMuscleId(input.muscleId)
-  const { error } = await db().from('lifts').insert({
+  const userId = storedSession()?.user.id
+  if (!userId) throw new Error('Not signed in')
+  const item: PendingLift = {
+    id: randomFileId(),
+    userId,
     name: input.name.trim(),
-    muscle_id: muscleId,
-  })
+    muscleId: await resolveMuscleId(input.muscleId),
+  }
+  const { error } = await db()
+    .from('lifts')
+    .insert({ id: item.id, name: item.name, muscle_id: item.muscleId })
+  if (error && isTransientNetworkError(error.message)) {
+    queueLift(localStorage, item)
+    notifySetsChanged()
+    return
+  }
   fail(error)
+}
+
+async function sendPendingLift(item: PendingLift): Promise<LiftSendResult> {
+  const refused = (message: string): LiftSendResult => ({
+    ok: false,
+    offline: isTransientNetworkError(message),
+    message,
+  })
+  try {
+    const row = { id: item.id, name: item.name, muscle_id: item.muscleId }
+    let { error } = await db().from('lifts').insert(row)
+    // 23503: the muscle was removed meanwhile.
+    if (error?.code === '23503') ({ error } = await db().from('lifts').insert({ ...row, muscle_id: null }))
+    if (!error) return { ok: true, liftId: item.id }
+    if (error.code !== '23505') return refused(error.message)
+    // Either an earlier try got through, or someone else added this name.
+    const found = await db().from('lifts').select('id, name')
+    if (found.error) return refused(found.error.message)
+    const name = item.name.toLowerCase()
+    const match = found.data.find(
+      (lift) => lift.id === item.id || String(lift.name).trim().toLowerCase() === name,
+    )
+    return match ? { ok: true, liftId: match.id as string } : refused(error.message)
+  } catch (err) {
+    return refused(err instanceof Error ? err.message : 'Could not send')
+  }
 }
 
 /** Assign or clear the Muscle for a Lift. */
@@ -896,7 +964,7 @@ export async function loadNearestPriorDayLiftSets(
     .order('attempt', { ascending: true })
     .order('created_at', { ascending: true })
   fail(error)
-  return (data ?? []).map((row) => ({
+  const sets: SetLog[] = (data ?? []).map((row) => ({
     id: row.id as string,
     attempt: row.attempt as number,
     reps: row.reps as number,
@@ -905,8 +973,14 @@ export async function loadNearestPriorDayLiftSets(
     created_at: row.created_at as string,
     lift: mapLiftRow(row.lift as unknown as Record<string, unknown>),
   }))
+  savePriorSets(localStorage, userId, liftId, sets)
+  return sets
 }
 
+/**
+ * Saves the set on the device first, then sends it. Works without internet;
+ * `syncPendingSets` retries until the server has it.
+ */
 export async function logSet(input: {
   liftId: string
   day: string
@@ -914,19 +988,148 @@ export async function logSet(input: {
   reps: number
   loadKg: number
 }): Promise<void> {
-  const { data: userData, error: userError } = await db().auth.getUser()
-  fail(userError)
-  const userId = userData.user?.id
+  const userId = storedSession()?.user.id
   if (!userId) throw new Error('Not signed in')
-  const { error } = await db().from('sets').insert({
-    user_id: userId,
-    lift_id: input.liftId,
-    logged_on: input.day,
+  queueSet(localStorage, {
+    id: randomFileId(),
+    userId,
+    liftId: input.liftId,
+    day: input.day,
     attempt: input.attempt,
     reps: input.reps,
-    load_kg: input.loadKg,
+    loadKg: input.loadKg,
+    createdAt: new Date().toISOString(),
   })
+  notifySetsChanged()
+  void syncPendingSets()
+}
+
+const setListeners = new Set<() => void>()
+
+/** Called when an unsent set is added, sent or refused. */
+export function onPendingSetsChanged(listener: () => void): () => void {
+  setListeners.add(listener)
+  return () => void setListeners.delete(listener)
+}
+
+function notifySetsChanged(): void {
+  for (const listener of setListeners) listener()
+}
+
+async function sendPendingSet(item: PendingSet): Promise<SendResult> {
+  try {
+    const { error } = await db().from('sets').insert({
+      id: item.id,
+      user_id: item.userId,
+      lift_id: item.liftId,
+      logged_on: item.day,
+      attempt: item.attempt,
+      reps: item.reps,
+      load_kg: item.loadKg,
+      created_at: item.createdAt,
+    })
+    // 23505: an earlier try reached the server but its answer was lost.
+    if (!error || error.code === '23505') return { ok: true }
+    return { ok: false, offline: isTransientNetworkError(error.message), message: error.message }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Could not send'
+    return { ok: false, offline: isTransientNetworkError(message), message }
+  }
+}
+
+async function sendPendingDelete(id: string): Promise<SendResult> {
+  try {
+    await deleteSet(id)
+    return { ok: true }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Could not delete'
+    return { ok: false, offline: isTransientNetworkError(message), message }
+  }
+}
+
+/** Deletes a set, with or without internet. */
+export function deleteSetAnytime(input: { id: string; day: string }): void {
+  const userId = storedSession()?.user.id
+  if (!userId) throw new Error('Not signed in')
+  deleteSetOffline(localStorage, { ...input, userId })
+  notifySetsChanged()
+  void syncPendingSets()
+}
+
+let syncing = false
+
+export async function syncPendingSets(): Promise<void> {
+  const userId = storedSession()?.user.id
+  if (syncing || !userId) return
+  syncing = true
+  try {
+    let changed = false
+    const note = <T extends { ok: boolean; offline?: boolean }>(result: T): T => {
+      if (result.ok || !result.offline) changed = true
+      return result
+    }
+    // Lifts first: a queued set may belong to a queued lift.
+    await sendPendingLifts(localStorage, userId, async (item) => note(await sendPendingLift(item)))
+    await sendPendingSets(localStorage, userId, async (item) => note(await sendPendingSet(item)))
+    await sendPendingDeletes(localStorage, userId, async (id) => note(await sendPendingDelete(id)))
+    if (changed) notifySetsChanged()
+  } finally {
+    syncing = false
+  }
+}
+
+/** Saves each lift's most recent earlier day, for the form's defaults. */
+async function saveRecentSets(userId: string, day: string): Promise<void> {
+  const { data, error } = await db()
+    .from('sets')
+    .select(`id, attempt, reps, load_kg, logged_on, created_at, lift:lifts!sets_lift_id_fkey(${LIFT_SELECT})`)
+    .eq('user_id', userId)
+    .lt('logged_on', day)
+    .order('logged_on', { ascending: false })
+    .limit(1000)
   fail(error)
+  const byLift = new Map<string, SetLog[]>()
+  for (const row of (data ?? []) as unknown as SetLog[]) {
+    const sets = byLift.get(row.lift.id) ?? []
+    if (sets.length === 0 || sets[0]!.logged_on === row.logged_on) {
+      byLift.set(row.lift.id, [...sets, { ...row, load_kg: Number(row.load_kg) }])
+    }
+  }
+  for (const [liftId, sets] of byLift) savePriorSets(localStorage, userId, liftId, sets)
+}
+
+let weekSavedAt = 0
+
+/**
+ * Saves the weekly plan, last weights and pictures so any day's lifts open
+ * without internet. Quietly does nothing when offline.
+ */
+export async function saveWeekForOffline(
+  userId: string,
+  day: string,
+  savePicture: (imagePath: string) => void,
+): Promise<void> {
+  if (Date.now() - weekSavedAt < 10 * 60_000) return
+  weekSavedAt = Date.now()
+  try {
+    const lifts = new Map<string, Lift>()
+    await Promise.all(
+      [0, 1, 2, 3, 4, 5, 6].map(async (offset) => {
+        const date = new Date(`${day}T12:00:00`)
+        date.setDate(date.getDate() + offset)
+        const weekday = weekdayFromDay(localDate(date))
+        const planned = await loadWeekdayLifts(userId, weekday)
+        saveWeekday(localStorage, userId, weekday, planned)
+        for (const lift of planned) lifts.set(lift.id, lift)
+      }),
+    )
+    for (const lift of lifts.values()) {
+      if (lift.image_path) savePicture(lift.image_path)
+    }
+    await Promise.all([loadLifts(), loadMuscles(), saveRecentSets(userId, day)])
+  } catch {
+    weekSavedAt = 0
+  }
 }
 
 /** Sends a recording to the add_set_from_voice Edge Function (OpenAI + insert). */

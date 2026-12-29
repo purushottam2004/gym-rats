@@ -66,7 +66,8 @@ export default function NewLiftScreen() {
     try {
       const [nextMuscles, admin] = await Promise.all([
         loadMuscles(),
-        loadCurrentUserIsAdmin(),
+        // Renaming needs internet anyway, so offline counts as not an admin.
+        loadCurrentUserIsAdmin().catch(() => false),
       ])
       setMuscles(nextMuscles)
       setIsAdmin(admin)

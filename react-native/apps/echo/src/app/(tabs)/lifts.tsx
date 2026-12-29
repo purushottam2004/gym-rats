@@ -7,7 +7,8 @@ import {
 } from 'expo-audio'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { BookOpen, CalendarDays, Download, Dumbbell, Mic, Plus } from 'lucide-react-native'
-import { useCallback, useState } from 'react'
+import { Image } from 'expo-image'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { useAuth } from '../../auth/AuthProvider'
 import { AddSetModal } from '../../components/AddSetModal'
@@ -25,10 +26,14 @@ import { TabChrome } from '../../components/TabChrome'
 import { Toast, type ToastKind } from '../../components/Toast'
 import { useScreenStyles, useTheme } from '../../theme/ThemeProvider'
 import {
-  deleteSet,
+  deleteSetAnytime,
   loadPlannedLiftsForDay,
   loadSets,
   logSetFromVoice,
+  onPendingSetsChanged,
+  publicImageUrl,
+  saveWeekForOffline,
+  syncPendingSets,
   type Lift,
   type SetLog,
 } from '../../lib/gym'
@@ -41,6 +46,17 @@ import {
   type LiftLoadSteps,
 } from '../../lib/liftLoadStep'
 import { localDate } from '../../lib/localDate'
+import { isTransientNetworkError } from '../../lib/networkError'
+import { savePictureForWeb } from '../../lib/offlineWeb'
+import {
+  pendingDeletes,
+  pendingSets,
+  savedCatalog,
+  saveDay,
+  savedDay,
+  withPendingSets,
+  type DaySnapshot,
+} from '../../lib/offlineSets'
 import { nextSetAttempt, type SetAttempt } from '../../lib/nextSetAttempt'
 import { ordinalSuffix } from '../../lib/ordinal'
 import {
@@ -84,27 +100,73 @@ export default function LiftsScreen() {
   const [guideLift, setGuideLift] = useState<Lift | null>(null)
   const [loadSteps, setLoadSteps] = useState<LiftLoadSteps>(() => loadLiftLoadSteps())
 
+  const [offline, setOffline] = useState(false)
+  const latestDay = useRef(day)
+  useEffect(() => {
+    latestDay.current = day
+  }, [day])
+
+  const show = useCallback(
+    (snapshot: DaySnapshot) => {
+      if (!userId) return
+      setRows(
+        withPendingSets(
+          snapshot,
+          pendingSets(localStorage),
+          userId,
+          day,
+          pendingDeletes(localStorage),
+          savedCatalog(localStorage).lifts,
+        ),
+      )
+      setPlanned(snapshot.planned)
+      setHydrated(true)
+    },
+    [userId, day],
+  )
+
   const load = useCallback(async () => {
     if (!userId) return
+    // Saved copy first, so there is something to use while the network answers.
+    const saved = () => savedDay(localStorage, userId, day, weekdayFromDay(day))
+    const before = saved()
+    if (before) show(before)
     try {
-      const [loadedSets, planRows] = await Promise.all([
+      const [sets, planned] = await Promise.all([
         loadSets(userId, day),
         loadPlannedLiftsForDay(userId, day),
       ])
-      setRows(loadedSets)
-      setPlanned(planRows)
+      saveDay(localStorage, userId, day, { sets, planned })
+      if (latestDay.current !== day) return
+      show({ sets, planned })
+      setOffline(false)
       setError(null)
+      void saveWeekForOffline(userId, localDate(), (imagePath) => {
+        const url = publicImageUrl('lift-images', imagePath)
+        if (!url) return
+        if (Platform.OS === 'web') void savePictureForWeb(url)
+        else void Image.prefetch(url, 'disk')
+      })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load lifts')
-    } finally {
-      setHydrated(true)
+      if (latestDay.current !== day) return
+      const message = err instanceof Error ? err.message : 'Could not load lifts'
+      show(saved() ?? { sets: [], planned: [] })
+      if (isTransientNetworkError(message)) {
+        setOffline(true)
+        setError(null)
+      } else {
+        setError(message)
+      }
     }
-  }, [userId, day])
+  }, [userId, day, show])
+
+  useEffect(() => onPendingSetsChanged(() => void load()), [load])
 
   useFocusEffect(
     useCallback(() => {
       setSimilarLinks(loadSimilarDayLinks())
       setLoadSteps(loadLiftLoadSteps())
+      void syncPendingSets()
       void load()
     }, [load]),
   )
@@ -235,6 +297,11 @@ export default function LiftsScreen() {
         }
       >
         {error ? <Text style={screen.error}>{error}</Text> : null}
+        {offline ? (
+          <Text style={screen.muted}>
+            No internet. Showing saved lifts. New sets sync when you reconnect.
+          </Text>
+        ) : null}
         {!hydrated ? (
           <LoadingBlock label="Loading lifts" />
         ) : (
@@ -290,13 +357,18 @@ export default function LiftsScreen() {
                   <View style={[screen.rowMain, screen.setLabelRow]}>
                     <OrdinalNumber value={row.attempt} />
                     <Text style={screen.rowTitle}>{row.reps} reps</Text>
+                    {row.pending ? (
+                      <Text numberOfLines={1} style={[screen.muted, { flexShrink: 1 }]}>
+                        {row.pending === 'waiting' ? 'not synced' : `not saved: ${row.pending}`}
+                      </Text>
+                    ) : null}
                   </View>
                   <View style={screen.choiceTrail}>
                     <Text style={screen.rowMeta}>{row.load_kg} kg</Text>
                     <DeleteConfirmButton
                       title="Delete set?"
                       message={`Remove ${row.attempt}${ordinalSuffix(row.attempt)} set (${row.reps} reps · ${row.load_kg} kg)?`}
-                      onConfirm={() => void deleteSet(row.id).then(load)}
+                      onConfirm={() => deleteSetAnytime({ id: row.id, day: row.logged_on })}
                     />
                   </View>
                 </View>
@@ -325,6 +397,7 @@ export default function LiftsScreen() {
       ) : null}
       {guideLift && liftGuide(guideLift.id) ? (
         <LiftGuideModal
+          liftId={guideLift.id}
           liftName={guideLift.name}
           guide={liftGuide(guideLift.id)!}
           onClose={() => setGuideLift(null)}

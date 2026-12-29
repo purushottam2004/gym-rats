@@ -25,7 +25,16 @@ import {
   stepLoadKg,
 } from '../lib/liftLoadStep'
 import { localDate } from '../lib/localDate'
+import {
+  pendingDeletes,
+  pendingSets,
+  savedCatalog,
+  savedDay,
+  savedPriorSets,
+  withPendingSets,
+} from '../lib/offlineSets'
 import { setLogDefaults, type SetLogDefaults } from '../lib/setLogDefaults'
+import { weekdayFromDay } from '../lib/weekday'
 
 const SET_NUMBERS = [1, 2, 3, 4, 5] as const
 
@@ -37,9 +46,11 @@ export default function AddSetScreen() {
   const { day: dayParam } = useLocalSearchParams<{ day: string }>()
   const router = useRouter()
   const [day, setDay] = useState(() => dayParam || localDate())
-  const [lifts, setLifts] = useState<Lift[]>([])
-  const [muscles, setMuscles] = useState<Muscle[]>([])
-  const [liftId, setLiftId] = useState<string | null>(null)
+  const [lifts, setLifts] = useState<Lift[]>(() => savedCatalog(localStorage).lifts)
+  const [muscles, setMuscles] = useState<Muscle[]>(() => savedCatalog(localStorage).muscles)
+  const [liftId, setLiftId] = useState<string | null>(
+    () => savedCatalog(localStorage).lifts[0]?.id ?? null,
+  )
   const [setNumber, setSetNumber] = useState<(typeof SET_NUMBERS)[number]>(1)
   const [override, setOverride] = useState<SetLogDefaults | null>(null)
   const [overrideAttempt, setOverrideAttempt] = useState<number | null>(null)
@@ -63,9 +74,30 @@ export default function AddSetScreen() {
   )
 
   const sessionKey = `${userId ?? ''}:${liftId ?? ''}:${day}`
-  const todayReady = Boolean(userId && liftId && todayLoadedFor === sessionKey)
-  const needsPriorDay = todayReady && todaySets.length === 0
-  const priorReady = !needsPriorDay || priorLoadedFor === sessionKey
+  // What is saved here keeps the form usable without waiting for internet.
+  const saved = useMemo(() => {
+    if (!userId || !liftId) return null
+    const snapshot = savedDay(localStorage, userId, day, weekdayFromDay(day))
+    const sets = withPendingSets(
+      snapshot ?? { sets: [], planned: [] },
+      pendingSets(localStorage),
+      userId,
+      day,
+      pendingDeletes(localStorage),
+      savedCatalog(localStorage).lifts,
+    ).filter((row) => row.lift.id === liftId)
+    const prior = savedPriorSets(localStorage, userId, liftId, day)
+    return snapshot || sets.length > 0 || prior.length > 0 ? { sets, prior } : null
+  }, [userId, liftId, day])
+  const todayLoaded = todayLoadedFor === sessionKey
+  const priorLoaded = priorLoadedFor === sessionKey
+  const shownToday = useMemo(
+    () => (todayLoaded ? todaySets : (saved?.sets ?? [])),
+    [todayLoaded, todaySets, saved],
+  )
+  const todayReady = Boolean(userId && liftId && (todayLoaded || saved))
+  const needsPriorDay = todayReady && shownToday.length === 0
+  const priorReady = !needsPriorDay || priorLoaded || (saved?.prior.length ?? 0) > 0
   const defaultsPending = Boolean(liftId && userId) && (!todayReady || !priorReady)
 
   const loadStep = useMemo(
@@ -76,45 +108,70 @@ export default function AddSetScreen() {
   useEffect(() => {
     if (!userId || !liftId || !day) return
     let cancelled = false
+    const show = (rows: SetLog[]) => {
+      const all = withPendingSets(
+        { sets: rows, planned: [] },
+        pendingSets(localStorage),
+        userId,
+        day,
+        pendingDeletes(localStorage),
+        savedCatalog(localStorage).lifts,
+      )
+      setTodaySets(all.filter((row) => row.lift.id === liftId))
+      setTodayLoadedFor(sessionKey)
+    }
+    const showSaved = () =>
+      show(savedDay(localStorage, userId, day, weekdayFromDay(day))?.sets ?? [])
+    // Do not keep the form locked for a slow or missing connection.
+    const giveUp = setTimeout(showSaved, 2500)
     void loadSets(userId, day)
       .then((rows) => {
         if (cancelled) return
-        setTodaySets(rows.filter((row) => row.lift.id === liftId))
-        setTodayLoadedFor(sessionKey)
+        clearTimeout(giveUp)
+        show(rows)
       })
       .catch(() => {
         if (cancelled) return
-        setTodaySets([])
-        setTodayLoadedFor(sessionKey)
+        clearTimeout(giveUp)
+        showSaved()
       })
     return () => {
       cancelled = true
+      clearTimeout(giveUp)
     }
   }, [userId, liftId, day, sessionKey])
 
   useEffect(() => {
     if (!userId || !liftId || !day || !needsPriorDay) return
     let cancelled = false
+    const show = (rows: SetLog[]) => {
+      setPriorDaySets(rows)
+      setPriorLoadedFor(sessionKey)
+    }
+    const showSaved = () => show(savedPriorSets(localStorage, userId, liftId, day))
+    const giveUp = setTimeout(showSaved, 2500)
     void loadNearestPriorDayLiftSets(userId, liftId, day)
       .then((rows) => {
         if (cancelled) return
-        setPriorDaySets(rows)
-        setPriorLoadedFor(sessionKey)
+        clearTimeout(giveUp)
+        show(rows)
       })
       .catch(() => {
         if (cancelled) return
-        setPriorDaySets([])
-        setPriorLoadedFor(sessionKey)
+        clearTimeout(giveUp)
+        showSaved()
       })
     return () => {
       cancelled = true
+      clearTimeout(giveUp)
     }
   }, [userId, liftId, day, needsPriorDay, sessionKey])
 
   const defaults = useMemo(() => {
     if (!todayReady || !priorReady) return { reps: 0, loadKg: 0 }
-    return setLogDefaults(setNumber, todaySets, needsPriorDay ? priorDaySets : null)
-  }, [todayReady, priorReady, setNumber, todaySets, needsPriorDay, priorDaySets])
+    const prior = priorLoaded ? priorDaySets : (saved?.prior ?? [])
+    return setLogDefaults(setNumber, shownToday, needsPriorDay ? prior : null)
+  }, [todayReady, priorReady, priorLoaded, saved, setNumber, shownToday, needsPriorDay, priorDaySets])
 
   const activeOverride = overrideAttempt === setNumber ? override : null
   const reps = activeOverride?.reps ?? defaults.reps

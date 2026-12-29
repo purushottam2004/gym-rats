@@ -1,6 +1,7 @@
 import 'expo-sqlite/localStorage/install'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { AppState, Platform } from 'react-native'
+import { parseStoredSession } from './storedSession'
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost'])
 
@@ -70,4 +71,16 @@ export function getSupabaseClient(): SupabaseClient {
   }
 
   return cachedClient
+}
+
+/** The signed-in session saved on this device, without any network call. */
+export function storedSession(): Session | null {
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL
+  if (!url) return null
+  try {
+    const project = new URL(url).hostname.split('.')[0]
+    return parseStoredSession<Session>(localStorage.getItem(`sb-${project}-auth-token`))
+  } catch {
+    return null
+  }
 }

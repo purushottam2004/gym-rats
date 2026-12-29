@@ -1,7 +1,8 @@
 import { Image } from 'expo-image'
 import { X } from 'lucide-react-native'
 import { useRef, useState } from 'react'
-import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { formVideoUrl } from '../lib/formVideos'
 import { liftViewKey, muscleList, type LiftGuide, type MuscleKey } from '../lib/liftGuide'
 import {
   LIFT_VIEWS,
@@ -96,16 +97,18 @@ function MuscleLine({ color, title, keys }: { color: string; title: string; keys
 }
 
 type Props = {
+  liftId: string
   liftName: string
   guide: LiftGuide
   onClose: () => void
 }
 
-export function LiftGuideModal({ liftName, guide, onClose }: Props) {
+export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
   const screen = useScreenStyles()
   const { colors } = useTheme()
   const source = LIFT_VIEWS[liftViewKey(guide)]
   const muscles = [...guide.main, ...guide.helpers]
+  const video = formVideoUrl(liftId)
 
   return (
     <Modal animationType="fade" transparent visible onRequestClose={onClose}>
@@ -121,6 +124,18 @@ export function LiftGuideModal({ liftName, guide, onClose }: Props) {
           </View>
           <ScrollView style={screen.modalScroll}>
             <View style={{ gap: 12 }}>
+              {video ? (
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => void Linking.openURL(video)}
+                  style={screen.save}
+                >
+                  <Text style={screen.buttonText}>Watch form video</Text>
+                </Pressable>
+              ) : null}
+              {video ? (
+                <Text style={screen.muted}>By @brofixesform on Instagram. Needs internet.</Text>
+              ) : null}
               {source ? (
                 <RotatingBody source={source} label={`3D body showing the muscles ${liftName} trains`} />
               ) : null}

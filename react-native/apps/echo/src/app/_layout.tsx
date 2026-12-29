@@ -1,12 +1,14 @@
 import { Stack, useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
-import { Text, View } from 'react-native'
+import { AppState, Platform, Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
 import { FeatureUpdatesProvider } from '../auth/FeatureUpdatesProvider'
 import { BrandLoader } from '../components/BrandLoader'
 import { FeatureUpdateNotifier } from '../components/FeatureUpdateNotifier'
 import { NutrientReminderNotifier } from '../components/NutrientReminderNotifier'
 import { OtaUpdateNotifier } from '../components/OtaUpdateNotifier'
+import { syncPendingSets } from '../lib/gym'
+import { registerOfflineWeb } from '../lib/offlineWeb'
 import { ThemeProvider, useScreenStyles } from '../theme/ThemeProvider'
 
 function Navigation() {
@@ -14,6 +16,25 @@ function Navigation() {
   const { ready, session, passwordRecovery, configError } = useAuth()
   const segments = useSegments()
   const router = useRouter()
+  const userId = session?.user.id
+
+  // Send sets logged without internet as soon as there is a connection again.
+  useEffect(() => {
+    if (!userId) return
+    const sync = () => void syncPendingSets()
+    sync()
+    const timer = setInterval(sync, 15_000)
+    const app = AppState.addEventListener('change', (state) => {
+      if (state === 'active') sync()
+    })
+    const web = Platform.OS === 'web' && typeof window !== 'undefined' ? window : null
+    web?.addEventListener('online', sync)
+    return () => {
+      clearInterval(timer)
+      app.remove()
+      web?.removeEventListener('online', sync)
+    }
+  }, [userId])
 
   useEffect(() => {
     if (!ready || configError) return
@@ -94,6 +115,8 @@ function Navigation() {
 }
 
 export default function RootLayout() {
+  useEffect(() => registerOfflineWeb(), [])
+
   return (
     <ThemeProvider>
       <AuthProvider>
