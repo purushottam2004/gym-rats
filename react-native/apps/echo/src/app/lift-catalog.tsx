@@ -4,6 +4,8 @@ import { Pressable, Text, View } from 'react-native'
 import { Avatar } from '../components/Avatar'
 import { LoadingBlock } from '../components/BrandLoader'
 import { ConfirmModal } from '../components/ConfirmModal'
+import { InfoButton } from '../components/InfoButton'
+import { LiftGuideModal } from '../components/LiftGuideModal'
 import { PhotoLightbox } from '../components/PhotoLightbox'
 import { Screen } from '../components/Screen'
 import { Toast, type ToastKind } from '../components/Toast'
@@ -17,6 +19,7 @@ import {
   type Muscle,
 } from '../lib/gym'
 import { liftCatalogGroups } from '../lib/liftCatalog'
+import { liftGuide } from '../lib/liftGuide'
 import { useScreenStyles } from '../theme/ThemeProvider'
 
 export default function LiftCatalogScreen() {
@@ -28,6 +31,7 @@ export default function LiftCatalogScreen() {
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Lift | null>(null)
   const [lightboxLift, setLightboxLift] = useState<Lift | null>(null)
+  const [guideFor, setGuideFor] = useState<{ id: string; name: string } | null>(null)
   const [toast, setToast] = useState<{ kind: ToastKind; message: string } | null>(null)
 
   const load = useCallback(async () => {
@@ -50,6 +54,7 @@ export default function LiftCatalogScreen() {
   )
 
   const groups = useMemo(() => liftCatalogGroups(lifts, muscles), [lifts, muscles])
+  const openGuide = guideFor ? liftGuide(guideFor.id) : null
 
   async function confirmDelete() {
     const lift = pendingDelete
@@ -152,6 +157,7 @@ export default function LiftCatalogScreen() {
                       </Pressable>
                     </View>
                     <View style={screen.choiceTrail}>
+                      {liftGuide(lift.id) ? <InfoButton onPress={() => setGuideFor(lift)} /> : null}
                       <TrashButton
                         onPress={() =>
                           setPendingDelete({
@@ -181,6 +187,9 @@ export default function LiftCatalogScreen() {
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => void confirmDelete()}
       />
+      {guideFor && openGuide ? (
+        <LiftGuideModal liftName={guideFor.name} guide={openGuide} onClose={() => setGuideFor(null)} />
+      ) : null}
       <PhotoLightbox
         visible={lightboxLift !== null}
         bucket="lift-images"

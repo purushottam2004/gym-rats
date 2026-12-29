@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { X } from 'lucide-react-native'
 import { useRef, useState } from 'react'
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { liftViewKey, muscleList, type LiftGuide, type MuscleKey } from '../lib/liftGuide'
 import {
   LIFT_VIEWS,
@@ -21,13 +21,6 @@ const DRAG_STEP = 9
 const MAIN_COLOR = '#d7261e'
 const HELPER_COLOR = '#f5a524'
 const VIEW_BACKGROUND = '#f5f5f4'
-const SIDES = [
-  { label: 'Front', frame: 0 },
-  { label: 'Right', frame: FRAMES / 4 },
-  { label: 'Back', frame: FRAMES / 2 },
-  { label: 'Left', frame: (FRAMES * 3) / 4 },
-]
-
 function RotatingBody({ source, label }: { source: number; label: string }) {
   const screen = useScreenStyles()
   const [frame, setFrame] = useState(0)
@@ -68,6 +61,8 @@ function RotatingBody({ source, label }: { source: number; label: string }) {
           overflow: 'hidden',
           borderRadius: 12,
           backgroundColor: VIEW_BACKGROUND,
+          // On phone browsers, leave only up/down swipes to the page.
+          ...(Platform.OS === 'web' ? ({ touchAction: 'pan-y', userSelect: 'none' } as object) : null),
         }}
       >
         <Image
@@ -82,24 +77,7 @@ function RotatingBody({ source, label }: { source: number; label: string }) {
           }}
         />
       </View>
-      <Text style={screen.muted}>Drag sideways to turn</Text>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {SIDES.map((side) => (
-          <Pressable
-            key={side.label}
-            accessibilityRole="button"
-            accessibilityState={{ selected: frame === side.frame }}
-            onPress={() => turnTo(side.frame)}
-            style={({ pressed }) => [
-              screen.secondaryButton,
-              { paddingHorizontal: 12 },
-              (pressed || frame === side.frame) && screen.rowPressed,
-            ]}
-          >
-            <Text style={screen.secondaryButtonText}>{side.label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Text style={screen.muted}>Swipe left or right to turn</Text>
     </View>
   )
 }
