@@ -3,6 +3,9 @@ import { Play, X } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import { Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { formVideo } from '../lib/formVideos'
+import { isAssisted } from '../lib/liftProgress'
+import { useLiftHistory } from '../lib/useLiftHistory'
+import { LiftProgress } from './LiftProgress'
 import { liftViewKey, muscleList, type LiftGuide, type MuscleKey } from '../lib/liftGuide'
 import {
   LIFT_VIEWS,
@@ -99,15 +102,20 @@ function MuscleLine({ color, title, keys }: { color: string; title: string; keys
 type Props = {
   liftId: string
   liftName: string
-  guide: LiftGuide
+  /** Null for lifts that have no muscle guide. */
+  guide: LiftGuide | null
   onClose: () => void
 }
 
 export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
   const screen = useScreenStyles()
   const { colors } = useTheme()
-  const source = LIFT_VIEWS[liftViewKey(guide)]
-  const muscles = [...guide.main, ...guide.helpers]
+  const source = guide ? LIFT_VIEWS[liftViewKey(guide)] : undefined
+  const muscles = guide ? [...guide.main, ...guide.helpers] : []
+  const history = useLiftHistory(liftId)
+  const [picked, setPicked] = useState<'progress' | 'form' | null>(null)
+  // Your records first, once there are any.
+  const tab = picked ?? (history.sets.length > 0 ? 'progress' : 'form')
   const video = formVideo(liftId)
 
   return (
@@ -122,7 +130,34 @@ export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
               <X color={colors.textMuted} size={22} strokeWidth={1.75} />
             </Pressable>
           </View>
+          <View style={{ flexDirection: 'row', gap: 4, backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 3 }}>
+            {(
+              [
+                ['progress', 'My progress'],
+                ['form', 'Form and muscles'],
+              ] as const
+            ).map(([key, title]) => (
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityState={{ selected: tab === key }}
+                key={key}
+                onPress={() => setPicked(key)}
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  paddingVertical: 6,
+                  borderRadius: 8,
+                  backgroundColor: tab === key ? colors.surface : 'transparent',
+                }}
+              >
+                <Text style={tab === key ? screen.rowTitle : screen.muted}>{title}</Text>
+              </Pressable>
+            ))}
+          </View>
           <ScrollView style={screen.modalScroll}>
+            {tab === 'progress' ? (
+              <LiftProgress sets={history.sets} loading={history.loading} assisted={isAssisted(liftName)} />
+            ) : (
             <View style={{ gap: 12 }}>
               {source ? (
                 <RotatingBody source={source} label={`3D body showing the muscles ${liftName} trains`} />
@@ -143,8 +178,14 @@ export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
                 </Pressable>
               ) : null}
               <View style={{ gap: 6 }}>
-                <MuscleLine color={MAIN_COLOR} title="Main" keys={guide.main} />
-                <MuscleLine color={HELPER_COLOR} title="Helpers" keys={guide.helpers} />
+                {guide ? (
+                  <>
+                    <MuscleLine color={MAIN_COLOR} title="Main" keys={guide.main} />
+                    <MuscleLine color={HELPER_COLOR} title="Helpers" keys={guide.helpers} />
+                  </>
+                ) : (
+                  <Text style={screen.muted}>No muscle guide for this lift yet.</Text>
+                )}
                 {muscles.includes('lats') ? (
                   <Text style={screen.muted}>The 3D model has no lats, so they are not shaded.</Text>
                 ) : null}
@@ -157,6 +198,7 @@ export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
                 3D anatomy: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 JP.
               </Text>
             </View>
+            )}
           </ScrollView>
         </View>
       </View>

@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from 're
 import { useAuth } from '../auth/AuthProvider'
 import { loadNearestPriorDayLiftSets, logSet, type SetLog } from '../lib/gym'
 import { savedPriorSets } from '../lib/offlineSets'
+import { LiftLastTime } from './LiftLastTime'
 import {
   formatLoadKg,
   type LiftLoadStep,
@@ -144,6 +145,7 @@ export function AddSetModal({
         <View style={screen.confirmCard}>
           <Text style={screen.sectionTitle}>Add a set</Text>
           <Text style={screen.body}>{liftName}</Text>
+          <LiftLastTime liftId={liftId} liftName={liftName} day={day} />
           <Text style={screen.label}>Set Number</Text>
           <View style={screen.setNumberRow}>
             {SET_NUMBERS.map((n) => {

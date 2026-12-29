@@ -4,6 +4,7 @@
  * Pure module (storage is passed in) so node:test can load it.
  */
 import type { Lift, Muscle, SetLog } from './gym'
+import type { HistorySet } from './liftProgress'
 
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>
 
@@ -107,6 +108,37 @@ export function savedDay(
 
 export function savePriorSets(store: KeyValueStore, userId: string, liftId: string, sets: SetLog[]): void {
   write(store, priorKey(userId, liftId), sets)
+}
+
+const historyKey = (userId: string) => `gymrats.lifts.history.${userId}`
+
+export function saveHistory(store: KeyValueStore, userId: string, sets: HistorySet[]): void {
+  write(store, historyKey(userId), sets)
+}
+
+export function savedHistory(store: KeyValueStore, userId: string): HistorySet[] {
+  return read<HistorySet[]>(store, historyKey(userId)) ?? []
+}
+
+const asHistory = (item: PendingSet): HistorySet => ({
+  id: item.id,
+  liftId: item.liftId,
+  day: item.day,
+  attempt: item.attempt,
+  reps: item.reps,
+  loadKg: item.loadKg,
+  createdAt: item.createdAt,
+})
+
+/** One lift's sets: saved history plus unsent sets, minus deleted ones. */
+export function liftHistory(store: KeyValueStore, userId: string, liftId: string): HistorySet[] {
+  const saved = savedHistory(store, userId)
+  const have = new Set(saved.map((set) => set.id))
+  const gone = new Set(pendingDeletes(store).map((item) => item.id))
+  const waiting = pendingSets(store)
+    .filter((item) => item.userId === userId && !have.has(item.id))
+    .map(asHistory)
+  return [...saved, ...waiting].filter((set) => set.liftId === liftId && !gone.has(set.id))
 }
 
 /** Saved "last time" sets for a lift, only if they are from before `day`. */
@@ -224,6 +256,10 @@ export async function sendPendingSets(
           })),
         })
       }
+      const history = savedHistory(store, userId)
+      if (!history.some((set) => set.id === item.id)) {
+        saveHistory(store, userId, [...history, asHistory(item)])
+      }
       removePendingSet(store, item.id)
       sent += 1
     } else if (result.offline) {
@@ -254,6 +290,7 @@ export async function sendPendingDeletes(
           sets: snapshot.sets.filter((set) => set.id !== item.id),
         })
       }
+      saveHistory(store, userId, savedHistory(store, userId).filter((set) => set.id !== item.id))
       sent += 1
     }
     write(store, DELETE_QUEUE_KEY, pendingDeletes(store).filter((row) => row.id !== item.id))

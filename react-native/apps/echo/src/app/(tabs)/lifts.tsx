@@ -34,6 +34,7 @@ import {
   publicImageUrl,
   saveWeekForOffline,
   syncPendingSets,
+  takeNewRecord,
   type Lift,
   type SetLog,
 } from '../../lib/gym'
@@ -168,6 +169,9 @@ export default function LiftsScreen() {
       setLoadSteps(loadLiftLoadSteps())
       void syncPendingSets()
       void load()
+      // A record set on the add-set screen is announced on the way back.
+      const record = takeNewRecord()
+      if (record) setToast({ kind: 'success', message: record })
     }, [load]),
   )
 
@@ -333,7 +337,7 @@ export default function LiftsScreen() {
                   <Text numberOfLines={1} style={[screen.muted, { flexShrink: 1 }]}>
                     {lift.name}
                   </Text>
-                  {liftGuide(lift.id) ? <InfoButton onPress={() => setGuideLift(lift)} /> : null}
+                  <InfoButton onPress={() => setGuideLift(lift)} />
                 </View>
                 <Pressable
                   accessibilityLabel={`Add set for ${lift.name}`}
@@ -390,16 +394,16 @@ export default function LiftsScreen() {
           onCancel={() => setAddTarget(null)}
           onSaved={() => {
             setAddTarget(null)
-            setToast({ kind: 'success', message: 'Set added' })
+            setToast({ kind: 'success', message: takeNewRecord() ?? 'Set added' })
             void load()
           }}
         />
       ) : null}
-      {guideLift && liftGuide(guideLift.id) ? (
+      {guideLift ? (
         <LiftGuideModal
           liftId={guideLift.id}
           liftName={guideLift.name}
-          guide={liftGuide(guideLift.id)!}
+          guide={liftGuide(guideLift.id)}
           onClose={() => setGuideLift(null)}
         />
       ) : null}

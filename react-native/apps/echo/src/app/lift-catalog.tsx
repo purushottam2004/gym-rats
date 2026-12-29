@@ -158,7 +158,7 @@ export default function LiftCatalogScreen() {
                       </Pressable>
                     </View>
                     <View style={screen.choiceTrail}>
-                      {liftGuide(lift.id) ? <InfoButton onPress={() => setGuideFor(lift)} /> : null}
+                      <InfoButton onPress={() => setGuideFor(lift)} />
                       <TrashButton
                         onPress={() =>
                           setPendingDelete({
@@ -188,7 +188,7 @@ export default function LiftCatalogScreen() {
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => void confirmDelete()}
       />
-      {guideFor && openGuide ? (
+      {guideFor ? (
         <LiftGuideModal
           liftId={guideFor.id}
           liftName={guideFor.name}

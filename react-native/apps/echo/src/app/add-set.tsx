@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useAuth } from '../auth/AuthProvider'
 import { DayControls } from '../components/DayControls'
+import { LiftLastTime } from '../components/LiftLastTime'
 import { NumberStepper } from '../components/NumberStepper'
 import { Screen } from '../components/Screen'
 import { useScreenStyles, useTheme } from '../theme/ThemeProvider'
@@ -243,6 +244,11 @@ export default function AddSetScreen() {
           >
             <Text style={screen.addText}>New lift</Text>
           </Pressable>
+          <LiftLastTime
+            liftId={liftId}
+            liftName={lifts.find((lift) => lift.id === liftId)?.name ?? ''}
+            day={day}
+          />
           <Text style={screen.label}>Set Number</Text>
           <View style={screen.setNumberRow}>
             {SET_NUMBERS.map((n) => {

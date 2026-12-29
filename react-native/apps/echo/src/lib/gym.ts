@@ -6,6 +6,8 @@ import { getSupabaseClient, storedSession } from './supabase'
 import { isTransientNetworkError } from './networkError'
 import {
   deleteSetOffline,
+  liftHistory,
+  saveHistory,
   queueLift,
   queueSet,
   saveCatalog,
@@ -21,6 +23,7 @@ import {
   type PendingSet,
   type SendResult,
 } from './offlineSets'
+import { isAssisted, newRecord, type HistorySet } from './liftProgress'
 import {
   habitComplete,
   habitDoneOnDay,
@@ -990,7 +993,7 @@ export async function logSet(input: {
 }): Promise<void> {
   const userId = storedSession()?.user.id
   if (!userId) throw new Error('Not signed in')
-  queueSet(localStorage, {
+  const item: PendingSet = {
     id: randomFileId(),
     userId,
     liftId: input.liftId,
@@ -999,9 +1002,25 @@ export async function logSet(input: {
     reps: input.reps,
     loadKg: input.loadKg,
     createdAt: new Date().toISOString(),
-  })
+  }
+  const lift = savedCatalog(localStorage).lifts.find((row) => row.id === input.liftId)
+  recordMessage = newRecord(
+    liftHistory(localStorage, userId, input.liftId),
+    item,
+    isAssisted(lift?.name ?? ''),
+  )
+  queueSet(localStorage, item)
   notifySetsChanged()
   void syncPendingSets()
+}
+
+let recordMessage: string | null = null
+
+/** The record set by the last save, if any; reading clears it. */
+export function takeNewRecord(): string | null {
+  const message = recordMessage
+  recordMessage = null
+  return message
 }
 
 const setListeners = new Set<() => void>()
@@ -1078,24 +1097,68 @@ export async function syncPendingSets(): Promise<void> {
   }
 }
 
+let historyLoad: Promise<void> | null = null
+
+/** Saves all of this person's sets, for graphs and records without internet. */
+export function loadSetHistory(userId: string): Promise<void> {
+  historyLoad ??= fetchSetHistory(userId).finally(() => {
+    historyLoad = null
+  })
+  return historyLoad
+}
+
+async function fetchSetHistory(userId: string): Promise<void> {
+  const sets: HistorySet[] = []
+  // The server returns at most 1000 rows at a time.
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db()
+      .from('sets')
+      .select('id, lift_id, logged_on, attempt, reps, load_kg, created_at')
+      .eq('user_id', userId)
+      .order('created_at')
+      .order('id')
+      .range(from, from + 999)
+    fail(error)
+    for (const row of data ?? []) {
+      sets.push({
+        id: row.id as string,
+        liftId: row.lift_id as string,
+        day: row.logged_on as string,
+        attempt: row.attempt as number,
+        reps: row.reps as number,
+        loadKg: Number(row.load_kg),
+        createdAt: row.created_at as string,
+      })
+    }
+    if ((data?.length ?? 0) < 1000) break
+  }
+  saveHistory(localStorage, userId, sets)
+}
+
 /** Saves each lift's most recent earlier day, for the form's defaults. */
 async function saveRecentSets(userId: string, day: string): Promise<void> {
-  const { data, error } = await db()
-    .from('sets')
-    .select(`id, attempt, reps, load_kg, logged_on, created_at, lift:lifts!sets_lift_id_fkey(${LIFT_SELECT})`)
-    .eq('user_id', userId)
-    .lt('logged_on', day)
-    .order('logged_on', { ascending: false })
-    .limit(1000)
-  fail(error)
-  const byLift = new Map<string, SetLog[]>()
-  for (const row of (data ?? []) as unknown as SetLog[]) {
-    const sets = byLift.get(row.lift.id) ?? []
-    if (sets.length === 0 || sets[0]!.logged_on === row.logged_on) {
-      byLift.set(row.lift.id, [...sets, { ...row, load_kg: Number(row.load_kg) }])
-    }
+  await loadSetHistory(userId)
+  for (const lift of savedCatalog(localStorage).lifts) {
+    const earlier = liftHistory(localStorage, userId, lift.id).filter((set) => set.day < day)
+    const latest = earlier.reduce((max, set) => (set.day > max ? set.day : max), '')
+    if (!latest) continue
+    savePriorSets(
+      localStorage,
+      userId,
+      lift.id,
+      earlier
+        .filter((set) => set.day === latest)
+        .map((set) => ({
+          id: set.id,
+          attempt: set.attempt,
+          reps: set.reps,
+          load_kg: set.loadKg,
+          logged_on: set.day,
+          created_at: set.createdAt,
+          lift,
+        })),
+    )
   }
-  for (const [liftId, sets] of byLift) savePriorSets(localStorage, userId, liftId, sets)
 }
 
 let weekSavedAt = 0
@@ -1126,7 +1189,8 @@ export async function saveWeekForOffline(
     for (const lift of lifts.values()) {
       if (lift.image_path) savePicture(lift.image_path)
     }
-    await Promise.all([loadLifts(), loadMuscles(), saveRecentSets(userId, day)])
+    await Promise.all([loadLifts(), loadMuscles()])
+    await saveRecentSets(userId, day)
   } catch {
     weekSavedAt = 0
   }
