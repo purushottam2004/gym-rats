@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg'
-import { liftProgress, setsText, type HistorySet, type Session } from '../lib/liftProgress'
+import { liftProgress, setText, setsText, type HistorySet, type Session } from '../lib/liftProgress'
 import { useScreenStyles, useTheme } from '../theme/ThemeProvider'
 
 type Metric = 'strength' | 'weight' | 'total'
@@ -76,9 +76,47 @@ function Tile({ title, value, note }: { title: string; value: string; note: stri
   )
 }
 
-type Props = { sets: HistorySet[]; loading: boolean; assisted: boolean }
+type Props = { sets: HistorySet[]; loading: boolean; assisted: boolean; cardio: boolean }
 
-export function LiftProgress({ sets, loading, assisted }: Props) {
+/** Time walked per day; weights and records do not apply. */
+function CardioProgress({ sets }: { sets: HistorySet[] }) {
+  const screen = useScreenStyles()
+  const { colors } = useTheme()
+  const [count, setCount] = useState(PAGE)
+  const sessions = liftProgress(sets)!.sessions
+  const minutes = (s: Session) => s.sets.reduce((sum, set) => sum + (set.minutes ?? 0), 0)
+
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        <Tile title="Longest day" value={`${Math.max(...sessions.map(minutes))} min`} note="all sets" />
+        <Tile title="Total" value={`${sessions.reduce((sum, s) => sum + minutes(s), 0)} min`} note="all time" />
+        <Tile title="Walked" value={`${sessions.length}`} note={sessions.length === 1 ? 'day' : 'days'} />
+      </View>
+      <View>
+        <Graph sessions={sessions} value={minutes} unit="min" />
+        <Text style={[screen.muted, { fontSize: 12 }]}>Minutes each day.</Text>
+      </View>
+      {sessions.slice(0, count).map((session) => (
+        <View key={session.day} style={{ borderTopWidth: 1, borderTopColor: colors.borderSubtle, paddingTop: 8, gap: 2 }}>
+          <Text style={screen.rowTitle}>{sessionDate(session.day)}</Text>
+          {session.sets.map((set) => (
+            <Text key={set.id} style={screen.muted}>{setText(set)}</Text>
+          ))}
+        </View>
+      ))}
+      {sessions.length > count ? (
+        <Pressable accessibilityRole="button" onPress={() => setCount(count + PAGE)}>
+          <Text style={{ color: colors.accent }}>Show older</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  )
+}
+
+export function LiftProgress({ sets: all, loading, assisted, cardio }: Props) {
+  // Treadmill entries made before time was recorded have nothing to show here.
+  const sets = cardio ? all.filter((set) => set.minutes != null) : all
   const screen = useScreenStyles()
   const { colors } = useTheme()
   const [picked, setPicked] = useState<Metric>('strength')
@@ -92,6 +130,8 @@ export function LiftProgress({ sets, loading, assisted }: Props) {
       </Text>
     )
   }
+
+  if (cardio) return <CardioProgress sets={sets} />
 
   const { sessions, best, weighted, change } = progress
   const heaviest = assisted

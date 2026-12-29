@@ -5,6 +5,8 @@ import { Pressable, Text, View } from 'react-native'
 import { useAuth } from '../auth/AuthProvider'
 import { DayControls } from '../components/DayControls'
 import { LiftLastTime } from '../components/LiftLastTime'
+import { CardioFields } from '../components/CardioFields'
+import { cardioDefaults, isCardio, type Cardio } from '../lib/liftProgress'
 import { NumberStepper } from '../components/NumberStepper'
 import { Screen } from '../components/Screen'
 import { useScreenStyles, useTheme } from '../theme/ThemeProvider'
@@ -178,16 +180,23 @@ export default function AddSetScreen() {
   const reps = activeOverride?.reps ?? defaults.reps
   const loadKg = activeOverride?.loadKg ?? defaults.loadKg
 
+  const selectedName = lifts.find((lift) => lift.id === liftId)?.name ?? ''
+  const cardio = isCardio(selectedName)
+  const [walkDraft, setWalkDraft] = useState<Cardio | null>(null)
+  const walk = walkDraft ?? cardioDefaults(setNumber, shownToday, priorLoaded ? priorDaySets : (saved?.prior ?? []))
+
   const groups = useMemo(() => liftCatalogGroupsWithLifts(lifts, muscles), [lifts, muscles])
 
   function selectLift(nextLiftId: string) {
     setOverride(null)
+    setWalkDraft(null)
     setOverrideAttempt(null)
     setLiftId(nextLiftId)
   }
 
   function selectSetNumber(next: (typeof SET_NUMBERS)[number]) {
     setOverride(null)
+    setWalkDraft(null)
     setOverrideAttempt(null)
     setSetNumber(next)
   }
@@ -202,16 +211,21 @@ export default function AddSetScreen() {
       setError('Pick a lift and day first')
       return
     }
-    if (!Number.isInteger(reps) || reps < 1) {
+    if (!cardio && (!Number.isInteger(reps) || reps < 1)) {
       setError('Reps are a whole number, 1 or more')
       return
     }
-    if (!(loadKg >= 0)) {
+    if (!cardio && !(loadKg >= 0)) {
       setError('Kilograms cannot be negative')
       return
     }
     try {
-      await logSet({ liftId, day, attempt: setNumber, reps, loadKg })
+      await logSet({
+        liftId,
+        day,
+        attempt: setNumber,
+        ...(cardio ? { reps: 1, loadKg: 0, cardio: walk } : { reps, loadKg }),
+      })
       router.back()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save')
@@ -229,6 +243,7 @@ export default function AddSetScreen() {
             day={day}
             onChange={(next) => {
               setOverride(null)
+              setWalkDraft(null)
               setOverrideAttempt(null)
               setDay(next)
             }}
@@ -246,7 +261,7 @@ export default function AddSetScreen() {
           </Pressable>
           <LiftLastTime
             liftId={liftId}
-            liftName={lifts.find((lift) => lift.id === liftId)?.name ?? ''}
+            liftName={selectedName}
             day={day}
           />
           <Text style={screen.label}>Set Number</Text>
@@ -278,30 +293,34 @@ export default function AddSetScreen() {
               )
             })}
           </View>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={screen.label}>Reps</Text>
-              <NumberStepper
-                accessibilityLabel="Reps"
-                decrementDisabled={reps <= 0}
-                disabled={defaultsPending}
-                onDecrement={() => writeDraft({ reps: Math.max(0, reps - 1), loadKg })}
-                onIncrement={() => writeDraft({ reps: reps + 1, loadKg })}
-                valueLabel={String(reps)}
-              />
+          {cardio ? (
+            <CardioFields value={walk} disabled={defaultsPending} onChange={setWalkDraft} />
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={screen.label}>Reps</Text>
+                <NumberStepper
+                  accessibilityLabel="Reps"
+                  decrementDisabled={reps <= 0}
+                  disabled={defaultsPending}
+                  onDecrement={() => writeDraft({ reps: Math.max(0, reps - 1), loadKg })}
+                  onIncrement={() => writeDraft({ reps: reps + 1, loadKg })}
+                  valueLabel={String(reps)}
+                />
+              </View>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={screen.label}>Kilograms</Text>
+                <NumberStepper
+                  accessibilityLabel="Kilograms"
+                  decrementDisabled={loadKg <= 0}
+                  disabled={defaultsPending}
+                  onDecrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, -loadStep) })}
+                  onIncrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, loadStep) })}
+                  valueLabel={formatLoadKg(loadKg)}
+                />
+              </View>
             </View>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={screen.label}>Kilograms</Text>
-              <NumberStepper
-                accessibilityLabel="Kilograms"
-                decrementDisabled={loadKg <= 0}
-                disabled={defaultsPending}
-                onDecrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, -loadStep) })}
-                onIncrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, loadStep) })}
-                valueLabel={formatLoadKg(loadKg)}
-              />
-            </View>
-          </View>
+          )}
           {error ? <Text style={screen.error}>{error}</Text> : null}
           <Pressable
             disabled={defaultsPending}

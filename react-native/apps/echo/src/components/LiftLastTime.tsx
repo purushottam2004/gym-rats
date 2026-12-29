@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native'
-import { bestOf, isAssisted, liftProgress, setText, setsText } from '../lib/liftProgress'
+import { isCardio, bestOf, isAssisted, liftProgress, setText, setsText } from '../lib/liftProgress'
 import { useLiftHistory } from '../lib/useLiftHistory'
 import { useScreenStyles, useTheme } from '../theme/ThemeProvider'
 import { sessionDate } from './LiftProgress'
@@ -14,7 +14,9 @@ export function LiftLastTime({ liftId, liftName, day }: Props) {
   const assisted = isAssisted(liftName)
   const best = bestOf(sets, assisted)
   const last = liftProgress(sets.filter((set) => set.day < day), assisted)?.sessions[0]
-  if (!best) return null
+  // Walking has no record to beat.
+  const cardio = isCardio(liftName)
+  if (!best || (cardio && !last)) return null
 
   return (
     <View style={{ backgroundColor: colors.accentSoft, borderRadius: 10, padding: 10, gap: 2 }}>
@@ -23,7 +25,7 @@ export function LiftLastTime({ liftId, liftName, day }: Props) {
           Last time ({sessionDate(last.day)}): {setsText(last.sets)}
         </Text>
       ) : null}
-      <Text style={screen.body}>Record: {setText(best)}</Text>
+      {cardio ? null : <Text style={screen.body}>Record: {setText(best)}</Text>}
     </View>
   )
 }

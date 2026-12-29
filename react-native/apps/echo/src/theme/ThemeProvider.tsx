@@ -74,9 +74,6 @@ function syncWebPage(background: string) {
     #root {
       height: 100%;
     }
-    div {
-      overscroll-behavior: contain;
-    }
   `
 }
 

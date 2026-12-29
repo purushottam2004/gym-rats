@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { useAuth } from '../../auth/AuthProvider'
 import { AddSetModal } from '../../components/AddSetModal'
+import { cardioOf, cardioText } from '../../lib/liftProgress'
 import { Avatar } from '../../components/Avatar'
 import { BusyOverlay, LoadingBlock } from '../../components/BrandLoader'
 import { DayControls } from '../../components/DayControls'
@@ -360,7 +361,9 @@ export default function LiftsScreen() {
                 <View key={row.id} style={screen.row}>
                   <View style={[screen.rowMain, screen.setLabelRow]}>
                     <OrdinalNumber value={row.attempt} />
-                    <Text style={screen.rowTitle}>{row.reps} reps</Text>
+                    <Text style={[screen.rowTitle, { flexShrink: 1 }]}>
+                      {cardioOf(row) ? cardioText(cardioOf(row)!) : `${row.reps} reps`}
+                    </Text>
                     {row.pending ? (
                       <Text numberOfLines={1} style={[screen.muted, { flexShrink: 1 }]}>
                         {row.pending === 'waiting' ? 'not synced' : `not saved: ${row.pending}`}
@@ -368,10 +371,10 @@ export default function LiftsScreen() {
                     ) : null}
                   </View>
                   <View style={screen.choiceTrail}>
-                    <Text style={screen.rowMeta}>{row.load_kg} kg</Text>
+                    {cardioOf(row) ? null : <Text style={screen.rowMeta}>{row.load_kg} kg</Text>}
                     <DeleteConfirmButton
                       title="Delete set?"
-                      message={`Remove ${row.attempt}${ordinalSuffix(row.attempt)} set (${row.reps} reps · ${row.load_kg} kg)?`}
+                      message={`Remove ${row.attempt}${ordinalSuffix(row.attempt)} set (${cardioOf(row) ? cardioText(cardioOf(row)!) : `${row.reps} reps · ${row.load_kg} kg`})?`}
                       onConfirm={() => deleteSetAnytime({ id: row.id, day: row.logged_on })}
                     />
                   </View>

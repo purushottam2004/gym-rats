@@ -12,6 +12,8 @@ import {
 import { type SetAttempt } from '../lib/nextSetAttempt'
 import { setLogDefaults, type SetLogDefaults } from '../lib/setLogDefaults'
 import { useScreenStyles } from '../theme/ThemeProvider'
+import { CardioFields } from './CardioFields'
+import { cardioDefaults, isCardio, type Cardio } from '../lib/liftProgress'
 import { NumberStepper } from './NumberStepper'
 
 const SET_NUMBERS = [1, 2, 3, 4, 5] as const
@@ -101,8 +103,13 @@ export function AddSetModal({
   const loadKg = activeOverride?.loadKg ?? defaults.loadKg
   const controlsBusy = busy || defaultsPending
 
+  const cardio = isCardio(liftName)
+  const [walkDraft, setWalkDraft] = useState<Cardio | null>(null)
+  const walk = walkDraft ?? cardioDefaults(setNumber, todaySets, priorLoaded ? priorDaySets : savedPrior)
+
   function selectSetNumber(next: SetAttempt) {
     setOverride(null)
+    setWalkDraft(null)
     setOverrideAttempt(null)
     setSetNumber(next)
   }
@@ -117,17 +124,22 @@ export function AddSetModal({
       setError('Pick a lift and day first')
       return
     }
-    if (!Number.isInteger(reps) || reps < 1) {
+    if (!cardio && (!Number.isInteger(reps) || reps < 1)) {
       setError('Reps are a whole number, 1 or more')
       return
     }
-    if (!(loadKg >= 0)) {
+    if (!cardio && !(loadKg >= 0)) {
       setError('Kilograms cannot be negative')
       return
     }
     setBusy(true)
     try {
-      await logSet({ liftId, day, attempt: setNumber, reps, loadKg })
+      await logSet({
+        liftId,
+        day,
+        attempt: setNumber,
+        ...(cardio ? { reps: 1, loadKg: 0, cardio: walk } : { reps, loadKg }),
+      })
       onSaved()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save')
@@ -170,30 +182,34 @@ export function AddSetModal({
               )
             })}
           </View>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={screen.label}>Reps</Text>
-              <NumberStepper
-                accessibilityLabel="Reps"
-                decrementDisabled={reps <= 0}
-                disabled={controlsBusy}
-                onDecrement={() => writeDraft({ reps: Math.max(0, reps - 1), loadKg })}
-                onIncrement={() => writeDraft({ reps: reps + 1, loadKg })}
-                valueLabel={String(reps)}
-              />
+          {cardio ? (
+            <CardioFields value={walk} disabled={controlsBusy} onChange={setWalkDraft} />
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={screen.label}>Reps</Text>
+                <NumberStepper
+                  accessibilityLabel="Reps"
+                  decrementDisabled={reps <= 0}
+                  disabled={controlsBusy}
+                  onDecrement={() => writeDraft({ reps: Math.max(0, reps - 1), loadKg })}
+                  onIncrement={() => writeDraft({ reps: reps + 1, loadKg })}
+                  valueLabel={String(reps)}
+                />
+              </View>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={screen.label}>Kilograms</Text>
+                <NumberStepper
+                  accessibilityLabel="Kilograms"
+                  decrementDisabled={loadKg <= 0}
+                  disabled={controlsBusy}
+                  onDecrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, -loadStep) })}
+                  onIncrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, loadStep) })}
+                  valueLabel={formatLoadKg(loadKg)}
+                />
+              </View>
             </View>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={screen.label}>Kilograms</Text>
-              <NumberStepper
-                accessibilityLabel="Kilograms"
-                decrementDisabled={loadKg <= 0}
-                disabled={controlsBusy}
-                onDecrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, -loadStep) })}
-                onIncrement={() => writeDraft({ reps, loadKg: stepLoadKg(loadKg, loadStep) })}
-                valueLabel={formatLoadKg(loadKg)}
-              />
-            </View>
-          </View>
+          )}
           {error ? <Text style={screen.error}>{error}</Text> : null}
           <View style={screen.confirmActions}>
             <Pressable

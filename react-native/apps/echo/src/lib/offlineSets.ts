@@ -17,6 +17,9 @@ export type PendingSet = {
   attempt: number
   reps: number
   loadKg: number
+  minutes?: number | null
+  speed?: number | null
+  incline?: number | null
   createdAt: string
   /** Set when the server refused it for a reason other than the network. */
   error?: string
@@ -127,6 +130,9 @@ const asHistory = (item: PendingSet): HistorySet => ({
   attempt: item.attempt,
   reps: item.reps,
   loadKg: item.loadKg,
+  minutes: item.minutes,
+  speed: item.speed,
+  incline: item.incline,
   createdAt: item.createdAt,
 })
 
@@ -158,6 +164,9 @@ function asSetLog(item: PendingSet, lift: Lift): SetLog {
     attempt: item.attempt,
     reps: item.reps,
     load_kg: item.loadKg,
+    minutes: item.minutes,
+    speed: item.speed,
+    incline: item.incline,
     logged_on: item.day,
     created_at: item.createdAt,
     lift,

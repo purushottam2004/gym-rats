@@ -1,3 +1,4 @@
+import { type Cardio, isAssisted, newRecord, type HistorySet } from './liftProgress'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { randomFileId } from './fileId'
 import { dayBoundsIso, localDate } from './localDate'
@@ -23,7 +24,6 @@ import {
   type PendingSet,
   type SendResult,
 } from './offlineSets'
-import { isAssisted, newRecord, type HistorySet } from './liftProgress'
 import {
   habitComplete,
   habitDoneOnDay,
@@ -146,6 +146,9 @@ export type SetLog = {
   attempt: number
   reps: number
   load_kg: number
+  minutes?: number | null
+  speed?: number | null
+  incline?: number | null
   logged_on: string
   created_at: string
   lift: Lift
@@ -912,11 +915,16 @@ export async function removeWeekdayLift(input: {
   fail(error)
 }
 
+function cardioColumns(row: { minutes?: unknown; speed?: unknown; incline?: unknown }) {
+  const number = (value: unknown) => (value == null ? null : Number(value))
+  return { minutes: number(row.minutes), speed: number(row.speed), incline: number(row.incline) }
+}
+
 export async function loadSets(userId: string, day: string): Promise<SetLog[]> {
   const { data, error } = await db()
     .from('sets')
     .select(
-      `id, attempt, reps, load_kg, logged_on, created_at, lift:lifts!sets_lift_id_fkey(${LIFT_SELECT})`,
+      `id, attempt, reps, load_kg, minutes, speed, incline, logged_on, created_at, lift:lifts!sets_lift_id_fkey(${LIFT_SELECT})`,
     )
     .eq('user_id', userId)
     .eq('logged_on', day)
@@ -928,6 +936,7 @@ export async function loadSets(userId: string, day: string): Promise<SetLog[]> {
     attempt: row.attempt as number,
     reps: row.reps as number,
     load_kg: Number(row.load_kg),
+    ...cardioColumns(row),
     logged_on: row.logged_on as string,
     created_at: row.created_at as string,
     lift: mapLiftRow(row.lift as unknown as Record<string, unknown>),
@@ -959,7 +968,7 @@ export async function loadNearestPriorDayLiftSets(
   const { data, error } = await db()
     .from('sets')
     .select(
-      `id, attempt, reps, load_kg, logged_on, created_at, lift:lifts!sets_lift_id_fkey(${LIFT_SELECT})`,
+      `id, attempt, reps, load_kg, minutes, speed, incline, logged_on, created_at, lift:lifts!sets_lift_id_fkey(${LIFT_SELECT})`,
     )
     .eq('user_id', userId)
     .eq('lift_id', liftId)
@@ -972,6 +981,7 @@ export async function loadNearestPriorDayLiftSets(
     attempt: row.attempt as number,
     reps: row.reps as number,
     load_kg: Number(row.load_kg),
+    ...cardioColumns(row),
     logged_on: row.logged_on as string,
     created_at: row.created_at as string,
     lift: mapLiftRow(row.lift as unknown as Record<string, unknown>),
@@ -990,6 +1000,7 @@ export async function logSet(input: {
   attempt: number
   reps: number
   loadKg: number
+  cardio?: Cardio
 }): Promise<void> {
   const userId = storedSession()?.user.id
   if (!userId) throw new Error('Not signed in')
@@ -1001,6 +1012,7 @@ export async function logSet(input: {
     attempt: input.attempt,
     reps: input.reps,
     loadKg: input.loadKg,
+    ...input.cardio,
     createdAt: new Date().toISOString(),
   }
   const lift = savedCatalog(localStorage).lifts.find((row) => row.id === input.liftId)
@@ -1045,6 +1057,8 @@ async function sendPendingSet(item: PendingSet): Promise<SendResult> {
       attempt: item.attempt,
       reps: item.reps,
       load_kg: item.loadKg,
+      // Only cardio sets name these columns.
+      ...(item.minutes == null ? {} : { minutes: item.minutes, speed: item.speed, incline: item.incline }),
       created_at: item.createdAt,
     })
     // 23505: an earlier try reached the server but its answer was lost.
@@ -1113,7 +1127,7 @@ async function fetchSetHistory(userId: string): Promise<void> {
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db()
       .from('sets')
-      .select('id, lift_id, logged_on, attempt, reps, load_kg, created_at')
+      .select('id, lift_id, logged_on, attempt, reps, load_kg, minutes, speed, incline, created_at')
       .eq('user_id', userId)
       .order('created_at')
       .order('id')
@@ -1127,6 +1141,7 @@ async function fetchSetHistory(userId: string): Promise<void> {
         attempt: row.attempt as number,
         reps: row.reps as number,
         loadKg: Number(row.load_kg),
+        ...cardioColumns(row),
         createdAt: row.created_at as string,
       })
     }

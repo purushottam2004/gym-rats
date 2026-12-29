@@ -1,3 +1,4 @@
+import { cardioOf, cardioText } from '../../lib/liftProgress'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
@@ -308,9 +309,11 @@ export default function MemberScreen() {
                       <View key={row.id} style={screen.row}>
                         <View style={[screen.rowMain, screen.setLabelRow]}>
                           <OrdinalNumber value={row.attempt} />
-                          <Text style={screen.rowTitle}>{row.reps} reps</Text>
+                          <Text style={[screen.rowTitle, { flexShrink: 1 }]}>
+                            {cardioOf(row) ? cardioText(cardioOf(row)!) : `${row.reps} reps`}
+                          </Text>
                         </View>
-                        <Text style={screen.rowMeta}>{row.load_kg} kg</Text>
+                        {cardioOf(row) ? null : <Text style={screen.rowMeta}>{row.load_kg} kg</Text>}
                       </View>
                     ))}
                   </View>

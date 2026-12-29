@@ -1,5 +1,4 @@
 /** Records and trends from a Lift's logged sets. Pure, so node:test can load it. */
-
 export type HistorySet = {
   id: string
   liftId: string
@@ -7,6 +6,9 @@ export type HistorySet = {
   attempt: number
   reps: number
   loadKg: number
+  minutes?: number | null
+  speed?: number | null
+  incline?: number | null
   createdAt: string
 }
 
@@ -82,11 +84,40 @@ export function liftProgress(sets: HistorySet[], assisted = false): Progress | n
   }
 }
 
-export const setText = (set: Pick<HistorySet, 'loadKg' | 'reps'>) =>
-  set.loadKg > 0 ? `${set.loadKg} kg × ${set.reps}` : `${set.reps} reps`
+export type Cardio = { minutes: number; speed: number; incline: number }
+
+export const isCardio = (liftName: string) => /treadmill/i.test(liftName)
+
+export const DEFAULT_CARDIO: Cardio = { minutes: 15, speed: 4, incline: 8 }
+
+type Row = { attempt: number; minutes?: number | null; speed?: number | null; incline?: number | null }
+
+export function cardioOf(row: Omit<Row, 'attempt'>): Cardio | null {
+  return row.minutes == null
+    ? null
+    : { minutes: row.minutes, speed: row.speed ?? 0, incline: row.incline ?? 0 }
+}
+
+export const cardioText = ({ minutes, speed, incline }: Cardio) =>
+  `${minutes} min · speed ${speed} · incline ${incline}`
+
+/** An earlier set today, else last time's first set, else the usual walk. */
+export function cardioDefaults(attempt: number, today: readonly Row[], prior: readonly Row[]): Cardio {
+  const earlier = today.filter((row) => row.attempt < attempt && row.minutes != null)
+  const source = earlier.sort((a, b) => b.attempt - a.attempt)[0] ?? prior.find((row) => row.minutes != null)
+  return (source && cardioOf(source)) || DEFAULT_CARDIO
+}
+
+type Shown = Pick<HistorySet, 'loadKg' | 'reps' | 'minutes' | 'speed' | 'incline'>
+
+export const setText = (set: Shown) =>
+  set.minutes != null
+    ? cardioText(cardioOf(set)!)
+    : set.loadKg > 0 ? `${set.loadKg} kg × ${set.reps}` : `${set.reps} reps`
 
 /** "15 kg × 12, 12, 9 · 12.5 kg × 9": neighbouring sets share their weight. */
-export function setsText(sets: Pick<HistorySet, 'loadKg' | 'reps'>[]): string {
+export function setsText(sets: Shown[]): string {
+  if (sets.some((set) => set.minutes != null)) return sets.map(setText).join(' | ')
   const groups: { loadKg: number; reps: number[] }[] = []
   for (const set of sets) {
     const last = groups[groups.length - 1]

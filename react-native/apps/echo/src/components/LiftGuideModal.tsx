@@ -3,7 +3,7 @@ import { Play, X } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import { Linking, Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { formVideo } from '../lib/formVideos'
-import { isAssisted } from '../lib/liftProgress'
+import { isAssisted, isCardio } from '../lib/liftProgress'
 import { useLiftHistory } from '../lib/useLiftHistory'
 import { LiftProgress } from './LiftProgress'
 import { liftViewKey, muscleList, type LiftGuide, type MuscleKey } from '../lib/liftGuide'
@@ -158,7 +158,7 @@ export function LiftGuideModal({ liftId, liftName, guide, onClose }: Props) {
           </View>
           <ScrollView style={[screen.modalScroll, { flexShrink: 1, minHeight: 0 }]}>
             {tab === 'progress' ? (
-              <LiftProgress sets={history.sets} loading={history.loading} assisted={isAssisted(liftName)} />
+              <LiftProgress sets={history.sets} loading={history.loading} assisted={isAssisted(liftName)} cardio={isCardio(liftName)} />
             ) : (
             <View style={{ gap: 12 }}>
               {source ? (
