@@ -6,13 +6,13 @@ import {
   useAudioRecorderState,
 } from 'expo-audio'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { BookOpen, CalendarDays, Download, Dumbbell, Mic, Plus } from 'lucide-react-native'
+import { BookOpen, CalendarDays, Check, Download, Dumbbell, Mic, Plus } from 'lucide-react-native'
 import { Image } from 'expo-image'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { useAuth } from '../../auth/AuthProvider'
 import { AddSetModal } from '../../components/AddSetModal'
-import { cardioOf, cardioText } from '../../lib/liftProgress'
+import { cardioOf, cardioText, isCardio } from '../../lib/liftProgress'
 import { Avatar } from '../../components/Avatar'
 import { BusyOverlay, LoadingBlock } from '../../components/BrandLoader'
 import { DayControls } from '../../components/DayControls'
@@ -28,6 +28,7 @@ import { Toast, type ToastKind } from '../../components/Toast'
 import { useScreenStyles, useTheme } from '../../theme/ThemeProvider'
 import {
   deleteSetAnytime,
+  loadMuscles,
   loadPlannedLiftsForDay,
   loadSets,
   logSetFromVoice,
@@ -39,6 +40,7 @@ import {
   type Lift,
   type SetLog,
 } from '../../lib/gym'
+import { liftPlanGroupsByMuscle } from '../../lib/liftCatalog'
 import { liftCardsForDay } from '../../lib/liftCards'
 import { liftGuide } from '../../lib/liftGuide'
 import {
@@ -103,6 +105,7 @@ export default function LiftsScreen() {
   const [loadSteps, setLoadSteps] = useState<LiftLoadSteps>(() => loadLiftLoadSteps())
 
   const [offline, setOffline] = useState(false)
+  const [muscles, setMuscles] = useState(() => savedCatalog(localStorage).muscles)
   const latestDay = useRef(day)
   useEffect(() => {
     latestDay.current = day
@@ -170,6 +173,7 @@ export default function LiftsScreen() {
       setLoadSteps(loadLiftLoadSteps())
       void syncPendingSets()
       void load()
+      void loadMuscles().then(setMuscles).catch(() => {})
       // A record set on the add-set screen is announced on the way back.
       const record = takeNewRecord()
       if (record) setToast({ kind: 'success', message: record })
@@ -225,6 +229,14 @@ export default function LiftsScreen() {
   }
 
   const cards = liftCardsForDay(rows, planned)
+  // Headed by body part; the treadmill is filed under Core but is its own thing here.
+  const cardByLift = new Map(cards.map((card) => [card.lift.id, card]))
+  const groups = liftPlanGroupsByMuscle(
+    cards.map((card) => card.lift).filter((lift) => !isCardio(lift.name)),
+    muscles,
+  )
+  const walking = cards.map((card) => card.lift).filter((lift) => isCardio(lift.name))
+  if (walking.length > 0) groups.push({ key: 'cardio', title: 'Cardio', lifts: walking })
   const recording = recorderState.isRecording
 
   return (
@@ -310,76 +322,84 @@ export default function LiftsScreen() {
         {!hydrated ? (
           <LoadingBlock label="Loading lifts" />
         ) : (
-          cards.map(({ lift, rows: liftRows }) => (
-            <View key={lift.id} style={screen.card}>
-              <View style={[screen.row, screen.rowFirst]}>
-                <View style={[screen.setLabelRow, { flex: 1, minWidth: 0 }]}>
-                  {/* 24px — a bit larger than the muted text, still within row padding / + icon. */}
-                  <Pressable
-                    accessibilityLabel={
-                      lift.image_path
-                        ? `View photo for ${lift.name}`
-                        : `${lift.name} has no photo`
-                    }
-                    accessibilityRole="button"
-                    disabled={!lift.image_path}
-                    hitSlop={8}
-                    onPress={() => {
-                      if (lift.image_path) setLightboxLift(lift)
-                    }}
-                  >
-                    <Avatar
-                      bucket="lift-images"
-                      name={lift.name}
-                      path={lift.image_path}
-                      size={24}
-                    />
-                  </Pressable>
-                  <Text numberOfLines={1} style={[screen.muted, { flexShrink: 1 }]}>
-                    {lift.name}
-                  </Text>
-                  <InfoButton onPress={() => setGuideLift(lift)} />
-                </View>
-                <Pressable
-                  accessibilityLabel={`Add set for ${lift.name}`}
-                  accessibilityRole="button"
-                  hitSlop={8}
-                  onPress={() =>
-                    setAddTarget({
-                      liftId: lift.id,
-                      liftName: lift.name,
-                      initialAttempt: nextSetAttempt(liftRows.map((row) => row.attempt)),
-                      todaySets: liftRows,
-                      loadStep: liftLoadStepFor(loadSteps, lift.id),
-                    })
-                  }
-                >
-                  <Plus color={colors.accent} size={22} strokeWidth={2.25} />
-                </Pressable>
-              </View>
-              {liftRows.map((row) => (
-                <View key={row.id} style={screen.row}>
-                  <View style={[screen.rowMain, screen.setLabelRow]}>
-                    <OrdinalNumber value={row.attempt} />
-                    <Text style={[screen.rowTitle, { flexShrink: 1 }]}>
-                      {cardioOf(row) ? cardioText(cardioOf(row)!) : `${row.reps} reps`}
-                    </Text>
-                    {row.pending ? (
+          groups.map((group) => (
+            <View key={group.key} style={{ gap: 8 }}>
+              <Text accessibilityRole="header" style={screen.sectionTitle}>
+                {group.title}
+              </Text>
+              {group.lifts.map((entry) => {
+                const { lift, rows: liftRows } = cardByLift.get(entry.id)!
+                return (
+                <View key={lift.id} style={screen.card}>
+                  <View style={[screen.row, screen.rowFirst]}>
+                    <View style={[screen.setLabelRow, { flex: 1, minWidth: 0 }]}>
+                      {/* 24px — a bit larger than the muted text, still within row padding / + icon. */}
+                      <Pressable
+                        accessibilityLabel={
+                          lift.image_path
+                            ? `View photo for ${lift.name}`
+                            : `${lift.name} has no photo`
+                        }
+                        accessibilityRole="button"
+                        disabled={!lift.image_path}
+                        hitSlop={8}
+                        onPress={() => {
+                          if (lift.image_path) setLightboxLift(lift)
+                        }}
+                      >
+                        <Avatar
+                          bucket="lift-images"
+                          name={lift.name}
+                          path={lift.image_path}
+                          size={24}
+                        />
+                      </Pressable>
                       <Text numberOfLines={1} style={[screen.muted, { flexShrink: 1 }]}>
-                        {row.pending === 'waiting' ? 'not synced' : `not saved: ${row.pending}`}
+                        {lift.name}
                       </Text>
-                    ) : null}
+                      <InfoButton onPress={() => setGuideLift(lift)} />
+                    </View>
+                    <Pressable
+                      accessibilityLabel={`Add set for ${lift.name}`}
+                      accessibilityRole="button"
+                      hitSlop={8}
+                      onPress={() =>
+                        setAddTarget({
+                          liftId: lift.id,
+                          liftName: lift.name,
+                          initialAttempt: nextSetAttempt(liftRows.map((row) => row.attempt)),
+                          todaySets: liftRows,
+                          loadStep: liftLoadStepFor(loadSteps, lift.id),
+                        })
+                      }
+                    >
+                      <Plus color={colors.accent} size={22} strokeWidth={2.25} />
+                    </Pressable>
                   </View>
-                  <View style={screen.choiceTrail}>
-                    {cardioOf(row) ? null : <Text style={screen.rowMeta}>{row.load_kg} kg</Text>}
-                    <DeleteConfirmButton
-                      title="Delete set?"
-                      message={`Remove ${row.attempt}${ordinalSuffix(row.attempt)} set (${cardioOf(row) ? cardioText(cardioOf(row)!) : `${row.reps} reps · ${row.load_kg} kg`})?`}
-                      onConfirm={() => deleteSetAnytime({ id: row.id, day: row.logged_on })}
-                    />
-                  </View>
+                  {liftRows.map((row) => (
+                    <View key={row.id} style={screen.row}>
+                      <View style={[screen.rowMain, screen.setLabelRow]}>
+                        <OrdinalNumber value={row.attempt} />
+                        <Text style={[screen.rowTitle, { flexShrink: 1 }]}>
+                          {cardioOf(row) ? cardioText(cardioOf(row)!) : `${row.reps} reps`}
+                        </Text>
+                        {row.pending ? null : (
+                          <Check accessibilityLabel="Saved" color={colors.textMuted} size={14} strokeWidth={2.5} />
+                        )}
+                      </View>
+                      <View style={screen.choiceTrail}>
+                        {cardioOf(row) ? null : <Text style={screen.rowMeta}>{row.load_kg} kg</Text>}
+                        <DeleteConfirmButton
+                          title="Delete set?"
+                          message={`Remove ${row.attempt}${ordinalSuffix(row.attempt)} set (${cardioOf(row) ? cardioText(cardioOf(row)!) : `${row.reps} reps · ${row.load_kg} kg`})?`}
+                          onConfirm={() => deleteSetAnytime({ id: row.id, day: row.logged_on })}
+                        />
+                      </View>
+                    </View>
+                  ))}
                 </View>
-              ))}
+                )
+              })}
             </View>
           ))
         )}

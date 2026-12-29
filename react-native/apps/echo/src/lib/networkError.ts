@@ -4,6 +4,9 @@ const TRANSIENT_NETWORK_PATTERNS = [
   /network request failed/i,
   /failed to send a request/i,
   /failed to fetch/i,
+  // Safari and Firefox word a dropped connection differently.
+  /load failed/i,
+  /networkerror when attempting to fetch/i,
   /the internet connection appears to be offline/i,
   /the request timed out/i,
   /request timed out/i,

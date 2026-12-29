@@ -29,3 +29,10 @@ describe('isTransientNetworkError (after rewrite)', () => {
     assert.equal(isTransientNetworkError(USER_FACING_NETWORK_ERROR), true)
   })
 })
+
+describe('browser fetch failures', () => {
+  it('counts Safari and Firefox wording as no network', () => {
+    assert.equal(isTransientNetworkError('TypeError: Load failed'), true)
+    assert.equal(isTransientNetworkError('TypeError: NetworkError when attempting to fetch resource.'), true)
+  })
+})
