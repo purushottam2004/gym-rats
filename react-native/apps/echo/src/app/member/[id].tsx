@@ -1,7 +1,7 @@
 import { cardioOf, cardioText } from '../../lib/liftProgress'
-import { useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { LoadingBlock } from '../../components/BrandLoader'
 import { DayControls } from '../../components/DayControls'
 import { InfoButton } from '../../components/InfoButton'
@@ -9,6 +9,8 @@ import { InfoListModal, type InfoListRow } from '../../components/InfoListModal'
 import { NutrientProgressRow } from '../../components/NutrientProgressRow'
 import { OrdinalNumber } from '../../components/OrdinalNumber'
 import { Screen } from '../../components/Screen'
+import { useAuth } from '../../auth/AuthProvider'
+import { SafetyModal } from '../../components/SafetyModal'
 import { useScreenStyles, useTheme } from '../../theme/ThemeProvider'
 import { HabitSectionHeader } from '../../components/HabitSectionHeader'
 import { HabitSwipeRow } from '../../components/HabitSwipeRow'
@@ -69,6 +71,9 @@ type InfoModalState = {
 export default function MemberScreen() {
   const screen = useScreenStyles()
   const { id } = useLocalSearchParams<{ id: string }>()
+  const router = useRouter()
+  const { session } = useAuth()
+  const [safetyOpen, setSafetyOpen] = useState(false)
   const [day, setDay] = useState(localDate)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [intakes, setIntakes] = useState<Intake[]>([])
@@ -247,6 +252,15 @@ export default function MemberScreen() {
         }
       >
         {error ? <Text style={screen.error}>{error}</Text> : null}
+        {id && session && id !== session.user.id ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setSafetyOpen(true)}
+            style={screen.secondaryButton}
+          >
+            <Text style={screen.secondaryButtonText}>Report or block</Text>
+          </Pressable>
+        ) : null}
         {!hydrated ? (
           <LoadingBlock label="Loading member" showMark />
         ) : (
@@ -403,6 +417,16 @@ export default function MemberScreen() {
           </>
         )}
       </Screen>
+      <SafetyModal
+        key={safetyOpen ? 'open' : 'closed'}
+        target={
+          safetyOpen && id
+            ? { kind: 'user', id, userId: id, userName: profile?.display_name ?? null }
+            : null
+        }
+        onClose={() => setSafetyOpen(false)}
+        onBlocked={() => router.back()}
+      />
       <InfoListModal
         visible={infoModal !== null}
         title={infoModal?.title ?? ''}

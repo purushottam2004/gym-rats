@@ -2,16 +2,17 @@ import * as ImagePicker from 'expo-image-picker'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Pencil, UserRound } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Linking, Pressable, Text, View } from 'react-native'
 import { ProfileAccount } from '@rn/ui'
 import { useAuth } from '../auth/AuthProvider'
+import { TERMS_URL } from '../lib/safety'
 import { AppTextInput } from '../components/AppTextInput'
 import { Avatar } from '../components/Avatar'
 import { BusyOverlay, LoadingBlock } from '../components/BrandLoader'
 import { Screen } from '../components/Screen'
 import { TabChrome } from '../components/TabChrome'
 import { useScreenStyles, useTheme } from '../theme/ThemeProvider'
-import { loadProfile, saveAvatarPath, saveDisplayName, uploadImage, type Profile } from '../lib/gym'
+import { loadCurrentUserIsAdmin, loadProfile, saveAvatarPath, saveDisplayName, uploadImage, type Profile } from '../lib/gym'
 
 export default function ProfileScreen() {
   const screen = useScreenStyles()
@@ -24,6 +25,7 @@ export default function ProfileScreen() {
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [photoBusy, setPhotoBusy] = useState(false)
+  const [admin, setAdmin] = useState(false)
 
   const load = useCallback(async () => {
     const userId = session?.user.id
@@ -33,6 +35,7 @@ export default function ProfileScreen() {
       setProfile(nextProfile)
       setNameDraft(nextProfile.display_name ?? '')
       setError(null)
+      setAdmin(await loadCurrentUserIsAdmin().catch(() => false))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load profile')
     } finally {
@@ -147,6 +150,19 @@ export default function ProfileScreen() {
                 trail: 'Edit',
                 onPress: () => router.push('/nutrient-goals'),
               },
+              {
+                key: 'blocked',
+                label: 'Blocked users',
+                onPress: () => router.push('/blocked-users'),
+              },
+              {
+                key: 'terms',
+                label: 'Terms of use',
+                onPress: () => void Linking.openURL(TERMS_URL),
+              },
+              ...(admin
+                ? [{ key: 'reports', label: 'Reports', onPress: () => router.push('/reports') }]
+                : []),
             ]}
             scheme={resolved}
           />

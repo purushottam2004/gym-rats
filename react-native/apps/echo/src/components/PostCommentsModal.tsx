@@ -1,8 +1,10 @@
-import { X } from 'lucide-react-native'
+import { Ellipsis, X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { AppTextInput } from './AppTextInput'
 import { Avatar } from './Avatar'
+import { SafetyModal, type SafetyTarget } from './SafetyModal'
+import { TermsNotice, useTerms } from './TermsNotice'
 import { TrashButton } from './TrashButton'
 import {
   addPostComment,
@@ -19,6 +21,8 @@ type Props = {
   myUserId: string | null | undefined
   onClose: () => void
   onCountChange: (postId: string, count: number) => void
+  /** Someone was blocked from here, so the posts behind need loading again. */
+  onBlocked: () => void
 }
 
 export function PostCommentsModal({
@@ -27,6 +31,7 @@ export function PostCommentsModal({
   myUserId,
   onClose,
   onCountChange,
+  onBlocked,
 }: Props) {
   const screen = useScreenStyles()
   const { colors } = useTheme()
@@ -34,6 +39,8 @@ export function PostCommentsModal({
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [flagged, setFlagged] = useState<SafetyTarget | null>(null)
+  const terms = useTerms(myUserId)
 
   useEffect(() => {
     if (!visible || !postId) return
@@ -124,7 +131,23 @@ export function PostCommentsModal({
                     </View>
                     {comment.user_id === myUserId ? (
                       <TrashButton onPress={() => void remove(comment)} />
-                    ) : null}
+                    ) : (
+                      <Pressable
+                        accessibilityLabel="Report or block"
+                        accessibilityRole="button"
+                        hitSlop={8}
+                        onPress={() =>
+                          setFlagged({
+                            kind: 'comment',
+                            id: comment.id,
+                            userId: comment.user_id,
+                            userName: comment.author.display_name,
+                          })
+                        }
+                      >
+                        <Ellipsis color={colors.textMuted} size={20} strokeWidth={2.25} />
+                      </Pressable>
+                    )}
                   </View>
                 ))
               ) : (
@@ -134,29 +157,44 @@ export function PostCommentsModal({
               )}
             </View>
           </ScrollView>
-          <View style={screen.postCommentComposer}>
-            <AppTextInput
-              onChangeText={setDraft}
-              placeholder="Add a comment"
-              style={[screen.input, screen.postCommentInput]}
-              value={draft}
-            />
-            <Pressable
-              accessibilityRole="button"
-              disabled={busy || !draft.trim()}
-              onPress={() => void send()}
-              style={({ pressed }) => [
-                screen.save,
-                screen.postCommentSend,
-                (busy || !draft.trim()) && screen.buttonDisabled,
-                pressed && screen.rowPressed,
-              ]}
-            >
-              <Text style={screen.buttonText}>Send</Text>
-            </Pressable>
-          </View>
+          {terms.needed ? (
+            <TermsNotice onAccept={terms.accept} />
+          ) : (
+            <View style={screen.postCommentComposer}>
+              <AppTextInput
+                onChangeText={setDraft}
+                placeholder="Add a comment"
+                style={[screen.input, screen.postCommentInput]}
+                value={draft}
+              />
+              <Pressable
+                accessibilityRole="button"
+                disabled={busy || !draft.trim()}
+                onPress={() => void send()}
+                style={({ pressed }) => [
+                  screen.save,
+                  screen.postCommentSend,
+                  (busy || !draft.trim()) && screen.buttonDisabled,
+                  pressed && screen.rowPressed,
+                ]}
+              >
+                <Text style={screen.buttonText}>Send</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
+      <SafetyModal
+        key={flagged?.id ?? 'none'}
+        target={flagged}
+        onClose={() => setFlagged(null)}
+        onBlocked={(userId) => {
+          const next = comments.filter((row) => row.user_id !== userId)
+          setComments(next)
+          if (postId) onCountChange(postId, next.length)
+          onBlocked()
+        }}
+      />
     </Modal>
   )
 }

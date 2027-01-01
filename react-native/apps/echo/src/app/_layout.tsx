@@ -112,6 +112,8 @@ function Navigation() {
       <Stack.Screen name="edit-photo" />
       <Stack.Screen name="group/[id]" />
       <Stack.Screen name="member/[id]" />
+      <Stack.Screen name="blocked-users" />
+      <Stack.Screen name="reports" />
     </Stack>
   )
 }

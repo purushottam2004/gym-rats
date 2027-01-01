@@ -10,6 +10,7 @@ import { ProfileAvatarButton } from '../../components/ProfileAvatarButton'
 import { PostCard } from '../../components/PostCard'
 import { PostCommentsModal } from '../../components/PostCommentsModal'
 import { ReactionPickerModal } from '../../components/ReactionPickerModal'
+import { SafetyModal, type SafetyTarget } from '../../components/SafetyModal'
 import { Screen } from '../../components/Screen'
 import { TabChrome } from '../../components/TabChrome'
 import { useScreenStyles, useTheme } from '../../theme/ThemeProvider'
@@ -41,6 +42,7 @@ export default function PostsScreen() {
   const [pendingDelete, setPendingDelete] = useState<Post | null>(null)
   const [reactPostId, setReactPostId] = useState<string | null>(null)
   const [commentsPostId, setCommentsPostId] = useState<string | null>(null)
+  const [flagged, setFlagged] = useState<SafetyTarget | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -151,6 +153,17 @@ export default function PostsScreen() {
                 onDelete={
                   post.user_id === myUserId ? () => setPendingDelete(post) : undefined
                 }
+                onFlag={
+                  post.user_id === myUserId
+                    ? undefined
+                    : () =>
+                        setFlagged({
+                          kind: 'post',
+                          id: post.id,
+                          userId: post.user_id,
+                          userName: post.author.display_name,
+                        })
+                }
                 onReact={(postId, next) => void commitReaction(postId, next)}
                 onOpenReactions={() => setReactPostId(post.id)}
                 onOpenComments={() => setCommentsPostId(post.id)}
@@ -190,6 +203,13 @@ export default function PostsScreen() {
         myUserId={myUserId}
         onClose={() => setCommentsPostId(null)}
         onCountChange={updateCommentCount}
+        onBlocked={() => void load()}
+      />
+      <SafetyModal
+        key={flagged?.id ?? 'none'}
+        target={flagged}
+        onClose={() => setFlagged(null)}
+        onBlocked={() => void load()}
       />
     </View>
   )

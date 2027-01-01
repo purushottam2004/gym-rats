@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native'
 import { AppTextInput } from '../components/AppTextInput'
 import { BusyOverlay } from '../components/BrandLoader'
 import { Toast, type ToastKind } from '../components/Toast'
+import { TermsNotice, useTerms } from '../components/TermsNotice'
 import { useAuth } from '../auth/AuthProvider'
 import { Screen } from '../components/Screen'
 import { useScreenStyles, useTheme } from '../theme/ThemeProvider'
@@ -16,6 +17,7 @@ export default function NewPostScreen() {
   const { colors } = useTheme()
   const router = useRouter()
   const { session } = useAuth()
+  const terms = useTerms(session?.user.id)
   const [body, setBody] = useState('')
   const [imageUri, setImageUri] = useState<string | null>(null)
   const [groups, setGroups] = useState<Group[]>([])
@@ -174,14 +176,18 @@ export default function NewPostScreen() {
             )
           })}
         </View>
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={() => void save()}
-          style={[screen.save, busy && screen.buttonDisabled]}
-        >
-          <Text style={screen.buttonText}>Post</Text>
-        </Pressable>
+        {terms.needed ? (
+          <TermsNotice onAccept={terms.accept} />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => void save()}
+            style={[screen.save, busy && screen.buttonDisabled]}
+          >
+            <Text style={screen.buttonText}>Post</Text>
+          </Pressable>
+        )}
       </Screen>
       <BusyOverlay visible={busy} label="Posting…" />
       <Toast

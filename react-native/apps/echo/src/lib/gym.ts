@@ -2003,9 +2003,10 @@ export async function loadMembers(groupId: string): Promise<Member[]> {
     .eq('group_id', groupId)
     .order('joined_at')
   fail(error)
-  return (data ?? []).map((row) => {
-    const user = row.user as unknown as Profile
-    return { ...user, joined_at: row.joined_at as string }
+  // A blocked person's profile is not readable, so their row comes back empty.
+  return (data ?? []).flatMap((row) => {
+    const user = row.user as unknown as Profile | null
+    return user ? [{ ...user, joined_at: row.joined_at as string }] : []
   })
 }
 

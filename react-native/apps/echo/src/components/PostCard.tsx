@@ -1,4 +1,4 @@
-import { MessageCircle, SmilePlus } from 'lucide-react-native'
+import { Ellipsis, MessageCircle, SmilePlus } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import { Animated, Image, Platform, Pressable, Text, View } from 'react-native'
 import { Avatar } from './Avatar'
@@ -31,6 +31,8 @@ type Props = {
   myUserId: string | null | undefined
   myProfile?: ReactionActor | null
   onDelete?: () => void
+  /** Report or block, on other people's posts. */
+  onFlag?: () => void
   onReact: (postId: string, next: ReactionRow[]) => void
   onOpenReactions: () => void
   onOpenComments: () => void
@@ -42,6 +44,7 @@ export function PostCard({
   myUserId,
   myProfile = null,
   onDelete,
+  onFlag,
   onReact,
   onOpenReactions,
   onOpenComments,
@@ -155,6 +158,16 @@ export function PostCard({
             <Text style={screen.muted}>{meta}</Text>
           </View>
           {onDelete ? <TrashButton onPress={onDelete} /> : null}
+          {onFlag ? (
+            <Pressable
+              accessibilityLabel="Report or block"
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onFlag}
+            >
+              <Ellipsis color={colors.textMuted} size={20} strokeWidth={2.25} />
+            </Pressable>
+          ) : null}
         </View>
         {summaries.length > 0 ? (
           <View style={screen.reactionChipRow}>

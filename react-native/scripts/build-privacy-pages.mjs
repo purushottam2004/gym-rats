@@ -1,4 +1,4 @@
-// Writes each app's public privacy policy. Edit the text here, then run
+// Writes each app's public privacy policy and Echo's terms of use. Edit the text here, then run
 // `node scripts/build-privacy-pages.mjs` from react-native/ and commit the pages.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -32,6 +32,7 @@ const apps = {
       'Workouts: exercises, sets, repetitions, weights, cardio values, plans, and exercise pictures you add.',
       'Books, chapters, reading dates and reminders.',
       'Groups you create or join, and your posts, pictures, comments and reactions.',
+      'Reports you send about posts, comments or people (with a copy of what was reported), the people you block, and when you accepted the terms of use.',
     ],
     device: [
       'Microphone: only while you record a voice entry.',
@@ -47,6 +48,7 @@ const apps = {
     ],
     shared: [
       'Echo has groups. Members of a group you belong to can see your name and photo, your food log and nutrient goals, your workouts and weekly plan, your habits and their progress (unless you limit a habit to certain groups), the foods you created, and the posts and books you share with that group.',
+      'If you block someone, neither of you sees the other’s posts, comments or activity. Reports are seen only by Echo’s administrators.',
       'Exercises and their pictures form one catalogue that every signed-in user can see.',
       'Profile, post, group and exercise pictures are stored at web addresses that anyone who has the address can open.',
     ],
@@ -101,6 +103,60 @@ const apps = {
 
 const list = (items) => `<ul>\n${items.map((item) => `<li>${item}</li>`).join('\n')}\n</ul>`
 
+const STYLE = `<style>
+:root { color-scheme: light dark; }
+body { font: 16px/1.6 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 24px; }
+h1 { font-size: 1.6rem; line-height: 1.3; }
+h2 { font-size: 1.15rem; margin-top: 2rem; }
+</style>`
+
+const document = (title, body) => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+${STYLE}
+</head>
+<body>
+${body}
+</body>
+</html>
+`
+
+function terms() {
+  return document(
+    'Echo terms of use',
+    `<h1>Echo terms of use</h1>
+<p>Effective ${EFFECTIVE}. You agree to these terms before you post or comment in Echo.</p>
+
+<h2>What is not allowed</h2>
+<p>Do not post, comment, upload or share anything that:</p>
+${list([
+  'harasses, bullies, threatens or intimidates anyone;',
+  'attacks or demeans people for their race, ethnicity, religion, caste, nationality, disability, sex, gender identity or sexual orientation;',
+  'is sexually explicit, or sexualises or endangers a child in any way;',
+  'shows or encourages violence, self-harm, suicide, eating disorders or dangerous acts;',
+  'promotes illegal goods or activity;',
+  'is spam, a scam, or pretends to be someone else;',
+  'shares another person’s private information, or content you have no right to share.',
+])}
+<p>There is no tolerance for objectionable content or abusive users.</p>
+
+<h2>Reporting and blocking</h2>
+<p>Use the <b>⋯</b> button on a post or comment, or open a member’s page, to report it or the person, or to block them. We review reports, remove content that breaks these terms, and may remove the account that posted it.</p>
+
+<h2>Your content</h2>
+<p>You keep what you post. You let Echo store it and show it to the people you share it with.</p>
+
+<h2>Leaving</h2>
+<p>You can delete your account at any time from Profile, or at <a href="https://echo.sakhismritika.space/delete-account">https://echo.sakhismritika.space/delete-account</a>.</p>
+
+<h2>Contact and privacy</h2>
+<p>Write to the developer email address shown on the Google Play listing for Echo. How data is handled is in the <a href="/privacy.html">privacy policy</a>.</p>`,
+  )
+}
+
 function page(app) {
   const processors = [
     'Supabase: database, sign-in and file storage, hosted in Tokyo, Japan.',
@@ -109,21 +165,9 @@ function page(app) {
     ...(app.ai ? ['OpenAI: reads the voice recordings and photos described above.'] : []),
     'An AI assistant, only if you connect one to your account through the Forge connector: it receives what you ask it to read or change.',
   ]
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${app.name} privacy policy</title>
-<style>
-:root { color-scheme: light dark; }
-body { font: 16px/1.6 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 24px; }
-h1 { font-size: 1.6rem; line-height: 1.3; }
-h2 { font-size: 1.15rem; margin-top: 2rem; }
-</style>
-</head>
-<body>
-<h1>${app.name} privacy policy</h1>
+  return document(
+    `${app.name} privacy policy`,
+    `<h1>${app.name} privacy policy</h1>
 <p>Effective ${EFFECTIVE}. This covers the ${app.name} app and website, run by its developer.</p>
 <p>${app.name} is one of five apps (Echo, Threads, Assets, Diary and Forge) that share one account.</p>
 
@@ -153,10 +197,8 @@ ${list(processors)}
 <p>What stays, without your name: foods and exercises (with their pictures) that others use from the shared catalogue, and groups that still have other members. Copies in our providers’ logs and backups expire on their own schedules.</p>
 
 <h2>Changes and contact</h2>
-<p>Changes to this policy appear on this page with a new date. For privacy questions or requests, write to the developer email address shown on the Google Play listing for ${app.name}.</p>
-</body>
-</html>
-`
+<p>Changes to this policy appear on this page with a new date. For privacy questions or requests, write to the developer email address shown on the Google Play listing for ${app.name}.</p>`,
+  )
 }
 
 for (const app of Object.values(apps)) {
@@ -165,3 +207,5 @@ for (const app of Object.values(apps)) {
   writeFileSync(out, page(app))
   console.log(app.out)
 }
+writeFileSync(join(root, 'apps/echo/public/terms.html'), terms())
+console.log('apps/echo/public/terms.html')
