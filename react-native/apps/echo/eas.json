@@ -13,7 +13,8 @@
     },
     "production": {
       "channel": "production",
-      "environment": "production"
+      "environment": "production",
+      "autoIncrement": true
     },
     "production-device": {
       "channel": "production",
