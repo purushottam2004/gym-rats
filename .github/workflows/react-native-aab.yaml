@@ -1,0 +1,50 @@
+name: React Native Play bundle (Echo)
+
+# Starts an EAS "production" Android build (signed .aab). The upload keystore
+# lives in the Expo account; download the bundle from the Expo build page.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    name: Build Echo .aab on EAS
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check the Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "${EXPO_TOKEN:-}" ]; then
+            echo "::error::Add repository secret EXPO_TOKEN (Expo access token) to build with EAS."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.17.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: "pnpm"
+          cache-dependency-path: react-native/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: react-native
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the signed bundle
+        working-directory: react-native/apps/echo
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: pnpm dlx eas-cli@latest build --platform android --profile production --non-interactive
