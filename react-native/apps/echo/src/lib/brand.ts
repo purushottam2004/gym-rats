@@ -1,2 +1,2 @@
-/** User-facing product name. Bundle id / package stay `com.purushottam.gymrats` until a store rebuild. */
+/** User-facing product name. Android package is `com.purushottam.echo`; iOS bundle id stays `com.purushottam.gymrats`. */
 export const APP_DISPLAY_NAME = 'Echo'

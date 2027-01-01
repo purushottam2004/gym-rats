@@ -107,7 +107,7 @@
       }
     },
     "android": {
-      "package": "com.purushottam.gymrats",
+      "package": "com.purushottam.echo",
       "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "backgroundColor": "#F5F2EC",
