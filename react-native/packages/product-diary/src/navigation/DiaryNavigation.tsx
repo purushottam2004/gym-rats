@@ -91,13 +91,10 @@ export function DiaryNavigation({ embedded, routes: routesProp }: Props) {
         contentStyle: { backgroundColor: colors.page },
       }}
     >
-      {!embedded ? (
-        <>
-          <Stack.Screen name="login" options={{ headerShown: false }} />
-          <Stack.Screen name="reset-password" options={{ headerShown: false }} />
-          <Stack.Screen name="delete-account" options={{ headerShown: false }} />
-        </>
-      ) : null}
+      {/* One condition per screen: the Stack crashes on a Fragment child. */}
+      {!embedded ? <Stack.Screen name="login" options={{ headerShown: false }} /> : null}
+      {!embedded ? <Stack.Screen name="reset-password" options={{ headerShown: false }} /> : null}
+      {!embedded ? <Stack.Screen name="delete-account" options={{ headerShown: false }} /> : null}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="note/[id]" options={{ title: '' }} />
