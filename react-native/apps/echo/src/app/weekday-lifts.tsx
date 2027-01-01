@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { useCallback, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useAuth } from '../auth/AuthProvider'
@@ -7,7 +8,7 @@ import { PhotoLightbox } from '../components/PhotoLightbox'
 import { Screen } from '../components/Screen'
 import { Toast, type ToastKind } from '../components/Toast'
 import { TrashButton } from '../components/TrashButton'
-import { useScreenStyles } from '../theme/ThemeProvider'
+import { useScreenStyles, useTheme } from '../theme/ThemeProvider'
 import {
   addWeekdayLift,
   loadLifts,
@@ -38,6 +39,7 @@ function parseWeekday(raw: string | undefined): Weekday {
 
 export default function WeekdayLiftsScreen() {
   const screen = useScreenStyles()
+  const { colors } = useTheme()
   const { session } = useAuth()
   const userId = session?.user.id
   const params = useLocalSearchParams<{ weekday?: string; day?: string }>()
@@ -51,6 +53,16 @@ export default function WeekdayLiftsScreen() {
   const [toast, setToast] = useState<{ kind: ToastKind; message: string } | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [lightboxLift, setLightboxLift] = useState<Lift | null>(null)
+  // Catalog muscle sections start closed; this holds the opened ones.
+  const [openMuscles, setOpenMuscles] = useState<ReadonlySet<string>>(() => new Set())
+
+  function toggleMuscle(key: string) {
+    setOpenMuscles((current) => {
+      const next = new Set(current)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  }
 
   function openLiftPhoto(lift: Lift) {
     if (!lift.image_path) return
@@ -283,63 +295,78 @@ export default function WeekdayLiftsScreen() {
         </View>
         <Text style={screen.label}>Add from catalog</Text>
         {availableGroups.length > 0 ? (
-          availableGroups.map((group) => (
-            <View key={group.key} style={screen.card}>
-              <View style={[screen.row, screen.rowFirst]}>
-                <Text style={screen.muted}>{group.title}</Text>
-              </View>
-              {group.lifts.map((lift) => {
-                const catalogLift = lift as Lift
-                return (
-                  <View
-                    key={lift.id}
-                    style={[screen.row, busyId === lift.id && screen.buttonDisabled]}
-                  >
-                    <View style={screen.memberRow}>
-                      <Pressable
-                        accessibilityLabel={
-                          catalogLift.image_path
-                            ? `View photo for ${catalogLift.name}`
-                            : `${catalogLift.name} has no photo`
-                        }
-                        accessibilityRole="button"
-                        disabled={!catalogLift.image_path}
-                        hitSlop={4}
-                        onPress={() => openLiftPhoto(catalogLift)}
-                      >
-                        <Avatar
-                          bucket="lift-images"
-                          name={catalogLift.name}
-                          path={catalogLift.image_path}
-                          size={36}
-                        />
-                      </Pressable>
+          availableGroups.map((group) => {
+            const open = openMuscles.has(group.key)
+            const Chevron = open ? ChevronDown : ChevronRight
+            return (
+              <View key={group.key} style={screen.card}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                  onPress={() => toggleMuscle(group.key)}
+                  style={({ pressed }) => [
+                    screen.row,
+                    screen.rowFirst,
+                    pressed && screen.rowPressed,
+                  ]}
+                >
+                  <Chevron color={colors.accent} size={18} strokeWidth={2.25} />
+                  <Text style={[screen.muted, screen.rowMain]}>{group.title}</Text>
+                  <Text style={screen.muted}>{group.lifts.length}</Text>
+                </Pressable>
+                {(open ? group.lifts : []).map((lift) => {
+                  const catalogLift = lift as Lift
+                  return (
+                    <View
+                      key={lift.id}
+                      style={[screen.row, busyId === lift.id && screen.buttonDisabled]}
+                    >
+                      <View style={screen.memberRow}>
+                        <Pressable
+                          accessibilityLabel={
+                            catalogLift.image_path
+                              ? `View photo for ${catalogLift.name}`
+                              : `${catalogLift.name} has no photo`
+                          }
+                          accessibilityRole="button"
+                          disabled={!catalogLift.image_path}
+                          hitSlop={4}
+                          onPress={() => openLiftPhoto(catalogLift)}
+                        >
+                          <Avatar
+                            bucket="lift-images"
+                            name={catalogLift.name}
+                            path={catalogLift.image_path}
+                            size={36}
+                          />
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={busyId !== null}
+                          onPress={() => void addLift(catalogLift)}
+                          style={({ pressed }) => [
+                            screen.rowMain,
+                            pressed && screen.rowPressed,
+                          ]}
+                        >
+                          <Text style={screen.rowTitle}>{catalogLift.name}</Text>
+                        </Pressable>
+                      </View>
                       <Pressable
                         accessibilityRole="button"
                         disabled={busyId !== null}
+                        hitSlop={8}
                         onPress={() => void addLift(catalogLift)}
-                        style={({ pressed }) => [
-                          screen.rowMain,
-                          pressed && screen.rowPressed,
-                        ]}
+                        style={({ pressed }) => [pressed && screen.rowPressed]}
                       >
-                        <Text style={screen.rowTitle}>{catalogLift.name}</Text>
+                        <Text style={screen.addText}>Add</Text>
                       </Pressable>
                     </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      disabled={busyId !== null}
-                      hitSlop={8}
-                      onPress={() => void addLift(catalogLift)}
-                      style={({ pressed }) => [pressed && screen.rowPressed]}
-                    >
-                      <Text style={screen.addText}>Add</Text>
-                    </Pressable>
-                  </View>
-                )
-              })}
-            </View>
-          ))
+                  )
+                })}
+              </View>
+            )
+          })
         ) : (
           <View style={screen.card}>
             <View style={[screen.row, screen.rowFirst]}>
