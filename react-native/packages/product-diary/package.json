@@ -14,7 +14,8 @@
     "./app/(tabs)/index": "./src/app/(tabs)/index.tsx",
     "./app/profile": "./src/app/profile.tsx",
     "./app/note/[id]": "./src/app/note/[id].tsx",
-    "./app/search": "./src/app/search.tsx"
+    "./app/search": "./src/app/search.tsx",
+    "./app/delete-account": "./src/app/delete-account.tsx"
   },
   "scripts": {
     "lint": "eslint .",

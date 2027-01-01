@@ -23,21 +23,6 @@
       "expo-sqlite",
       "expo-status-bar",
       [
-        "expo-image-picker",
-        {
-          "photosPermission": "Assets uses photos you choose for your profile and posts.",
-          "cameraPermission": "Assets uses the camera so you can photograph food to estimate nutrients."
-        }
-      ],
-      [
-        "expo-audio",
-        {
-          "microphonePermission": "Assets uses the microphone so you can speak a set to log it.",
-          "recordAudioAndroid": true,
-          "enableBackgroundRecording": false
-        }
-      ],
-      [
         "expo-notifications",
         {
           "enableRemoteNotifications": false
@@ -50,21 +35,12 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-mail-composer",
-      "expo-video",
       "expo-asset",
       "expo-document-picker",
       [
         "expo-screen-orientation",
         {
           "initialOrientation": "PORTRAIT"
-        }
-      ],
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Assets uses the camera so you can photograph food and profile photos.",
-          "microphonePermission": "Assets uses the microphone when recording video.",
-          "recordAudioAndroid": true
         }
       ],
       [
@@ -77,14 +53,6 @@
         "expo-calendar",
         {
           "calendarPermission": "Assets can add habit reminders to your calendar."
-        }
-      ],
-      [
-        "expo-media-library",
-        {
-          "photosPermission": "Assets can save and read photos you choose for posts and food logs.",
-          "savePhotosPermission": "Assets can save images to your photo library.",
-          "isAccessMediaLocationEnabled": false
         }
       ],
       [
@@ -124,11 +92,19 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": [
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-        "android.permission.SCHEDULE_EXACT_ALARM"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
       ]
     },
     "web": {

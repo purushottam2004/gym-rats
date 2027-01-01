@@ -19,7 +19,8 @@ function Navigation() {
       if (!onReset) router.replace('/reset-password')
       return
     }
-    if (!session && !onLogin && !onReset) router.replace('/login')
+    const onDeleteAccount = segments[0] === 'delete-account'
+    if (!session && !onLogin && !onReset && !onDeleteAccount) router.replace('/login')
     if (session && (onLogin || onReset)) router.replace('/')
   }, [ready, session, passwordRecovery, configError, segments, router])
 
@@ -54,6 +55,7 @@ function Navigation() {
       >
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="reset-password" options={{ headerShown: false }} />
+        <Stack.Screen name="delete-account" options={{ headerShown: false }} />
         <Stack.Screen name="index" options={{ title: 'Forge', headerShown: false }} />
         <Stack.Screen name="product/[id]" options={{ title: '' }} />
         <Stack.Screen name="product/diary" options={{ headerShown: false }} />

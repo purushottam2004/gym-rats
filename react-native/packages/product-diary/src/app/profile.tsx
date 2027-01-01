@@ -1,11 +1,15 @@
+import { useRouter } from 'expo-router'
 import { ScrollView, View } from 'react-native'
 import { useAuth } from '@rn/auth'
 import { ProfileAccount, ProfileName } from '@rn/ui'
 import { ProfileAvatar } from '../components/ProfileAvatar'
 import { useAccountProfile } from '../lib/useAccountProfile'
+import { useDiaryRoutes } from '../navigation/diaryRoutes'
 import { useTheme } from '../theme/ThemeProvider'
 
 export default function ProfileScreen() {
+  const router = useRouter()
+  const { base } = useDiaryRoutes()
   const { colors, resolved, preference, setPreference } = useTheme()
   const { session, signOut } = useAuth()
   const { name, path } = useAccountProfile()
@@ -17,6 +21,8 @@ export default function ProfileScreen() {
         <ProfileName scheme={resolved}>{name || 'Profile'}</ProfileName>
       </View>
       <ProfileAccount
+        app={base ? 'forge' : 'diary'}
+        onDeleteAccount={() => router.push('/delete-account')}
         email={session?.user.email}
         onPreference={setPreference}
         onSignOut={() => void signOut()}

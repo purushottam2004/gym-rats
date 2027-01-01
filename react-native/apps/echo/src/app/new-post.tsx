@@ -40,11 +40,6 @@ export default function NewPostScreen() {
 
   async function pickFromLibrary() {
     if (busy) return
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!permission.granted) {
-      setToast({ kind: 'error', message: 'Photo access is required to attach a picture' })
-      return
-    }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
     if (!result.canceled) setImageUri(result.assets[0]?.uri ?? null)
   }

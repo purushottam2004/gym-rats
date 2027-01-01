@@ -73,7 +73,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
 
   // Pages: newest from the network, the saved one when there is no connection.
-  if (request.mode === 'navigate' && url.origin === self.location.origin) {
+  // The privacy pages are plain files, not the app, so they are left alone.
+  if (request.mode === 'navigate' && url.origin === self.location.origin && !url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(request)
         .then((response) => {

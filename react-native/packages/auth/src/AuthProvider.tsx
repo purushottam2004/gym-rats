@@ -16,6 +16,8 @@ export type AuthContextValue = {
   /** Sets a new password while a recovery (or normal) session is active. */
   updatePassword: (password: string) => Promise<string | null>
   signOut: () => Promise<void>
+  /** Deletes the account and its data in every app, then signs this device out. */
+  deleteAccount: (password: string) => Promise<string | null>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -27,6 +29,12 @@ function readConfigError(): string | null {
   } catch (err) {
     return err instanceof Error ? err.message : 'Auth is not configured'
   }
+}
+
+/** The function's own message, which supabase-js keeps inside the failed response. */
+async function functionErrorMessage(error: { message: string; context?: unknown }): Promise<string> {
+  const body = await (error.context as Response | undefined)?.json?.().catch(() => null)
+  return typeof body?.error === 'string' ? body.error : error.message
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -118,6 +126,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         setPasswordRecovery(false)
         await getSupabaseClient().auth.signOut()
+      },
+      async deleteAccount(password) {
+        const supabase = getSupabaseClient()
+        const { error } = await supabase.functions.invoke('delete_account', { body: { password } })
+        if (error) return functionErrorMessage(error)
+        setPasswordRecovery(false)
+        await supabase.auth.signOut({ scope: 'local' })
+        // Nothing saved on this device may outlive the account.
+        localStorage.clear()
+        return null
       },
     }),
     [ready, session, passwordRecovery, configError],

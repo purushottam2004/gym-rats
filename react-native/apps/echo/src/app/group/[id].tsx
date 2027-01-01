@@ -77,11 +77,6 @@ export default function GroupScreen() {
 
   async function updateGroupPhoto() {
     if (!group || photoBusy) return
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!permission.granted) {
-      setError('Photo access is required')
-      return
-    }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
     if (result.canceled || !result.assets[0]) return
     setPhotoBusy(true)

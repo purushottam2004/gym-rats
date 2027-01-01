@@ -55,11 +55,6 @@ export default function RoleScreen() {
 
   async function pickImage() {
     if (!id) return
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!permission.granted) {
-      setError('Photo access is needed to set a role image.')
-      return
-    }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       quality: 0.8,

@@ -49,11 +49,6 @@ export default function ProfileScreen() {
   async function pickPhoto() {
     const userId = session?.user.id
     if (!userId || photoBusy) return
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!permission.granted) {
-      setError('Photo access is required')
-      return
-    }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
     if (result.canceled || !result.assets[0]) return
     setPhotoBusy(true)
@@ -139,6 +134,8 @@ export default function ProfileScreen() {
           </View>
 
           <ProfileAccount
+            app="echo"
+            onDeleteAccount={() => router.push('/delete-account')}
             email={session?.user.email}
             onPreference={setPreference}
             onSignOut={() => void signOut()}

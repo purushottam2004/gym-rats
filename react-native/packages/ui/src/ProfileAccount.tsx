@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native'
+import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native'
 import {
   APPEARANCE_OPTIONS,
   chromeColors,
@@ -7,6 +7,7 @@ import {
   type AppearanceValue,
   type ChromeScheme,
 } from './chrome'
+import { PRIVACY_URL, type ForgeApp } from './legal'
 
 type Props = {
   scheme: ChromeScheme
@@ -14,22 +15,26 @@ type Props = {
   onPreference: (value: AppearanceValue) => void
   email?: string | null
   onSignOut: () => void
+  app: ForgeApp
+  onDeleteAccount: () => void
   rows?: AccountRow[]
   switches?: AccountSwitch[]
 }
 
-/** Profile settings block shared by Echo, Threads, and Assets. */
+/** Profile settings block shared by every app. */
 export function ProfileAccount({
   scheme,
   preference,
   onPreference,
   email,
   onSignOut,
+  app,
+  onDeleteAccount,
   rows = [],
   switches = [],
 }: Props) {
   const colors = chromeColors(scheme)
-  const styles = createStyles(colors)
+  const styles = createStyles(colors, scheme)
 
   return (
     <View style={styles.block}>
@@ -99,6 +104,22 @@ export function ProfileAccount({
         </Pressable>
       </View>
       {email ? <Text style={styles.muted}>{email}</Text> : null}
+      <View style={styles.card}>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL(PRIVACY_URL[app])}
+          style={({ pressed }) => [styles.row, styles.rowFirst, pressed && styles.rowPressed]}
+        >
+          <Text style={styles.rowTitle}>Privacy policy</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onDeleteAccount}
+          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+        >
+          <Text style={[styles.rowTitle, styles.rowTitleDanger]}>Delete account</Text>
+        </Pressable>
+      </View>
     </View>
   )
 }
@@ -112,7 +133,7 @@ const nameStyle = StyleSheet.create({
   name: { fontSize: 20, fontWeight: '600' },
 })
 
-function createStyles(colors: ReturnType<typeof chromeColors>) {
+function createStyles(colors: ReturnType<typeof chromeColors>, scheme: ChromeScheme) {
   return StyleSheet.create({
     block: { gap: 12 },
     label: { fontSize: 14, color: colors.textLabel },
@@ -137,6 +158,7 @@ function createStyles(colors: ReturnType<typeof chromeColors>) {
     rowSelectedPressed: { backgroundColor: colors.rowSelectedPressed },
     rowTitle: { fontSize: 17, color: colors.text, fontWeight: '600' },
     rowTitleSelected: { color: colors.accentText },
+    rowTitleDanger: { color: scheme === 'dark' ? '#f87171' : '#b42318' },
     trail: { color: colors.accent, fontSize: 17, fontWeight: '600' },
     muted: { fontSize: 15, color: colors.textMuted },
   })

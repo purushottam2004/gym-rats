@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useAuth } from '@rn/auth'
@@ -9,6 +9,7 @@ import { useTheme } from '../theme/ThemeProvider'
 import { Screen, useChrome } from '../ui/chrome'
 
 export default function ProfileScreen() {
+  const router = useRouter()
   const { styles } = useChrome()
   const { resolved, preference, setPreference } = useTheme()
   const { session, signOut } = useAuth()
@@ -40,6 +41,8 @@ export default function ProfileScreen() {
         <ProfileName scheme={resolved}>{name?.trim() || 'Profile'}</ProfileName>
       </View>
       <ProfileAccount
+        app="assets"
+        onDeleteAccount={() => router.push('/delete-account')}
         email={session?.user.email}
         onPreference={setPreference}
         onSignOut={() => void signOut()}

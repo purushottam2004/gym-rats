@@ -488,3 +488,9 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/estimate_book_from_photos/deno.json"
 entrypoint = "./functions/estimate_book_from_photos/index.ts"
+
+[functions.delete_account]
+enabled = true
+verify_jwt = true
+import_map = "./functions/delete_account/deno.json"
+entrypoint = "./functions/delete_account/index.ts"

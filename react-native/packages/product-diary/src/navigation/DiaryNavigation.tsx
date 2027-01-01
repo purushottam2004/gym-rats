@@ -44,7 +44,8 @@ function AuthGate({
       if (!onReset) router.replace(routes.resetPassword)
       return
     }
-    if (!session && !onLogin && !onReset) router.replace(routes.login)
+    const onDeleteAccount = segments[0] === 'delete-account'
+    if (!session && !onLogin && !onReset && !onDeleteAccount) router.replace(routes.login)
     if (session && (onLogin || onReset)) router.replace(routes.home)
   }, [embedded, routes, ready, session, passwordRecovery, configError, segments, router])
 
@@ -94,6 +95,7 @@ export function DiaryNavigation({ embedded, routes: routesProp }: Props) {
         <>
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="reset-password" options={{ headerShown: false }} />
+          <Stack.Screen name="delete-account" options={{ headerShown: false }} />
         </>
       ) : null}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -103,7 +105,7 @@ export function DiaryNavigation({ embedded, routes: routesProp }: Props) {
     </Stack>
   )
 
-  const onLoginRoute = !embedded && (segments[0] === 'login' || segments[0] === 'reset-password')
+  const onLoginRoute = !embedded && (segments[0] === 'login' || segments[0] === 'reset-password' || segments[0] === 'delete-account')
   const signedIn = embedded ? true : Boolean(session && !passwordRecovery && !onLoginRoute)
   const sidebar = Platform.OS === 'web' && width >= SIDEBAR_FROM && signedIn
 

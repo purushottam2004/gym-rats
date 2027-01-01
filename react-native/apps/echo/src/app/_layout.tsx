@@ -40,13 +40,14 @@ function Navigation() {
     if (!ready || configError) return
     const onLogin = segments[0] === 'login'
     const onReset = segments[0] === 'reset-password'
+    const onDeleteAccount = segments[0] === 'delete-account'
     const onScrollSmoke = __DEV__ && segments[0] === 'scroll-smoke'
     const onChromePreview = __DEV__ && segments[0] === 'chrome-preview'
     if (passwordRecovery) {
       if (!onReset) router.replace('/reset-password')
       return
     }
-    if (!session && !onLogin && !onReset && !onScrollSmoke && !onChromePreview) {
+    if (!session && !onLogin && !onReset && !onDeleteAccount && !onScrollSmoke && !onChromePreview) {
       router.replace('/login')
     }
     if (session && (onLogin || onReset)) router.replace('/diet')
@@ -79,6 +80,7 @@ function Navigation() {
     >
       <Stack.Screen name="login" />
       <Stack.Screen name="reset-password" />
+      <Stack.Screen name="delete-account" />
       <Stack.Screen name="scroll-smoke" />
       <Stack.Screen name="chrome-preview" />
       <Stack.Screen name="index" />

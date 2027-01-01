@@ -16,11 +16,6 @@ export default function EditPhotoScreen() {
   async function pick() {
     const userId = session?.user.id
     if (!userId) return
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!permission.granted) {
-      setError('Photo access is required')
-      return
-    }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
     if (result.canceled || !result.assets[0]) return
     try {
