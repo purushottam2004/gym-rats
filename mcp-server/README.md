@@ -54,8 +54,9 @@ claude mcp add forge -- "$PWD/.venv/bin/python" "$PWD/run_stdio.py"
 
 ## Limits
 
-- Changes made here reach phone reminders when the app is next opened.
-- Habit reminders, habit sharing, role photos, Diary images, books shared to groups and nutrient
+- Changes made here reach phone reminders when the app is next opened. For habit reminders that
+  means Echo's Habits tab.
+- Habit sharing, role photos, Diary images, books shared to groups and nutrient
   reminder times are managed in the apps.
 - The lift catalogue is shared by all users, so `create_lift` is visible to everyone.
 

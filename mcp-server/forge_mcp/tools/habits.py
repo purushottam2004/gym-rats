@@ -9,11 +9,14 @@ from uuid import UUID
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ..db import eq, in_
-from ..util import ADD, CHANGE, READ, required_text, week_of, weekday
+from ..util import ADD, CHANGE, READ, clock, required_text, week_of, weekday
 
 Recurrence = Literal["per_day", "per_week"]
 ALL_WEEK = [0, 1, 2, 3, 4, 5, 6]
-HABIT_COLUMNS = "id,name,recurrence,frequency,weekdays,sort_order,active,section_id,food_id,food_amount"
+HABIT_COLUMNS = (
+    "id,name,recurrence,frequency,weekdays,sort_order,active,section_id,food_id,food_amount,"
+    "remind_enabled,remind_first_time,remind_every_minutes"
+)
 
 
 async def _habit(db, habit_id: UUID) -> dict:
@@ -97,6 +100,28 @@ async def _check_section_and_food(db, section_id: UUID | None, food_id: UUID | N
         await db.one("foods", "id", {"id": eq(food_id), "user_id": eq(db.user_id)}, "Food")
 
 
+def _reminder(enabled: bool | None, first_time: str | None, every: int | None, current: dict) -> dict:
+    """The reminder columns to write, by the Echo app's rules. Empty when nothing was asked."""
+    if enabled is None and first_time is None and every is None:
+        return {}
+    if enabled is False:
+        if first_time is not None or every is not None:
+            raise ToolError("Leave the reminder time and repeat empty when turning it off")
+        return {"remind_enabled": False, "remind_first_time": None, "remind_every_minutes": None}
+    if not current.get("remind_enabled"):
+        current = {}
+    time = clock(first_time) if first_time is not None else current.get("remind_first_time")
+    if not time:
+        raise ToolError("Give remind_first_time (HH:MM) to turn the reminder on")
+    if every is None:
+        every = current.get("remind_every_minutes")
+    elif every == 0:
+        every = None
+    elif every < 5:
+        raise ToolError("remind_every_minutes must be 5 or more, or 0 for no repeat")
+    return {"remind_enabled": True, "remind_first_time": time, "remind_every_minutes": every}
+
+
 def register(mcp, ctx) -> None:
     @mcp.tool(annotations=READ)
     async def list_habits(day: date | None = None, include_archived: bool = False) -> list[dict]:
@@ -168,15 +193,20 @@ def register(mcp, ctx) -> None:
         section_id: UUID | None = None,
         food_id: UUID | None = None,
         food_amount: float | None = None,
+        remind_first_time: str | None = None,
+        remind_every_minutes: int | None = None,
     ) -> dict:
         """Add a habit. weekdays: 0=Sunday..6=Saturday, for per_day habits.
 
-        As in the app, group friends can see it.
+        For a phone reminder give remind_first_time (HH:MM, 24 hour), and remind_every_minutes (5 or
+        more) to repeat until done. The phone schedules it when Echo's Habits tab is next opened.
+        As in the app, group friends can see the habit.
         """
         db = await ctx.forge()
         if (food_id is None) != (food_amount is None):
             raise ToolError("Give food_id and food_amount together")
         await _check_section_and_food(db, section_id, food_id)
+        reminder = _reminder(None, remind_first_time, remind_every_minutes, {})
         existing = await db.select(
             "habits", "sort_order", {"user_id": eq(db.user_id)}, order="sort_order.desc", limit=1
         )
@@ -193,6 +223,7 @@ def register(mcp, ctx) -> None:
                 "section_id": str(section_id) if section_id else None,
                 "food_id": str(food_id) if food_id else None,
                 "food_amount": food_amount,
+                **reminder,
             },
         )
         return rows[0]
@@ -206,10 +237,19 @@ def register(mcp, ctx) -> None:
         weekdays: list[int] | None = None,
         section_id: UUID | None = None,
         active: bool | None = None,
+        remind_enabled: bool | None = None,
+        remind_first_time: str | None = None,
+        remind_every_minutes: int | None = None,
     ) -> dict:
-        """Change a habit. active=false archives it (history is kept)."""
+        """Change a habit. active=false archives it (history is kept).
+
+        Reminder: remind_first_time (HH:MM, 24 hour) turns it on or moves it. remind_every_minutes
+        (5 or more) repeats until done, 0 means once. remind_enabled=false turns it off. The phone
+        picks the change up when Echo's Habits tab is next opened.
+        """
         db = await ctx.forge()
-        await _habit(db, habit_id)
+        current = await _habit(db, habit_id)
+        reminder = _reminder(remind_enabled, remind_first_time, remind_every_minutes, current)
         await _check_section_and_food(db, section_id, None)
         changes = {
             key: value
@@ -223,6 +263,8 @@ def register(mcp, ctx) -> None:
             }.items()
             if value is not None
         }
+        # Merged after the filter above: turning a reminder off writes nulls.
+        changes.update(reminder)
         if not changes:
             raise ToolError("Nothing to change")
         return await db.update("habits", changes, {"id": eq(habit_id), "user_id": eq(db.user_id)}, "Habit")

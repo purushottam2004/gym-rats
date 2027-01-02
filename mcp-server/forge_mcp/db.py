@@ -73,7 +73,7 @@ class Forge:
     async def insert(self, table: str, rows: dict | list) -> list[dict[str, Any]]:
         return await self._send("POST", table, json=rows, prefer="return=representation")
 
-    async def upsert(self, table: str, row: dict, on_conflict: str) -> list[dict[str, Any]]:
+    async def upsert(self, table: str, row: dict | list, on_conflict: str) -> list[dict[str, Any]]:
         return await self._send(
             "POST",
             table,

@@ -133,6 +133,58 @@ def test_cannot_touch_a_friends_rows(world):
     assert fake.rpcs == []
 
 
+def test_update_food_changes_only_what_is_named(world):
+    fake, server, me, friend = world
+    fat = fake.row("nutrients", name="Fat", unit="g")
+    protein = fake.row("nutrients", name="Protein", unit="g")
+    food = fake.row("foods", user_id=me, name="egg", measure="unit", basis="per_100", is_other=False)
+    theirs = fake.row("foods", user_id=friend, name="f", measure="g", basis="per_100", is_other=False)
+    fake.row("food_nutrients", food_id=food["id"], nutrient_id=fat["id"], amount=40.8)
+    fake.row("food_nutrients", food_id=food["id"], nutrient_id=protein["id"], amount=6.3)
+    fix = [{"nutrient_id": fat["id"], "amount": 4.8}]
+    (failed, data), (refused, _) = run(
+        server,
+        ("update_food", {"food_id": food["id"], "name": "Eggs", "nutrients": fix}),
+        ("update_food", {"food_id": theirs["id"], "nutrients": fix}),
+    )
+    assert not failed, data
+    assert refused
+    assert data["name"] == "Eggs"
+    amounts = {(r["food_id"], r["nutrient_id"]): r["amount"] for r in fake.tables["food_nutrients"]}
+    assert amounts == {(food["id"], fat["id"]): 4.8, (food["id"], protein["id"]): 6.3}
+
+
+def test_habit_reminders_follow_the_app(world):
+    fake, server, _, _ = world
+    ((failed, habit),) = run(server, ("create_habit", {"name": "h", "remind_first_time": "8:00"}))
+    assert not failed, habit
+    stored = fake.tables["habits"][0]
+
+    def reminder():
+        return tuple(stored[k] for k in ("remind_enabled", "remind_first_time", "remind_every_minutes"))
+
+    assert reminder() == (True, "08:00", None)
+    for args, expected in [
+        ({"remind_every_minutes": 30}, (True, "08:00", 30)),
+        ({"remind_first_time": "20:00"}, (True, "20:00", 30)),
+        ({"remind_every_minutes": 0}, (True, "20:00", None)),
+        ({"remind_enabled": False}, (False, None, None)),
+    ]:
+        ((failed, data),) = run(server, ("update_habit", {"habit_id": habit["id"], **args}))
+        assert not failed, data
+        assert reminder() == expected
+    for args in [
+        {"remind_enabled": True},
+        {"remind_every_minutes": 30},
+        {"remind_first_time": "25:00"},
+        {"remind_first_time": "09:00", "remind_every_minutes": 2},
+        {"remind_enabled": False, "remind_first_time": "09:00"},
+    ]:
+        ((refused, _),) = run(server, ("update_habit", {"habit_id": habit["id"], **args}))
+        assert refused, args
+    assert reminder() == (False, None, None)
+
+
 def test_habit_counts_follow_the_app(world):
     fake, server, me, _ = world
     habit = fake.row(
@@ -337,6 +389,7 @@ def test_every_tool_runs_on_my_own_rows(world):
         "log_set",
         "add_planned_lift",
         "create_food",
+        "update_food",
         "log_other_food",
         "set_nutrient_goal",
         "create_workspace",

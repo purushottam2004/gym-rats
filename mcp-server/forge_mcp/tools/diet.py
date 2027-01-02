@@ -96,6 +96,34 @@ def register(mcp, ctx) -> None:
         )
         return {"id": new_id}
 
+    @mcp.tool(annotations=CHANGE)
+    async def update_food(
+        food_id: UUID, name: str | None = None, nutrients: list[NutrientAmount] | None = None
+    ) -> dict:
+        """Rename a food or correct its nutrient amounts (per its basis, or per unit).
+
+        Only the nutrients listed change. Days already logged with this food, and compositions made
+        from it, show the new values. A composition's own nutrients come from its parts.
+        """
+        db = await ctx.forge()
+        mine = {"id": eq(food_id), "user_id": eq(db.user_id)}
+        await db.one("foods", "id", mine, "Food")
+        if name is None and not nutrients:
+            raise ToolError("Nothing to change")
+        changes = {"name": required_text(name, "Name")} if name is not None else {}
+        if nutrients:
+            rows = [{"food_id": str(food_id), **n} for n in _amounts(nutrients)]
+            await db.upsert("food_nutrients", rows, "food_id,nutrient_id")
+        if changes:
+            await db.update("foods", changes, mine, "Food")
+        food = await db.one("foods", "id,name,measure,basis", mine, "Food")
+        known = await _nutrients(db)
+        per_food = await _food_nutrients(db, [food["id"]])
+        food["nutrients"] = [
+            {**known.get(n["nutrient_id"], {}), "amount": n["amount"]} for n in per_food[food["id"]]
+        ]
+        return food
+
     @mcp.tool(annotations=READ)
     async def get_diet_day(day: date | None = None) -> dict:
         """What was eaten on a day, nutrient totals, and your min/max goals."""
