@@ -7,6 +7,7 @@ import {
   type AppearanceValue,
   type ChromeScheme,
 } from './chrome'
+import { useHostedApp } from './HostedApp'
 import { PRIVACY_URL, type ForgeApp } from './legal'
 
 type Props = {
@@ -30,9 +31,13 @@ export function ProfileAccount({
   onSignOut,
   app,
   onDeleteAccount,
-  rows = [],
+  rows: ownRows = [],
   switches = [],
 }: Props) {
+  const host = useHostedApp()
+  const rows = host ? [{ key: 'all-apps', label: 'All apps', onPress: host.openAllApps }, ...ownRows] : ownRows
+  // Inside Forge the policy to read is Forge's, whichever app's profile this is.
+  const privacyUrl = PRIVACY_URL[host ? 'forge' : app]
   const colors = chromeColors(scheme)
   const styles = createStyles(colors, scheme)
 
@@ -107,7 +112,7 @@ export function ProfileAccount({
       <View style={styles.card}>
         <Pressable
           accessibilityRole="link"
-          onPress={() => void Linking.openURL(PRIVACY_URL[app])}
+          onPress={() => void Linking.openURL(privacyUrl)}
           style={({ pressed }) => [styles.row, styles.rowFirst, pressed && styles.rowPressed]}
         >
           <Text style={styles.rowTitle}>Privacy policy</Text>

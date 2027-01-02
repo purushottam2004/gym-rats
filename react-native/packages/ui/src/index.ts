@@ -1,6 +1,7 @@
 export { DeleteAccount } from './DeleteAccount'
 export { ForgeLogin } from './ForgeLogin'
 export { ForgeSetPassword } from './ForgeSetPassword'
+export { HostedAppProvider, useHostedApp, type HostedApp } from './HostedApp'
 export { FORGE_PAGE } from './forgeLoginModel'
 export { ProfileAccount, ProfileName } from './ProfileAccount'
 export { PRIVACY_URL, type ForgeApp } from './legal'

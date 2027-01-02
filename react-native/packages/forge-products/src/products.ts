@@ -6,7 +6,7 @@ export type ForgeProduct = {
   subtitle: string
 }
 
-/** Catalog of standalone apps Forge can host in one binary (routes mount from @rn/product-* later). */
+/** Catalog of the standalone apps Forge hosts in one binary. */
 export const FORGE_PRODUCTS: readonly ForgeProduct[] = [
   { id: 'echo', title: 'Echo', subtitle: 'Habits, diet, and training' },
   { id: 'threads', title: 'Threads', subtitle: 'Groups, events, and calendar' },

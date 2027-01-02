@@ -1,8 +1,8 @@
-import { Stack, useRouter, useSegments } from 'expo-router'
-import { useEffect } from 'react'
+import { Stack, useRouter, useSegments, type Href } from 'expo-router'
+import { useEffect, useMemo } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
-import { ConfirmHost, ToastHost } from '@rn/ui'
+import { ConfirmHost, HostedAppProvider, ToastHost } from '@rn/ui'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 
 function Navigation() {
@@ -10,6 +10,7 @@ function Navigation() {
   const { colors } = useTheme()
   const segments = useSegments()
   const router = useRouter()
+  const host = useMemo(() => ({ openAllApps: () => router.dismissTo('/apps' as Href) }), [router])
 
   useEffect(() => {
     if (!ready || configError) return
@@ -42,28 +43,35 @@ function Navigation() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.page },
-          headerTintColor: colors.ink,
-          headerTitleStyle: { color: colors.ink },
-          headerBackButtonDisplayMode: 'minimal',
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.page },
-        }}
-      >
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-        <Stack.Screen name="reset-password" options={{ headerShown: false }} />
-        <Stack.Screen name="delete-account" options={{ headerShown: false }} />
-        <Stack.Screen name="index" options={{ title: 'Forge', headerShown: false }} />
-        <Stack.Screen name="product/[id]" options={{ title: '' }} />
-        <Stack.Screen name="product/diary" options={{ headerShown: false }} />
-        <Stack.Screen name="profile" options={{ title: 'Profile' }} />
-      </Stack>
-      <ToastHost colors={colors} />
-      <ConfirmHost colors={colors} />
-    </View>
+    <HostedAppProvider value={host}>
+      <View style={{ flex: 1 }}>
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: colors.page },
+            headerTintColor: colors.ink,
+            headerTitleStyle: { color: colors.ink },
+            headerBackButtonDisplayMode: 'minimal',
+            headerShadowVisible: false,
+            contentStyle: { backgroundColor: colors.page },
+            // Back out of an app only from the left edge, so row swipes inside it stay put.
+            fullScreenGestureEnabled: false,
+          }}
+        >
+          <Stack.Screen name="login" options={{ headerShown: false }} />
+          <Stack.Screen name="reset-password" options={{ headerShown: false }} />
+          <Stack.Screen name="delete-account" options={{ headerShown: false }} />
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="apps" options={{ title: 'Forge', headerShown: false }} />
+          <Stack.Screen name="(echo)" options={{ headerShown: false }} />
+          <Stack.Screen name="(threads)" options={{ headerShown: false }} />
+          <Stack.Screen name="(assets)" options={{ headerShown: false }} />
+          <Stack.Screen name="product/diary" options={{ headerShown: false }} />
+          <Stack.Screen name="forge-profile" options={{ title: 'Profile' }} />
+        </Stack>
+        <ToastHost colors={colors} />
+        <ConfirmHost colors={colors} />
+      </View>
+    </HostedAppProvider>
   )
 }
 

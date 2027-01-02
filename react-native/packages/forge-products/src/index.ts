@@ -6,4 +6,3 @@ export {
   type ForgeProductId,
 } from './products'
 export { ProductPicker, type ProductPickerColors } from './ProductPicker'
-export { ProductPlaceholder, type PlaceholderColors } from './ProductPlaceholder'

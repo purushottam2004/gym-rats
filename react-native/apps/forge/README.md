@@ -4,7 +4,10 @@
 
 ## How code is shared
 
-- Product UIs will live in workspace packages (e.g. `@rn/product-echo`) and mount inside Forge via thin `expo-router` stubs — **not** copies pasted into this app.
+- Echo, Threads and Assets keep their screens in `apps/<app>/src`. Forge holds one route file per screen in `src/app/(echo)`, `(threads)` and `(assets)` that re-exports it — **not** a copy. Route groups keep the URLs the same, so no screen needs to know it is inside Forge.
+- After adding or removing a screen in one of those apps, run `pnpm --filter forge routes`; `pnpm --filter forge test` fails until you do. A screen name may not repeat across apps (Profile is the one exception).
+- Diary lives in [`@rn/product-diary`](../../packages/product-diary) and mounts at `/product/diary`.
+- A native module or permission added to Echo, Threads or Assets has to be added to Forge's `package.json` and `app.json` too.
 - Catalog UI and product metadata live in [`@rn/forge-products`](../../packages/forge-products).
 - Standalone apps under `apps/echo`, `apps/threads`, `apps/assets`, and `apps/diary` stay independently installable with their own EAS projects and OTA fingerprints.
 
@@ -31,9 +34,3 @@ pnpm update:configure
 ```
 
 Production OTA: `pnpm update:production:forge --message "…"` from `react-native/` (pins to `ota-target-runtimes.json`).
-
-## Next steps (implementation)
-
-1. ~~Extract Diary into `@rn/product-diary`~~ — done; Forge opens `/product/diary` with the same package as standalone Diary.
-2. Repeat for Threads, Assets, Echo (`@rn/product-threads`, etc.).
-3. Grow Forge `app.json` plugins to the union of hosted products' native needs.

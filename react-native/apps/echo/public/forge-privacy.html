@@ -24,18 +24,46 @@ h2 { font-size: 1.15rem; margin-top: 2rem; }
 </ul>
 <p>What you save in Forge:</p>
 <ul>
+<li>Food and water you log, foods and nutrient values you create, and your nutrient goals.</li>
+<li>Habits, habit sections, completions and reminder settings.</li>
+<li>Workouts: exercises, sets, repetitions, weights, cardio values, plans, and exercise pictures you add.</li>
+<li>Books, chapters, reading dates and reminders.</li>
+<li>Groups you create or join, and your posts, pictures, comments and reactions.</li>
+<li>Reports you send about posts, comments or people (with a copy of what was reported), the people you block, and when you accepted the terms of use.</li>
+<li>Threads (tasks), their notes, status, deadlines and reminder settings.</li>
+<li>Roles, their descriptions and pictures.</li>
+<li>Calendar events you create in Threads.</li>
+<li>Accounts you type in: names, types, units, quantities, status, descriptions and places.</li>
+<li>Transactions, your own categories and units, and exchange rates you set.</li>
+<li>Forge does not connect to any bank and does not move money.</li>
 <li>Pages you write, their titles and how you arrange them in workspaces, including anything you import.</li>
 <li>Images and files you add to a page. They are kept private and reached through links that expire.</li>
 </ul>
 
 <h2>What the app can access on your device</h2>
 <ul>
+<li>Microphone: only while you record a voice entry.</li>
+<li>Camera: only when you take a picture in the app.</li>
 <li>Photos: only the pictures you pick. The app does not read the rest of your library.</li>
+<li>Calendar: if you allow it, events already on your phone are shown beside your own in Threads. They are read on the phone and are not sent to our servers.</li>
+<li>Notifications: reminders are scheduled on your phone.</li>
+<li>Forge does not collect your location.</li>
+</ul>
+
+<h2>Voice and photo features</h2>
+<ul>
+<li>If you log food, a set or habits by voice, the recording and the names in your own lists (foods, exercises or habits) are sent to OpenAI to turn speech into an entry.</li>
+<li>If you ask Forge to estimate a food or read a book from photos, those photos are sent to OpenAI.</li>
+<li>Forge does not store the recordings or those photos. OpenAI does not use data sent through its API to train its models by default, and may keep it for a limited period to detect abuse (see <a href="https://developers.openai.com/api/docs/guides/your-data">OpenAI’s data controls</a>).</li>
 </ul>
 
 <h2>Who can see your data</h2>
 <ul>
-<li>Your pages and files are visible only to your account.</li>
+<li>The Echo part of Forge has groups. Members of a group you belong to can see your name and photo, your food log and nutrient goals, your workouts and weekly plan, your habits and their progress (unless you limit a habit to certain groups), the foods you created, and the posts and books you share with that group.</li>
+<li>If you block someone, neither of you sees the other’s posts, comments or activity. Reports are seen only by Echo’s administrators.</li>
+<li>Exercises and their pictures form one catalogue that every signed-in user can see.</li>
+<li>Profile, post, group and exercise pictures are stored at web addresses that anyone who has the address can open.</li>
+<li>Your threads, roles and events, your Assets records, and your pages and files are visible only to your account. Role pictures are stored at web addresses that anyone who has the address can open.</li>
 </ul>
 <p>The developer can access stored data to run and repair the service.</p>
 
@@ -44,6 +72,7 @@ h2 { font-size: 1.15rem; margin-top: 2rem; }
 <li>Supabase: database, sign-in and file storage, hosted in Tokyo, Japan.</li>
 <li>Vercel: hosts the website, and receives ordinary web request details such as your IP address.</li>
 <li>Expo: delivers app updates, and receives technical details about the app and device.</li>
+<li>OpenAI: reads the voice recordings and photos described above.</li>
 <li>An AI assistant, only if you connect one to your account through the Forge connector: it receives what you ask it to read or change.</li>
 </ul>
 <p>We do not sell your data, show advertising or use advertising or analytics trackers.</p>

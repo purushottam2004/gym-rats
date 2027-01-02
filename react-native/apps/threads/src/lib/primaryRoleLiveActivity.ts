@@ -2,6 +2,7 @@
  * Keep a Live Activity / Dynamic Island presentation in sync with the primary role.
  * Soft-fails on web, Android, and Release binaries that predate expo-widgets.
  */
+import * as Linking from 'expo-linking'
 import { Platform } from 'react-native'
 import { loadLiveActivityEnabled } from './liveActivityPreference'
 import { primaryRole, type Role } from './model'
@@ -44,7 +45,7 @@ export function syncPrimaryRoleLiveActivity(roles: Role[]): Promise<void> {
     const nextStale = staleDate()
 
     if (instances.length === 0) {
-      PrimaryRoleLiveActivity.start(props, 'threads://roles', nextStale)
+      PrimaryRoleLiveActivity.start(props, Linking.createURL('roles'), nextStale)
       return
     }
 

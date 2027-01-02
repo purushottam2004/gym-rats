@@ -1,14 +1,15 @@
-import { Stack, useRouter, useSegments } from 'expo-router'
+import { useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
-import { AppState, Platform, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
 import { FeatureUpdatesProvider } from '../auth/FeatureUpdatesProvider'
 import { BrandLoader } from '../components/BrandLoader'
 import { FeatureUpdateNotifier } from '../components/FeatureUpdateNotifier'
 import { NutrientReminderNotifier } from '../components/NutrientReminderNotifier'
 import { OtaUpdateNotifier } from '../components/OtaUpdateNotifier'
-import { syncPendingSets } from '../lib/gym'
 import { registerOfflineWeb } from '../lib/offlineWeb'
+import { useSyncPendingSets } from '../lib/useSyncPendingSets'
+import { EchoStack } from '../navigation/EchoStack'
 import { ThemeProvider, useScreenStyles } from '../theme/ThemeProvider'
 
 function Navigation() {
@@ -18,23 +19,7 @@ function Navigation() {
   const router = useRouter()
   const userId = session?.user.id
 
-  // Send sets logged without internet as soon as there is a connection again.
-  useEffect(() => {
-    if (!userId) return
-    const sync = () => void syncPendingSets()
-    sync()
-    const timer = setInterval(sync, 15_000)
-    const app = AppState.addEventListener('change', (state) => {
-      if (state === 'active') sync()
-    })
-    const web = Platform.OS === 'web' && typeof window !== 'undefined' ? window : null
-    web?.addEventListener('online', sync)
-    return () => {
-      clearInterval(timer)
-      app.remove()
-      web?.removeEventListener('online', sync)
-    }
-  }, [userId])
+  useSyncPendingSets(userId)
 
   useEffect(() => {
     if (!ready || configError) return
@@ -69,53 +54,7 @@ function Navigation() {
     )
   }
 
-  return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        // iOS 26+ defaults full-screen back swipes; keep back on the extreme left edge
-        // so chapter/habit card swipes do not pop the screen.
-        fullScreenGestureEnabled: false,
-      }}
-    >
-      <Stack.Screen name="login" />
-      <Stack.Screen name="reset-password" />
-      <Stack.Screen name="delete-account" />
-      <Stack.Screen name="scroll-smoke" />
-      <Stack.Screen name="chrome-preview" />
-      <Stack.Screen name="index" />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="add-food" />
-      <Stack.Screen name="log-other" />
-      <Stack.Screen name="food-catalog" />
-      <Stack.Screen name="nutrient-goals" />
-      <Stack.Screen name="new-food" />
-      <Stack.Screen name="new-composition" />
-      <Stack.Screen name="add-set" />
-      <Stack.Screen name="lift-catalog" />
-      <Stack.Screen name="weekday-lifts" />
-      <Stack.Screen name="import-schedule" />
-      <Stack.Screen name="new-lift" />
-      <Stack.Screen name="manage-muscles" />
-      <Stack.Screen name="edit-muscle" />
-      <Stack.Screen name="manage-habits" />
-      <Stack.Screen name="edit-habit" />
-      <Stack.Screen name="manage-habit-sections" />
-      <Stack.Screen name="edit-habit-section" />
-      <Stack.Screen name="habit/[id]" />
-      <Stack.Screen name="new-group" />
-      <Stack.Screen name="new-post" />
-      <Stack.Screen name="new-book" />
-      <Stack.Screen name="book/[id]" />
-      <Stack.Screen name="profile" />
-      <Stack.Screen name="edit-name" />
-      <Stack.Screen name="edit-photo" />
-      <Stack.Screen name="group/[id]" />
-      <Stack.Screen name="member/[id]" />
-      <Stack.Screen name="blocked-users" />
-      <Stack.Screen name="reports" />
-    </Stack>
-  )
+  return <EchoStack />
 }
 
 export default function RootLayout() {

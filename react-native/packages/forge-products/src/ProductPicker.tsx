@@ -22,7 +22,7 @@ export function ProductPicker({ colors, onSelect }: Props) {
       <Text style={[styles.kicker, { color: colors.muted }]}>Forge</Text>
       <Text style={[styles.title, { color: colors.ink }]}>Choose an app</Text>
       <Text style={[styles.lede, { color: colors.muted }]}>
-        One install on your phone. Product screens will mount here as packages land — no duplicate code in Forge.
+        All your apps in one install.
       </Text>
       <View style={styles.grid}>
         {FORGE_PRODUCTS.map((product) => (
