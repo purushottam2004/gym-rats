@@ -1,0 +1,69 @@
+name: React Native Expo settings (Forge)
+
+# Forge's Expo project needs the two public Supabase settings before an over-the-air
+# update can work. This copies any that are missing from Assets' project.
+# It publishes nothing and prints no values.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  settings:
+    name: Check Forge's Expo production settings
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.17.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: "pnpm"
+          cache-dependency-path: react-native/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: react-native
+        run: pnpm install --frozen-lockfile
+
+      - name: Add any missing settings
+        working-directory: react-native/apps
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          eas() { pnpm dlx eas-cli@latest "$@"; }
+          pull() { (cd "$1" && eas env:pull production --path "$RUNNER_TEMP/$1.env" --non-interactive >/dev/null); }
+          read_value() {
+            sed -n "s/^$2=//p" "$RUNNER_TEMP/$1.env" | head -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
+          }
+          pull assets
+          pull forge
+          for name in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY; do
+            source_value="$(read_value assets "$name")"
+            forge_value="$(read_value forge "$name")"
+            if [ -z "$source_value" ]; then
+              echo "::error::Assets has no readable $name in its production environment."
+              exit 1
+            fi
+            echo "::add-mask::$source_value"
+            if [ -z "$forge_value" ]; then
+              (cd forge && eas env:create production --name "$name" --value "$source_value" \
+                --environment production --visibility plaintext --scope project --non-interactive >/dev/null)
+              echo "$name: was missing, added"
+            elif [ "$forge_value" = "$source_value" ]; then
+              echo "$name: already set, same as Assets"
+            else
+              echo "::error::$name is set for Forge but differs from Assets. Left as it is."
+              exit 1
+            fi
+          done

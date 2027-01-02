@@ -11,6 +11,7 @@ on:
           - threads
           - assets
           - echo
+          - forge
         default: threads-and-assets
       message:
         description: Shown on the Expo dashboard
