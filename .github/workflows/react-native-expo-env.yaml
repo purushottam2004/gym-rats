@@ -42,7 +42,12 @@ jobs:
         run: |
           set -euo pipefail
           eas() { pnpm dlx eas-cli@latest "$@"; }
-          pull() { (cd "$1" && eas env:pull production --path "$RUNNER_TEMP/$1.env" --non-interactive >/dev/null); }
+          # Show the config error, if any: eas hides the reason.
+          pull() {
+            echo "Reading $1's settings"
+            (cd "$1" && pnpm exec expo config --json >/dev/null &&
+              eas env:pull production --path "$RUNNER_TEMP/$1.env" --non-interactive >/dev/null)
+          }
           read_value() {
             sed -n "s/^$2=//p" "$RUNNER_TEMP/$1.env" | head -1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
           }
