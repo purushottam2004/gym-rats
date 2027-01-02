@@ -56,9 +56,29 @@
         }
       ],
       [
+        "./plugins/withWidgetSources",
+        {
+          "widgets": [
+            "ForgeApps"
+          ]
+        }
+      ],
+      [
         "expo-widgets",
         {
-          "frequentUpdates": true
+          "frequentUpdates": true,
+          "widgets": [
+            {
+              "name": "ForgeApps",
+              "displayName": "Forge apps",
+              "description": "Open Echo, Threads, Assets or Diary.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium"
+                ]
+              }
+            }
+          ]
         }
       ]
     ],

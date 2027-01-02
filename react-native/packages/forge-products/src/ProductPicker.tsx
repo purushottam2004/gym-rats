@@ -1,92 +1,61 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native'
 import { FORGE_PRODUCTS, type ForgeProductId } from './products'
 
 export type ProductPickerColors = {
-  page: string
   ink: string
-  muted: string
   border: string
-  card: string
-  accent: string
-  accentInk: string
 }
 
 type Props = {
   colors: ProductPickerColors
+  /** Each app's own icon; the host supplies them because the files live with the apps. */
+  icons: Record<ForgeProductId, ImageSourcePropType>
   onSelect: (id: ForgeProductId) => void
 }
 
-export function ProductPicker({ colors, onSelect }: Props) {
+const ICON = 96
+
+/** The apps as icons, two to a row, each with its name below. */
+export function ProductPicker({ colors, icons, onSelect }: Props) {
   return (
-    <View style={styles.wrap}>
-      <Text style={[styles.kicker, { color: colors.muted }]}>Forge</Text>
-      <Text style={[styles.title, { color: colors.ink }]}>Choose an app</Text>
-      <Text style={[styles.lede, { color: colors.muted }]}>
-        All your apps in one install.
-      </Text>
-      <View style={styles.grid}>
-        {FORGE_PRODUCTS.map((product) => (
-          <Pressable
-            key={product.id}
-            accessibilityRole="button"
-            accessibilityLabel={`Open ${product.title}`}
-            onPress={() => onSelect(product.id)}
-            style={({ pressed }) => [
-              styles.card,
-              {
-                backgroundColor: colors.card,
-                borderColor: colors.border,
-                opacity: pressed ? 0.92 : 1,
-              },
-            ]}
-          >
-            <Text style={[styles.cardTitle, { color: colors.ink }]}>{product.title}</Text>
-            <Text style={[styles.cardSubtitle, { color: colors.muted }]}>{product.subtitle}</Text>
-          </Pressable>
-        ))}
-      </View>
+    <View style={styles.grid}>
+      {FORGE_PRODUCTS.map((product) => (
+        <Pressable
+          key={product.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${product.title}`}
+          onPress={() => onSelect(product.id)}
+          style={({ pressed }) => [styles.app, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Image source={icons[product.id]} style={[styles.icon, { borderColor: colors.border }]} />
+          <Text style={[styles.name, { color: colors.ink }]}>{product.title}</Text>
+        </Pressable>
+      ))}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    flex: 1,
-    padding: 24,
-    gap: 12,
-    justifyContent: 'center',
-  },
-  kicker: {
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-  },
-  lede: {
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 8,
-  },
   grid: {
-    gap: 12,
+    width: 2 * ICON + 56,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 36,
   },
-  card: {
+  app: {
+    width: ICON,
+    alignItems: 'center',
+    gap: 8,
+  },
+  icon: {
+    width: ICON,
+    height: ICON,
+    borderRadius: 22,
     borderWidth: 1,
-    borderRadius: 16,
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    gap: 4,
   },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  cardSubtitle: {
-    fontSize: 14,
-    lineHeight: 20,
+  name: {
+    fontSize: 15,
+    fontWeight: '500',
   },
 })

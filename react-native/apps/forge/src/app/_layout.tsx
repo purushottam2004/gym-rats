@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { AuthProvider, useAuth } from '@rn/auth'
 import { ConfirmHost, HostedAppProvider, ToastHost } from '@rn/ui'
+import { syncAppsWidget } from '../lib/widget'
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 
 function Navigation() {
@@ -11,6 +12,10 @@ function Navigation() {
   const segments = useSegments()
   const router = useRouter()
   const host = useMemo(() => ({ openAllApps: () => router.dismissTo('/apps' as Href) }), [router])
+
+  useEffect(() => {
+    void syncAppsWidget()
+  }, [])
 
   useEffect(() => {
     if (!ready || configError) return
@@ -66,6 +71,7 @@ function Navigation() {
           <Stack.Screen name="(threads)" options={{ headerShown: false }} />
           <Stack.Screen name="(assets)" options={{ headerShown: false }} />
           <Stack.Screen name="product/diary" options={{ headerShown: false }} />
+          <Stack.Screen name="open/[app]" options={{ headerShown: false }} />
           <Stack.Screen name="forge-profile" options={{ title: 'Profile' }} />
         </Stack>
         <ToastHost colors={colors} />

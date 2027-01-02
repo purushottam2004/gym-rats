@@ -1,15 +1,17 @@
 import { ProductPicker, type ForgeProductId } from '@rn/forge-products'
 import { useRouter, type Href } from 'expo-router'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { StyleSheet, View, type ImageSourcePropType } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { ProfileButton } from '../components/ProfileButton'
+import { APP_HOME } from '../lib/appHome'
 import { useTheme } from '../theme/ThemeProvider'
 
-/** Where each app starts. Assets' first tab sits at `/`, so it is named by its group. */
-const HOME: Record<ForgeProductId, Href> = {
-  echo: '/diet' as Href,
-  threads: '/threads' as Href,
-  assets: '/(assets)/(tabs)' as Href,
-  diary: '/product/diary' as Href,
+/** Each app's own home-screen icon, read from the app so the two never differ. */
+const ICONS: Record<ForgeProductId, ImageSourcePropType> = {
+  echo: require('../../../echo/assets/icon.png'),
+  threads: require('../../../threads/assets/icon.png'),
+  assets: require('../../../assets/assets/icon.png'),
+  diary: require('../../../diary/assets/icon.png'),
 }
 
 export default function ForgeHomeScreen() {
@@ -17,36 +19,31 @@ export default function ForgeHomeScreen() {
   const router = useRouter()
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.page }]} edges={['top']}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push('/forge-profile' as Href)}
-        style={styles.profileLink}
-      >
-        <Text style={{ color: colors.muted, fontSize: 15 }}>Profile</Text>
-      </Pressable>
-      <ProductPicker
-        colors={{
-          page: colors.page,
-          ink: colors.ink,
-          muted: colors.muted,
-          border: colors.line,
-          card: colors.card,
-          accent: colors.button,
-          accentInk: colors.buttonText,
-        }}
-        onSelect={(id) => router.push(HOME[id])}
-      />
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.page }]}>
+      <View style={styles.top}>
+        <ProfileButton onPress={() => router.push('/forge-profile' as Href)} />
+      </View>
+      <View style={styles.middle}>
+        <ProductPicker
+          colors={{ ink: colors.ink, border: colors.line }}
+          icons={ICONS}
+          onSelect={(id) => router.push(APP_HOME[id])}
+        />
+      </View>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  profileLink: {
-    alignSelf: 'flex-end',
+  top: {
+    alignItems: 'flex-end',
     paddingHorizontal: 24,
     paddingTop: 8,
-    paddingBottom: 4,
+  },
+  middle: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 })

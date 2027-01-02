@@ -6,6 +6,7 @@
 
 - Echo, Threads and Assets keep their screens in `apps/<app>/src`. Forge holds one route file per screen in `src/app/(echo)`, `(threads)` and `(assets)` that re-exports it — **not** a copy. Route groups keep the URLs the same, so no screen needs to know it is inside Forge.
 - After adding or removing a screen in one of those apps, run `pnpm --filter forge routes`; `pnpm --filter forge test` fails until you do. A screen name may not repeat across apps (Profile is the one exception).
+- The home screen widget (`src/widgets/ForgeAppsWidget.tsx`, medium size) links to `forge://open/<app>`. It is filled in when Forge is opened, and its icons in `assets/widget/` are 180px copies of each app's icon. Changing it needs a new Release install.
 - Diary lives in [`@rn/product-diary`](../../packages/product-diary) and mounts at `/product/diary`.
 - A native module or permission added to Echo, Threads or Assets has to be added to Forge's `package.json` and `app.json` too.
 - Catalog UI and product metadata live in [`@rn/forge-products`](../../packages/forge-products).
