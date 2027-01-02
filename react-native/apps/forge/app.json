@@ -22,7 +22,6 @@
       "expo-router",
       "expo-sqlite",
       "expo-status-bar",
-      "expo-secure-store",
       [
         "expo-image-picker",
         {
