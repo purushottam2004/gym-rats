@@ -15,7 +15,8 @@
       "fallbackToCacheTimeout": 0,
       "requestHeaders": {
         "expo-channel-name": "production"
-      }
+      },
+      "url": "https://u.expo.dev/2e2420cc-4765-4009-afb9-217cc30ff70f"
     },
     "plugins": [
       "expo-router",
@@ -102,6 +103,12 @@
       "bundler": "metro",
       "favicon": "./assets/favicon.png",
       "output": "server"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2e2420cc-4765-4009-afb9-217cc30ff70f"
+      }
+    },
+    "owner": "purushottamdafures-team"
   }
 }
