@@ -60,18 +60,6 @@
         }
       ],
       [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Echo can use your location for gym check-ins and nearby features."
-        }
-      ],
-      [
-        "expo-calendar",
-        {
-          "calendarPermission": "Echo can add habit reminders to your calendar."
-        }
-      ],
-      [
         "expo-local-authentication",
         {
           "faceIDPermission": "Echo can use Face ID to protect your account on this device."
@@ -111,7 +99,11 @@
         "android.permission.READ_MEDIA_AUDIO",
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
       ]
     },
     "web": {
