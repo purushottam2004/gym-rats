@@ -2,7 +2,7 @@
   "_comment": "Runtime versions embedded in installed Release binaries (scripts/publish-production-ota.sh --app forge). Written by install-ios-release.sh. Do not invent hashes.",
   "ios": {
     "iphone-5d748f39d2": {
-      "hash": "9e34e809570d73d050514fee4d1d51684de72d83",
+      "hash": "d809c3d44b8fd3bf51b28ddb4f67c09783389885",
       "updatedAt": "2027-01-02",
       "updatedBy": "install-ios-release.sh on Unknown_c6:02:1d:e8:d8:35 2027-01-02"
     }
