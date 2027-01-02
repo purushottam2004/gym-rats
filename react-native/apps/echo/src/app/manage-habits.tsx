@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useAuth } from '../auth/AuthProvider'
 import { ConfirmModal } from '../components/ConfirmModal'
+import { HabitSectionHeader } from '../components/HabitSectionHeader'
 import { Screen } from '../components/Screen'
 import { Toast, type ToastKind } from '../components/Toast'
 import { TrashButton } from '../components/TrashButton'
@@ -38,6 +39,8 @@ export default function ManageHabitsScreen() {
   const [pendingArchive, setPendingArchive] = useState<Habit | null>(null)
   const [toast, setToast] = useState<{ kind: ToastKind; message: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  // Sections start closed; this holds the ones opened while the screen is up.
+  const [openSections, setOpenSections] = useState<ReadonlySet<string>>(() => new Set())
 
   const load = useCallback(async () => {
     if (!userId) return
@@ -61,6 +64,14 @@ export default function ManageHabitsScreen() {
   )
 
   const groups = useMemo(() => habitManageGroups(habits, sections), [habits, sections])
+
+  function toggleSection(key: string) {
+    setOpenSections((current) => {
+      const next = new Set(current)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  }
 
   async function confirmArchive() {
     const habit = pendingArchive
@@ -158,92 +169,98 @@ export default function ManageHabitsScreen() {
             </View>
           </View>
         ) : (
-          groups.map((group) => (
-            <View key={group.key} style={screen.card}>
-              <View style={[screen.row, screen.rowFirst]}>
-                <Text style={screen.muted}>{group.title}</Text>
-              </View>
-              {group.habits.length > 0 ? (
-                group.habits.map((habit, index) => {
-                  const frequency = habitManageFrequencyLabel({
-                    recurrence: habit.recurrence,
-                    frequency: habit.frequency,
-                    weekdays: habit.weekdays,
-                  })
-                  const food = habitManageFoodLabel({
-                    foodName: habit.food?.name,
-                    foodAmount: habit.food_amount,
-                  })
-                  const reminder = habitManageReminderSummary({
-                    remind_enabled: habit.remind_enabled,
-                    remind_first_time: habit.remind_first_time,
-                    remind_every_minutes: habit.remind_every_minutes,
-                  })
-                  return (
-                    <View key={habit.id} style={screen.row}>
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() =>
-                          router.push({ pathname: '/edit-habit', params: { id: habit.id } })
-                        }
-                        style={screen.rowMain}
-                      >
-                        <Text style={screen.rowTitle}>{habit.name}</Text>
-                        <Text style={screen.muted}>{frequency}</Text>
-                        {food ? <Text style={screen.muted}>{food}</Text> : null}
-                        {reminder ? (
-                          <View style={styles.reminderLine}>
-                            <Text style={screen.muted}>{reminder.first}</Text>
-                            {reminder.everyMinutes != null ? (
-                              <>
-                                <Text style={screen.muted}> | </Text>
-                                <Repeat
-                                  accessibilityLabel="repeat every"
-                                  color={colors.textMuted}
-                                  size={13}
-                                  strokeWidth={2.25}
-                                />
-                                <Text style={screen.muted}> {reminder.everyMinutes}m</Text>
-                              </>
-                            ) : null}
-                          </View>
-                        ) : null}
-                      </Pressable>
-                      <View style={screen.choiceTrail}>
+          groups.map((group) => {
+            const open = openSections.has(group.key)
+            return (
+              <View key={group.key} style={screen.card}>
+                <HabitSectionHeader
+                  title={group.title}
+                  parts={[]}
+                  collapsed={!open}
+                  onToggle={() => toggleSection(group.key)}
+                />
+                {!open ? null : group.habits.length > 0 ? (
+                  group.habits.map((habit, index) => {
+                    const frequency = habitManageFrequencyLabel({
+                      recurrence: habit.recurrence,
+                      frequency: habit.frequency,
+                      weekdays: habit.weekdays,
+                    })
+                    const food = habitManageFoodLabel({
+                      foodName: habit.food?.name,
+                      foodAmount: habit.food_amount,
+                    })
+                    const reminder = habitManageReminderSummary({
+                      remind_enabled: habit.remind_enabled,
+                      remind_first_time: habit.remind_first_time,
+                      remind_every_minutes: habit.remind_every_minutes,
+                    })
+                    return (
+                      <View key={habit.id} style={screen.row}>
                         <Pressable
-                          accessibilityLabel={`Move ${habit.name} up`}
-                          disabled={index === 0 || busy}
-                          onPress={() => void move(group.key, habit.id, -1)}
-                          style={({ pressed }) => [
-                            screen.iconActionButton,
-                            (pressed || index === 0) && screen.buttonDisabled,
-                          ]}
+                          accessibilityRole="button"
+                          onPress={() =>
+                            router.push({ pathname: '/edit-habit', params: { id: habit.id } })
+                          }
+                          style={screen.rowMain}
                         >
-                          <Text style={screen.rowMeta}>↑</Text>
+                          <Text style={screen.rowTitle}>{habit.name}</Text>
+                          <Text style={screen.muted}>{frequency}</Text>
+                          {food ? <Text style={screen.muted}>{food}</Text> : null}
+                          {reminder ? (
+                            <View style={styles.reminderLine}>
+                              <Text style={screen.muted}>{reminder.first}</Text>
+                              {reminder.everyMinutes != null ? (
+                                <>
+                                  <Text style={screen.muted}> | </Text>
+                                  <Repeat
+                                    accessibilityLabel="repeat every"
+                                    color={colors.textMuted}
+                                    size={13}
+                                    strokeWidth={2.25}
+                                  />
+                                  <Text style={screen.muted}> {reminder.everyMinutes}m</Text>
+                                </>
+                              ) : null}
+                            </View>
+                          ) : null}
                         </Pressable>
-                        <Pressable
-                          accessibilityLabel={`Move ${habit.name} down`}
-                          disabled={index === group.habits.length - 1 || busy}
-                          onPress={() => void move(group.key, habit.id, 1)}
-                          style={({ pressed }) => [
-                            screen.iconActionButton,
-                            (pressed || index === group.habits.length - 1) && screen.buttonDisabled,
-                          ]}
-                        >
-                          <Text style={screen.rowMeta}>↓</Text>
-                        </Pressable>
-                        <TrashButton onPress={() => setPendingArchive(habit)} />
+                        <View style={screen.choiceTrail}>
+                          <Pressable
+                            accessibilityLabel={`Move ${habit.name} up`}
+                            disabled={index === 0 || busy}
+                            onPress={() => void move(group.key, habit.id, -1)}
+                            style={({ pressed }) => [
+                              screen.iconActionButton,
+                              (pressed || index === 0) && screen.buttonDisabled,
+                            ]}
+                          >
+                            <Text style={screen.rowMeta}>↑</Text>
+                          </Pressable>
+                          <Pressable
+                            accessibilityLabel={`Move ${habit.name} down`}
+                            disabled={index === group.habits.length - 1 || busy}
+                            onPress={() => void move(group.key, habit.id, 1)}
+                            style={({ pressed }) => [
+                              screen.iconActionButton,
+                              (pressed || index === group.habits.length - 1) && screen.buttonDisabled,
+                            ]}
+                          >
+                            <Text style={screen.rowMeta}>↓</Text>
+                          </Pressable>
+                          <TrashButton onPress={() => setPendingArchive(habit)} />
+                        </View>
                       </View>
-                    </View>
-                  )
-                })
-              ) : (
-                <View style={screen.row}>
-                  <Text style={screen.muted}>No habits in this section.</Text>
-                </View>
-              )}
-            </View>
-          ))
+                    )
+                  })
+                ) : (
+                  <View style={screen.row}>
+                    <Text style={screen.muted}>No habits in this section.</Text>
+                  </View>
+                )}
+              </View>
+            )
+          })
         )}
       </Screen>
       <ConfirmModal
